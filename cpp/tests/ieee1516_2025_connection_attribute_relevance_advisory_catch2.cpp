@@ -38,6 +38,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -360,7 +361,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -540,10 +541,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions options{true};
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{true});
+          registry, std::move(definition), std::move(options));
       auto ownerConnection = listener->accept(
           nullptr,
           {"public-process-attribute-relevance-advisory-server", 0xA501U},
@@ -707,6 +709,14 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The public process advisory server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          owner,
+          ownerHandler,
+          "The public process advisory server lost owner session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver,
+          receiverHandler,
+          "The public process advisory server lost receiver session termination.");
       service.detach(owner);
       service.detach(receiver);
       ownerConnection->close();

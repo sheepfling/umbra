@@ -150,6 +150,13 @@ TEST_CASE(
     std::atomic_uint64_t expectedDimension{0U};
     std::atomic_uint64_t expectedTransportation{0U};
     std::exception_ptr serverError;
+    std::mutex serverErrorMutex;
+    auto recordServerError = [&](std::exception_ptr error) {
+      std::scoped_lock lock(serverErrorMutex);
+      if (!serverError) {
+        serverError = std::move(error);
+      }
+    };
     std::thread server([&] {
       try {
         EmbeddedFederationRegistry registry;
@@ -157,8 +164,10 @@ TEST_CASE(
         // The IMMEDIATE model receives unsolicited process events without
         // calling Evoke; the EVOKED model retains its explicit poll fixture.
         options.pushReceiveOrderEvents = callbackModel == HLA_IMMEDIATE;
+        auto definition = composedProcessDefinition();
+        umbra::test::configureProcessFomPreparation(options, definition);
         ProcessFederationService service(
-            registry, composedProcessDefinition(), options);
+            registry, definition, options);
         auto senderConnection = listener->accept(
             nullptr,
             {"public-process-transportation-regional-interaction-server", 0x9605U},
@@ -170,18 +179,24 @@ TEST_CASE(
                                  auto const& handler,
                                  TransportServiceOperation operation,
                                  char const* description) {
-          if (!umbra::test::servePrimaryProcessRequest(
+          bool unexpectedOperation = false;
+          bool rejectedResponse = false;
+          if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                   session, handler,
                   [&](TransportServiceMessage const& request) {
                     if (request.operation != operation) {
-                      throw std::runtime_error(description);
+                      unexpectedOperation = true;
                     }
                     auto response = handler(request);
                     if (response.status != TransportServiceStatus::ok) {
-                      throw std::runtime_error(description);
+                      rejectedResponse = true;
                     }
                     return response;
-                  })) {
+                  },
+                  operation)) {
+            throw std::runtime_error(description);
+          }
+          if (unexpectedOperation || rejectedResponse) {
             throw std::runtime_error(description);
           }
         };
@@ -229,141 +244,32 @@ TEST_CASE(
             TransportServiceOperation::join_federation_execution,
             "The regional transportation process server lost receiver Join.");
 
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::get_interaction_class_handle,
-            "The regional transportation process server lost sender class lookup.");
-        serveExpected(
-            receiver,
-            receiverHandler,
-            TransportServiceOperation::get_interaction_class_handle,
-            "The regional transportation process server lost receiver class lookup.");
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::get_parameter_handle,
-            "The regional transportation process server lost sender parameter lookup.");
-        serveExpected(
-            receiver,
-            receiverHandler,
-            TransportServiceOperation::get_parameter_handle,
-            "The regional transportation process server lost receiver parameter lookup.");
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::get_dimension_handle,
-            "The regional transportation process server lost sender dimension lookup.");
-        serveExpected(
-            receiver,
-            receiverHandler,
-            TransportServiceOperation::get_dimension_handle,
-            "The regional transportation process server lost receiver dimension lookup.");
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::get_transportation_type_handle,
-            "The regional transportation process server lost sender transportation lookup.");
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::create_region,
-            "The regional transportation process server lost sender region creation.");
-        serveExpected(
-            receiver,
-            receiverHandler,
-            TransportServiceOperation::create_region,
-            "The regional transportation process server lost receiver region creation.");
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::set_range_bounds,
-            "The regional transportation process server lost sender bounds.");
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::commit_region_modifications,
-            "The regional transportation process server lost sender region commit.");
-        serveExpected(
-            receiver,
-            receiverHandler,
-            TransportServiceOperation::set_range_bounds,
-            "The regional transportation process server lost receiver bounds.");
-        serveExpected(
-            receiver,
-            receiverHandler,
-            TransportServiceOperation::commit_region_modifications,
-            "The regional transportation process server lost receiver region commit.");
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::publish_interaction_class,
-            "The regional transportation process server lost Publish.");
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::request_interaction_transportation_type_change,
-            "The regional transportation process server lost transportation override.");
-        if (callbackModel == HLA_EVOKED) {
-          serveExpected(
-              sender,
-              senderHandler,
-              TransportServiceOperation::receive_interaction,
-              "The regional transportation process server lost transportation confirmation.");
-        }
-        serveExpected(
-            receiver,
-            receiverHandler,
-            TransportServiceOperation::set_convey_region_designator_sets_switch,
-            "The regional transportation process server lost Convey switch set.");
-        serveExpected(
-            receiver,
-            receiverHandler,
-            TransportServiceOperation::get_convey_region_designator_sets_switch,
-            "The regional transportation process server lost Convey switch query.");
-        serveExpected(
-            receiver,
-            receiverHandler,
-            TransportServiceOperation::subscribe_interaction_class_with_regions,
-            "The regional transportation process server lost regional Subscribe.");
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::send_interaction_with_regions,
-            "The regional transportation process server lost regional Send.");
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::report_successful_void_service_invocation,
-            "The regional transportation process server lost the successful regional Send report.");
-        if (callbackModel == HLA_EVOKED) {
-          serveExpected(
-              receiver,
-              receiverHandler,
-              TransportServiceOperation::receive_interaction,
-              "The regional transportation process server lost regional Receive.");
-        }
-        serveExpected(
-            receiver,
-            receiverHandler,
-            TransportServiceOperation::unsubscribe_interaction_class_with_regions,
-            "The regional transportation process server lost regional Unsubscribe.");
-        serveExpected(
-            sender,
-            senderHandler,
-            TransportServiceOperation::resign_federation_execution,
-            "The regional transportation process server lost sender Resign.");
-        serveExpected(
-            receiver,
-            receiverHandler,
-            TransportServiceOperation::resign_federation_execution,
-            "The regional transportation process server lost receiver Resign.");
-        service.detach(sender);
-        service.detach(receiver);
+        auto serveSession = [&](ProcessTransportSession& session,
+                                auto const& handler) {
+          try {
+            while (umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
+                session, handler, handler)) {
+            }
+            service.detach(session);
+          } catch (...) {
+            recordServerError(std::current_exception());
+            if (auto const connection = session.connection()) {
+              connection->close();
+            }
+          }
+        };
+        std::thread senderWorker([&] {
+          serveSession(sender, senderHandler);
+        });
+        std::thread receiverWorker([&] {
+          serveSession(receiver, receiverHandler);
+        });
+        senderWorker.join();
+        receiverWorker.join();
         senderConnection->close();
         receiverConnection->close();
       } catch (...) {
-        serverError = std::current_exception();
+        recordServerError(std::current_exception());
       }
     });
 

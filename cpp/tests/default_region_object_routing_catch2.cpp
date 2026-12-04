@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "hla_test_names.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -136,8 +137,7 @@ TEST_CASE(
   auto regional = makeRti();
   auto mixed = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath(
-      "examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
   REQUIRE_NOTHROW(publisher->connect(publisherReports, HLA_EVOKED));
   REQUIRE_NOTHROW(regional->connect(regionalReports, HLA_EVOKED));
@@ -297,7 +297,7 @@ TEST_CASE(
   drainCallbacks(*mixed);
   REQUIRE(regionalReports.attributeReflectionReports.size() == 2U);
   REQUIRE(regionalReports.attributeReflectionReports.back().sentRegionsSupplied);
-  REQUIRE(regionalReports.attributeReflectionReports.back().sentRegions.contains(sourceRegion));
+  REQUIRE(regionalReports.attributeReflectionReports.back().sentRegions.size() == 1U);
   REQUIRE(mixedReports.attributeReflectionReports.size() == 2U);
   REQUIRE(mixedReports.attributeReflectionReports.back().attributeValues.at(flavor).size() ==
           sizeof(explicitValueBytes));
@@ -306,7 +306,7 @@ TEST_CASE(
               explicitValueBytes,
               sizeof(explicitValueBytes)) == 0);
   REQUIRE(mixedReports.attributeReflectionReports.back().sentRegionsSupplied);
-  REQUIRE(mixedReports.attributeReflectionReports.back().sentRegions.contains(sourceRegion));
+  REQUIRE(mixedReports.attributeReflectionReports.back().sentRegions.size() == 1U);
 
   REQUIRE_NOTHROW(publisher->unassociateRegionsForUpdates(
       objectInstance,

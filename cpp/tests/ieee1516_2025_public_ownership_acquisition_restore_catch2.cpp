@@ -103,8 +103,8 @@ TEST_CASE(
     auto const initialReportText = readTextFile(sourceReportFile);
 
     sourceObjectClass = owner->getObjectClassHandle(
-        L"HLAobjectRoot.UmbraAttributeFixtureBase.UmbraAttributeFixtureChild");
-    sourceAttribute = owner->getAttributeHandle(sourceObjectClass, L"ReliableBaseA");
+        fixture_hla::fom::attribute_fixture_child);
+    sourceAttribute = owner->getAttributeHandle(sourceObjectClass, fixture_hla::fixture::reliable_base_a);
     REQUIRE(sourceObjectClass.isValid());
     REQUIRE(sourceAttribute.isValid());
     AttributeHandleSet const attributes{sourceAttribute};
@@ -238,6 +238,12 @@ TEST_CASE(
     REQUIRE(freshOwnerHandle == sourceOwnerHandle);
     suppressDeclarationRelevanceAdvisories(*owner);
     suppressDeclarationRelevanceAdvisories(*requester);
+    auto const freshObjectClass = owner->getObjectClassHandle(
+        fixture_hla::fom::attribute_fixture_child);
+    auto const freshAttribute = owner->getAttributeHandle(
+        freshObjectClass, fixture_hla::fixture::reliable_base_a);
+    REQUIRE(freshObjectClass.isValid());
+    REQUIRE(freshAttribute.isValid());
 
     auto const filesAfterFreshJoin = serviceReportFiles(reportDirectory.path());
     REQUIRE(filesAfterFreshJoin.size() == 2U);
@@ -282,8 +288,7 @@ TEST_CASE(
     auto const& restoredRelease =
         ownerReports.attributeOwnershipReleaseRequestReports.front();
     REQUIRE(restoredRelease.objectInstance == sourceObjectInstance);
-    REQUIRE(restoredRelease.attributes ==
-            AttributeHandleSet{sourceAttribute});
+    REQUIRE(restoredRelease.attributes == AttributeHandleSet{freshAttribute});
     REQUIRE(variableLengthDataBytes(restoredRelease.userSuppliedTag) ==
             acquisitionTagBytes);
     REQUIRE(requesterReports.attributeOwnershipAcquisitionReports.empty());

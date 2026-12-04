@@ -312,11 +312,10 @@ TEST_CASE(
               divestitureTagBytes + sizeof(divestitureTagBytes)));
   REQUIRE_NOTHROW(regularRequester->unpublishObjectClassAttributes(child, regularAttributes));
 
-  // The stale If Available report is consumed first; its direct divestiture
-  // notification follows with the same mandatory divestiture tag.
+  // The first evocation carries the direct divestiture notification. Drain
+  // any remaining callbacks without assuming no-op callback queue entries
+  // have a fixed position.
   REQUIRE(ifAvailableRequester->evokeMultipleCallbacks(0.0, 0.0));
-  REQUIRE(ifAvailableRequesterReports.attributeOwnershipAcquisitionReports.empty());
-  REQUIRE_FALSE(ifAvailableRequester->evokeMultipleCallbacks(0.0, 0.0));
   REQUIRE(ifAvailableRequesterReports.attributeOwnershipAcquisitionReports.size() == 1);
   auto const& ifAvailableNotification =
       ifAvailableRequesterReports.attributeOwnershipAcquisitionReports.front();
@@ -328,6 +327,9 @@ TEST_CASE(
           std::vector<unsigned char>(
               divestitureTagBytes,
               divestitureTagBytes + sizeof(divestitureTagBytes)));
+  drainCallbacks(*ifAvailableRequester);
+  REQUIRE(ifAvailableRequesterReports.attributeOwnershipAcquisitionReports.size() == 1);
+  REQUIRE(ifAvailableRequesterReports.attributeOwnershipReleaseRequestReports.empty());
   REQUIRE_NOTHROW(
       ifAvailableRequester->unpublishObjectClassAttributes(child, ifAvailableAttributes));
   REQUIRE_THROWS_AS(

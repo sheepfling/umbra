@@ -57,6 +57,7 @@ using umbra::detail::ProcessFederationService;
 using umbra::detail::ProcessFederationServiceOptions;
 using umbra::detail::ProcessTransportConnection;
 using umbra::detail::ProcessTransportListener;
+using umbra::detail::ProcessTransportServiceDispatcher;
 using umbra::detail::ProcessTransportSession;
 using umbra::detail::TransportServiceMessage;
 using umbra::detail::TransportServiceOperation;
@@ -561,6 +562,22 @@ void verifyProcessDirectedTsoLateArrival(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The directed TSO server lost receiver Resign.");
+
+      auto acknowledgeTermination = [](
+          ProcessTransportSession& session,
+          auto const& handler) {
+        bool terminateSessionReceived = false;
+        while (ProcessTransportServiceDispatcher::serveOne(
+            session, handler, &terminateSessionReceived)) {
+        }
+        if (!terminateSessionReceived || !session.sendCloseAcknowledgement()) {
+          throw std::runtime_error(
+              "The directed TSO server did not complete session termination.");
+        }
+      };
+      acknowledgeTermination(sender, senderHandler);
+      acknowledgeTermination(secondSender, secondSenderHandler);
+      acknowledgeTermination(receiver, receiverHandler);
 
       service.detach(sender);
       service.detach(secondSender);

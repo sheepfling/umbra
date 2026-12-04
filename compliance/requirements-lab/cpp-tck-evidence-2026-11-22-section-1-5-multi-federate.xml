@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.application-multiple-federates-across-executions/evoked" time="2.062">
+  </testcase>
+  <testcase name="cpp-tck.application-multiple-federates-across-executions/immediate" time="2.166">
+  </testcase>
+</testsuite>

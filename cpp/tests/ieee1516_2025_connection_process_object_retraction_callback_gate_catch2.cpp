@@ -95,10 +95,12 @@ void verifyRetractedObjectEventSuppressed(RetractedObjectEvent eventKind) {
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition =
+          umbra::test::process_fom_support_2025::composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions{true};
+      umbra::test::configureProcessFomPreparation(serviceOptions, definition);
       ProcessFederationService service(
-          registry,
-          umbra::test::process_fom_support_2025::composedProcessDefinition(),
-          ProcessFederationServiceOptions{true});
+          registry, definition, serviceOptions);
       auto senderConnection = listener->accept(
           nullptr, {"retracted-object-gate-server", 0x9771U},
           [](std::wstring) {}, [](std::wstring) { return false; });
@@ -109,14 +111,15 @@ void verifyRetractedObjectEventSuppressed(RetractedObjectEvent eventKind) {
                               TransportServiceOperation operation,
                               char const* description =
                                   "Missing operation in retracted-object gate fixture") {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {
                     throw std::runtime_error(description);
                   }
                   return handler(request);
-                })) {
+                },
+                operation)) {
           throw std::runtime_error(description);
         }
       };
@@ -200,6 +203,12 @@ void verifyRetractedObjectEventSuppressed(RetractedObjectEvent eventKind) {
                     TransportServiceOperation::resign_federation_execution);
       serveExpected(receiver, receiverHandler,
                     TransportServiceOperation::resign_federation_execution);
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The retracted-object sender did not acknowledge Terminate Session.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The retracted-object receiver did not acknowledge Terminate Session.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

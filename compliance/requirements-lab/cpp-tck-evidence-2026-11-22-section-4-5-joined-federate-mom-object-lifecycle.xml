@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.joined-federate-mom-object-lifecycle/evoked" time="0.621">
+  </testcase>
+  <testcase name="cpp-tck.joined-federate-mom-object-lifecycle/immediate" time="0.712">
+  </testcase>
+</testsuite>

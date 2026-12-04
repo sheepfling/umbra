@@ -20,6 +20,7 @@
 #include <set>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 #include <RTI/RTI1516.h>
 #include <RTI/NullFederateAmbassador.h>
@@ -38,6 +39,8 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "process_service_report_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -330,6 +333,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -386,6 +393,28 @@ FederationDefinition composedProcessDefinition(
       std::move(result.catalog),
       std::move(result.fdd),
   };
+}
+
+ProcessFederationServiceOptions processServiceOptions(
+    bool const pushReceiveOrderEvents) {
+  ProcessFederationServiceOptions options;
+  options.pushReceiveOrderEvents = pushReceiveOrderEvents;
+  options.createFomPreparation = [](
+      std::vector<std::wstring> const& fomModules,
+      std::optional<std::wstring> const&,
+      std::wstring const& logicalTimeImplementationName)
+      -> std::optional<FederationDefinition> {
+    if (fomModules.size() != 1U ||
+        fomModules.front().find(
+            L"server-owned-process-synchronization-fom.xml") ==
+            std::wstring::npos ||
+        (!logicalTimeImplementationName.empty() &&
+         logicalTimeImplementationName != L"HLAinteger64Time")) {
+      return std::nullopt;
+    }
+    return composedProcessDefinition();
+  };
+  return options;
 }
 
 FederationDefinition composedDirectedProcessDefinition() {
@@ -473,16 +502,23 @@ TEST_CASE(
   std::exception_ptr serverError;
   std::thread server([&] {
     try {
+      std::fflush(stderr);
       EmbeddedFederationRegistry registry;
+      std::fflush(stderr);
+      auto definition = composedProcessDefinition();
+      std::fflush(stderr);
       ProcessFederationService service(
           registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          std::move(definition),
+          processServiceOptions(false));
+      std::fflush(stderr);
+      std::fflush(stderr);
       auto senderConnection = listener->accept(
           nullptr,
           {"process-synchronization-explicit-server", 0x9241U},
           [](std::wstring) {},
           [](std::wstring) { return false; });
+      std::fflush(stderr);
       ProcessTransportSession sender(senderConnection);
       auto senderHandler = service.handlerFor(sender);
       auto serveExpected = [](
@@ -490,18 +526,10 @@ TEST_CASE(
                                 auto const& handler,
                                 TransportServiceOperation operation,
                                 char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
-                session, handler,
-                [&](TransportServiceMessage const& request) {
-                  if (request.operation != operation) {
-                    throw std::runtime_error(
-                        std::string(description) +
-                        " received an unexpected process operation.");
-                  }
-                  return handler(request);
-                })) {
-          throw std::runtime_error(description);
-        }
+        std::fflush(stderr);
+        umbra::test::serveExpectedPrimaryProcessRequest(
+            session, handler, operation, description);
+        std::fflush(stderr);
       };
 
       serveExpected(
@@ -572,6 +600,12 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The explicit synchronization server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The explicit synchronization server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The explicit synchronization server lost receiver session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();
@@ -597,9 +631,11 @@ TEST_CASE(
                                        L"tcp://127.0.0.1:" + std::to_wstring(port));
   std::exception_ptr clientError;
   try {
+    std::fflush(stderr);
     REQUIRE(senderRti->connect(
                 senderFederate, HLA_EVOKED, senderConfiguration)
                 .addressUsed);
+    std::fflush(stderr);
     senderRti->createFederationExecution(
         federationName, L"server-owned-process-synchronization-fom.xml");
     REQUIRE(senderRti->joinFederationExecution(federateType, federationName)
@@ -700,7 +736,7 @@ TEST_CASE(
       ProcessFederationService service(
           registry,
           composedProcessDefinition(),
-          ProcessFederationServiceOptions{true});
+          processServiceOptions(true));
       auto senderConnection = listener->accept(
           nullptr,
           {"process-synchronization-explicit-immediate-server", 0x9251U},
@@ -713,18 +749,10 @@ TEST_CASE(
                                 auto const& handler,
                                 TransportServiceOperation operation,
                                 char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
-                session, handler,
-                [&](TransportServiceMessage const& request) {
-                  if (request.operation != operation) {
-                    throw std::runtime_error(
-                        std::string(description) +
-                        " received an unexpected process operation.");
-                  }
-                  return handler(request);
-                })) {
-          throw std::runtime_error(description);
-        }
+        std::fflush(stderr);
+        umbra::test::serveExpectedPrimaryProcessRequest(
+            session, handler, operation, description);
+        std::fflush(stderr);
       };
 
       serveExpected(
@@ -798,6 +826,12 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The immediate synchronization server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The immediate synchronization server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The immediate synchronization server lost receiver session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

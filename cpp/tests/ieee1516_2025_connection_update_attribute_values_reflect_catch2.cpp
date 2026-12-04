@@ -38,6 +38,8 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "process_service_report_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -330,6 +332,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -539,10 +545,15 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto federationDefinition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions{
+          callbackModel == HLA_IMMEDIATE};
+      umbra::test::configureProcessFomPreparation(
+          serviceOptions, federationDefinition);
       ProcessFederationService service(
           registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{callbackModel == HLA_IMMEDIATE});
+          std::move(federationDefinition),
+          std::move(serviceOptions));
       auto senderConnection = listener->accept(
           nullptr,
           {"public-process-attribute-reflect-server", 0x9901U},
@@ -580,16 +591,8 @@ TEST_CASE(
                                auto const& handler,
                                TransportServiceOperation operation,
                                char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
-                session, handler,
-                [&](TransportServiceMessage const& request) {
-                  if (request.operation != operation) {
-                    throw std::runtime_error(description);
-                  }
-                  return handler(request);
-                })) {
-          throw std::runtime_error(description);
-        }
+        umbra::test::serveExpectedPrimaryProcessRequest(
+            session, handler, operation, description);
       };
 
       serveExpected(
@@ -695,7 +698,7 @@ TEST_CASE(
         bool pollServed = false;
         std::uint32_t acknowledgementsServed = 0U;
         while (!pollServed || acknowledgementsServed < expectedAcknowledgements) {
-          if (!umbra::test::servePrimaryProcessRequest(
+          if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                   receiver,
                   receiverHandler,
                   [&](TransportServiceMessage const& request) {
@@ -745,6 +748,14 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The public process reflection server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender,
+          senderHandler,
+          "The public process reflection server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver,
+          receiverHandler,
+          "The public process reflection server lost receiver session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

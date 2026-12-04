@@ -99,21 +99,23 @@ TEST_CASE(
           EmbeddedFederationRegistry registry;
           ProcessFederationServiceOptions options;
           options.serviceReportDirectory = reportDirectory;
+          auto definition = composedProcessDefinition();
+          umbra::test::configureProcessFomPreparation(options, definition);
           ProcessFederationService service(
-              registry, composedProcessDefinition(), std::move(options));
+              registry, std::move(definition), std::move(options));
           auto connection = listener->accept(
               nullptr, {"process-nmra-backward-server", 0x92A3U},
               [](std::wstring) {}, [](std::wstring) { return false; });
           ProcessTransportSession session(connection);
           auto handler = service.handlerFor(session);
           auto serve = [&](TransportServiceOperation expected) {
-            if (!umbra::test::servePrimaryProcessRequest(
+            if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                     session, handler, [&](TransportServiceMessage const& request) {
                       if (request.operation != expected) {
                         throw std::runtime_error("Unexpected process NMRA operation.");
                       }
                       return handler(request);
-                    })) {
+                    }, expected)) {
               throw std::runtime_error("Lost process NMRA operation.");
             }
           };
@@ -126,6 +128,9 @@ TEST_CASE(
           serve(TransportServiceOperation::next_message_request_available);
           serve(TransportServiceOperation::report_failed_service_invocation);
           serve(TransportServiceOperation::resign_federation_execution);
+          umbra::test::serveProcessSessionTermination(
+              session, handler,
+              "The process NMRA server did not acknowledge Terminate Session.");
           service.detach(session);
           connection->close();
         } catch (...) {

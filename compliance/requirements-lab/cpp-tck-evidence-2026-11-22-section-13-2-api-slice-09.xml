@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.interaction-order-classification/evoked" time="0.189">
+  </testcase>
+  <testcase name="cpp-tck.interaction-order-classification/immediate" time="0.22">
+  </testcase>
+</testsuite>

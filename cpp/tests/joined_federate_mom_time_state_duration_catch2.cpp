@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -62,6 +63,10 @@ std::wstring nextFederationName() {
 }
 
 std::filesystem::path resourcePath(std::filesystem::path const& relativePath) {
+  if (relativePath ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relativePath;
 }
@@ -141,10 +146,17 @@ TEST_CASE(
     REQUIRE_NOTHROW(target->connect(targetReports, callbackModel));
     REQUIRE_NOTHROW(regulator->connect(regulatorReports, callbackModel));
     REQUIRE_NOTHROW(observer->connect(observerReports, callbackModel));
-    REQUIRE_NOTHROW(target->createFederationExecution(
-        federationName,
-        fomModule,
-        standard_hla::mom::integer64_time));
+    try {
+      target->createFederationExecution(
+          federationName,
+          fomModule,
+          standard_hla::mom::integer64_time);
+    } catch (rti1516_2025::Exception const& exception) {
+      auto const message = exception.what();
+      FAIL(
+          "Create Federation Execution failed: " +
+          std::string(message.begin(), message.end()));
+    }
     REQUIRE_NOTHROW(observer->joinFederationExecution(
         L"mom-time-state-duration-observer",
         L"observer",

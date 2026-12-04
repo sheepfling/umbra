@@ -143,6 +143,10 @@ TEST_CASE(
       L"exercise", restartedRequester.membership->id);
   REQUIRE(restored.status ==
       umbra::detail::FederationRestoreControlStatus::applied);
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedEfficiency.has_value());
+  std::set<std::uint64_t> const restartedEfficiencyOnly{*restartedEfficiency};
   REQUIRE(restored.ownershipAcquisitionWorkItems.size() == 1U);
   auto const& restoredWork = restored.ownershipAcquisitionWorkItems.front();
   REQUIRE(restoredWork.kind ==
@@ -159,7 +163,7 @@ TEST_CASE(
       L"exercise",
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *efficiency);
+      *restartedEfficiency);
   REQUIRE(restoredOwner.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE(restoredOwner.ownedByRequestingFederate);
@@ -167,7 +171,7 @@ TEST_CASE(
       L"exercise",
       restartedRequester.membership->id,
       registered.objectInstanceHandle,
-      *efficiency);
+      *restartedEfficiency);
   REQUIRE(restoredRequesterOwnership.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE_FALSE(restoredRequesterOwnership.ownedByRequestingFederate);
@@ -179,7 +183,7 @@ TEST_CASE(
       restoredWork.requestId);
   REQUIRE(unavailable.has_value());
   REQUIRE(unavailable->securedAttributeHandles.empty());
-  REQUIRE(unavailable->unavailableAttributeHandles == efficiencyOnly);
+  REQUIRE(unavailable->unavailableAttributeHandles == restartedEfficiencyOnly);
   REQUIRE_FALSE(restarted.beginAttributeOwnershipAcquisitionIfAvailable(
       L"exercise",
       restartedRequester.membership->id,

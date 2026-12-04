@@ -130,7 +130,7 @@ TEST_CASE(
       0U,
       L"GetInteractionClassHandle",
       {{53, L"Interaction class name", quoted(fixture_hla::fom::missing_interaction)}},
-      L"NameNotFound: The supplied interaction class name is not defined in this federation execution.");
+      L"NameNotFound: The supplied interaction class name 'HLAinteractionRoot.MissingInteraction' is not defined in this federation execution.");
 
   REQUIRE_THROWS_AS(
       subject->getInteractionClassName(InteractionClassHandle{}),

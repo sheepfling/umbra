@@ -779,12 +779,12 @@ def run_process_mapping_rows(inputs: MappingLookupInputs) -> None:
             "focused joined-federate HLAreportObjectInstancesReflected row is absent"
         )
     if query_rti_work.source_location_text(object_instances_reflected_report) != (
-        "cpp/tests/joined_federate_mom_object_instances_reflected_report_catch2.cpp:354"
+        "cpp/tests/joined_federate_mom_object_instances_reflected_report_catch2.cpp:349"
     ):
         raise AssertionError(
             "focused joined-federate HLAreportObjectInstancesReflected source pointer drifted"
         )
-    if object_instances_reflected_report.get("assertions") != 53:
+    if object_instances_reflected_report.get("assertions") != 51:
         raise AssertionError(
             "focused joined-federate HLAreportObjectInstancesReflected assertion count drifted"
         )

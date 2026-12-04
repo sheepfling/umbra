@@ -339,7 +339,7 @@ TEST_CASE(
                                 std::string const& supplied,
                                 std::string const& objectValue) {
     return std::string{"{\"HLAserialNumber\":"} + std::to_string(serial) +
-        R"(,"HLAreturnedArgument":[{"HLAargumentType":37,"HLAargumentName":"Object instance designator","HLAargumentValue":")" +
+        R"(,"HLAreturnedArgument":[{"HLAargumentType":37,"HLAargumentValue":")" +
         objectValue + R"("}],"HLAservice":")" + service +
         R"(","HLAsuppliedArguments":[)" + supplied +
         R"(],"HLAsuccessIndicator":true,"HLAexception":null})";

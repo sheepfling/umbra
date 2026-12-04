@@ -4,6 +4,7 @@
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <filesystem>
 #include <stdexcept>
@@ -22,10 +23,22 @@ using ::umbra::detail::LibXml2FomModuleComposer;
 using ::umbra::detail::LibXml2FomValidator;
 using ::umbra::detail::PrevalidatedFomModule;
 
-inline std::filesystem::path processResourcePath(
+inline std::filesystem::path officialProcessResourcePath(
     std::filesystem::path const& relative) {
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
+}
+
+inline std::filesystem::path processResourcePath(
+    std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    // Unrelated process tests need a valid 2025 FOM input. The pinned
+    // Restaurant example conflicts with the §4 synchronization-capability
+    // rule, so use its narrowly corrected temporary copy here.
+    return fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
+  return officialProcessResourcePath(relative);
 }
 
 inline PrevalidatedFomModule validatedProcessModule(
@@ -72,7 +85,10 @@ inline FederationDefinition composedProcessDefinition(
   auto result = composer.compose(modules);
   if (result.status != FomCompositionStatus::valid || !result.catalog ||
       !result.fdd) {
-    throw std::runtime_error("The public process FOM did not compose.");
+    throw std::runtime_error(
+        "The public process FOM did not compose (status " +
+        std::to_string(static_cast<unsigned int>(result.status)) + "): " +
+        result.diagnostics);
   }
   return {
       std::move(result.modules),

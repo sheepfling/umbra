@@ -38,6 +38,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -330,6 +331,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -474,8 +479,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto federationDefinition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions;
+      umbra::test::configureProcessFomPreparation(
+          serviceOptions, federationDefinition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(federationDefinition), std::move(serviceOptions));
       auto connection = listener->accept(
           nullptr,
           {"public-process-lookup-server", 0x9401U},
@@ -484,7 +493,7 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serveExpected = [&](TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
+        return umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
             session, handler,
             [&](TransportServiceMessage const& request) {
               if (request.operation != operation) {
@@ -519,6 +528,9 @@ TEST_CASE(
           !serveExpected(TransportServiceOperation::resign_federation_execution)) {
         throw std::runtime_error("The public process lookup server lost a request.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The public process lookup server could not acknowledge termination.");
       service.detach(session);
       connection->close();
     } catch (...) {

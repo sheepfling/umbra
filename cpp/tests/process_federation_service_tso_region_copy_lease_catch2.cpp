@@ -296,6 +296,8 @@ TEST_CASE(
   REQUIRE(attribute.has_value());
   REQUIRE(dimensionX.has_value());
   REQUIRE(dimensionY.has_value());
+  std::vector<std::uint64_t> regionDimensions{*dimensionX, *dimensionY};
+  std::sort(regionDimensions.begin(), regionDimensions.end());
 
   REQUIRE(senderCall(
               TransportServiceOperation::publish_object_class_attributes,
@@ -326,7 +328,9 @@ TEST_CASE(
         requestId++,
         encodeProcessFederationCreateRegionRequest(
             ProcessFederationCreateRegionRequest{
-                federationName, federateId, {*dimensionX, *dimensionY}}));
+                federationName,
+                federateId,
+                regionDimensions}));
     auto const decoded = decodeProcessFederationCreateRegionResult(result.payload);
     REQUIRE(decoded.status == RegionServiceStatus::applied);
     REQUIRE(decoded.regionHandle != 0U);

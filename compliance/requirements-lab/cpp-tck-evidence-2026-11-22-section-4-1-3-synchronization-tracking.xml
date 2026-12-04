@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="4" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.synchronization-points-independent-tracking/evoked" time="0.98">
+  </testcase>
+  <testcase name="cpp-tck.synchronization-points-independent-tracking/immediate" time="0.994">
+  </testcase>
+<testcase name="cpp-tck.synchronization-points-independent-tracking-contract/evoked" time="1.008">
+  </testcase>
+  <testcase name="cpp-tck.synchronization-points-independent-tracking-contract/immediate" time="1.03">
+  </testcase>
+</testsuite>

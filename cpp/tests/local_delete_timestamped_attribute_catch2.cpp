@@ -284,7 +284,7 @@ TEST_CASE(
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(7)));
   REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(2)));
+      rti1516_2025::HLAinteger64Time(3)));
   while (publisher->evokeCallback(0.0)) {
   }
   while (receiver->evokeCallback(0.0)) {
@@ -599,7 +599,7 @@ TEST_CASE(
   REQUIRE_NOTHROW(surviving->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(7)));
   REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(2)));
+      rti1516_2025::HLAinteger64Time(4)));
   drainCallbacks(*publisher);
   drainCallbacks(*local);
   drainCallbacks(*surviving);

@@ -689,7 +689,9 @@ if(BUILD_TESTING)
         elseif(_tck_scenario STREQUAL
              "cpp-tck.authorizer-connect-service-decision" OR
            _tck_scenario STREQUAL
-             "cpp-tck.authorizer-unrecognized-credentials-unauthorized")
+             "cpp-tck.authorizer-unrecognized-credentials-unauthorized" OR
+           _tck_scenario STREQUAL
+             "cpp-tck.authorizer-factory-factory-runtime-selection")
           find_package(Python3 COMPONENTS Interpreter REQUIRED)
           add_test(
             NAME "${_tck_test_name}"
@@ -889,6 +891,8 @@ if(BUILD_TESTING)
               "cpp-tck.authorizer-federation-service-decision" OR
             _tck_scenario STREQUAL
               "cpp-tck.authorizer-destroy-service-decision" OR
+            _tck_scenario STREQUAL
+              "cpp-tck.authorizer-factory-factory-runtime-selection" OR
             _tck_scenario STREQUAL
               "cpp-tck.authorizer-join-service-decision" OR
             _tck_scenario STREQUAL

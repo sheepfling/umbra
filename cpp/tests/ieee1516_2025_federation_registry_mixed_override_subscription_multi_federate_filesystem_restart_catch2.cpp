@@ -95,6 +95,12 @@ TEST_CASE(
   REQUIRE(restartedSubscriber.membership);
   REQUIRE(restartedPublisher.membership->id == publisherId);
   REQUIRE(restartedSubscriber.membership->id == subscriberId);
+  auto const restartedPublishedClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *publishedClass);
+  auto const restartedSubscribedClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *subscribedClass);
+  REQUIRE(restartedPublishedClass.has_value());
+  REQUIRE(restartedSubscribedClass.has_value());
   REQUIRE(restarted.requestFederationRestore(
       L"exercise", publisherId, saveLabel).status ==
       umbra::detail::FederationRestoreControlStatus::applied);
@@ -108,11 +114,11 @@ TEST_CASE(
   REQUIRE(restored.interactionTransportationTypeChangeWorkItems.empty());
 
   auto restoredQuery = restarted.interactionTransportationTypeQueryFor(
-      L"exercise", publisherId, publisherId, *publishedClass);
+      L"exercise", publisherId, publisherId, *restartedPublishedClass);
   REQUIRE(restoredQuery.has_value());
   REQUIRE(restoredQuery->transportationName == "HLAbestEffort");
   auto restoredSubscriberDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", subscriberId, *subscribedClass);
+      L"exercise", subscriberId, *restartedSubscribedClass);
   REQUIRE(restoredSubscriberDeclaration.has_value());
   REQUIRE_FALSE(restoredSubscriberDeclaration->published);
   REQUIRE(restoredSubscriberDeclaration->subscriptionActive.has_value());

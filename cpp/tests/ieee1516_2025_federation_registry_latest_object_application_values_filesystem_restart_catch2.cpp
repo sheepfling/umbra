@@ -72,6 +72,12 @@ TEST_CASE(
   REQUIRE(restarted.federateRestoreComplete(L"exercise", federateId).status ==
       umbra::detail::FederationRestoreControlStatus::applied);
 
+  auto const restartedServer = restarted.objectClassHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server");
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedServer.has_value());
+  REQUIRE(restartedEfficiency.has_value());
   // A fresh registry has no process-local object snapshot. Saving immediately
   // after restore therefore proves that object identity and the latest value
   // were materialized from the durable image rather than retained in memory.
@@ -92,10 +98,10 @@ TEST_CASE(
   auto const& object = image.objects.front();
   REQUIRE(object.handle == registered.objectInstanceHandle);
   REQUIRE(object.name == registered.objectInstanceName);
-  REQUIRE(object.registeredObjectClassHandle == *server);
+  REQUIRE(object.registeredObjectClassHandle == *restartedServer);
   REQUIRE(object.attributeValuesPresent);
   REQUIRE(object.attributeValues.size() == 1U);
-  REQUIRE(object.attributeValues.front().attributeHandle == *efficiency);
+  REQUIRE(object.attributeValues.front().attributeHandle == *restartedEfficiency);
   REQUIRE(object.attributeValues.front().value ==
       std::string{reinterpret_cast<char const*>(valueBytes.data()), valueBytes.size()});
 

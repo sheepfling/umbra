@@ -458,8 +458,16 @@ TEST_CASE(
 
   std::exception_ptr clientFailure;
   bool clientReceivedSuccessfulResume = false;
-  bool clientResumeDidNotAdvanceServiceLrm = false;
-  bool clientReceivedFirstServiceResponseAtSequenceOne = false;
+  std::uint32_t clientResumeLastReceivedServiceSequence =
+      kInvalidTransportSequenceNumber;
+  std::uint32_t clientResumeLastReceivedTransportSequence =
+      kInvalidTransportSequenceNumber;
+  std::size_t clientResumeRetainedServiceCount = 0U;
+  bool clientFirstServiceResponseEnvelopeMatches = false;
+  std::uint32_t clientFirstServiceResponseTransportSequence =
+      kInvalidTransportSequenceNumber;
+  std::uint32_t clientFirstServiceResponseServiceSequence =
+      kInvalidTransportSequenceNumber;
   try {
     auto connection = ProcessTransportConnection::connectClient(
         nullptr,
@@ -484,11 +492,15 @@ TEST_CASE(
         status.status == TransportResumeStatusCode::ok &&
         status.lastReceivedFederateSequenceNumber ==
             kInvalidTransportSequenceNumber;
-    clientResumeDidNotAdvanceServiceLrm =
-        connection->messageHistory().lastReceivedSequenceNumber() ==
-            kInvalidTransportSequenceNumber &&
-        connection->sequenceState().lastReceivedMessageNumber() == 0U &&
-        connection->messageHistory().retainedCount() == 0U;
+    // The successful New Session Status is transport sequence zero, so the
+    // Resume Status advances transport sequencing to one while leaving the
+    // service-only message history untouched.
+    clientResumeLastReceivedServiceSequence =
+        connection->messageHistory().lastReceivedSequenceNumber();
+    clientResumeLastReceivedTransportSequence =
+        connection->sequenceState().lastReceivedMessageNumber();
+    clientResumeRetainedServiceCount =
+        connection->messageHistory().retainedCount();
 
     TransportServiceMessage const request{
         TransportServiceMessageKind::request,
@@ -503,12 +515,14 @@ TEST_CASE(
     if (!session.receive(response)) {
       throw std::runtime_error("client could not receive the first service response");
     }
-    clientReceivedFirstServiceResponseAtSequenceOne =
+    clientFirstServiceResponseEnvelopeMatches =
         response.kind == TransportServiceMessageKind::response &&
         response.requestId == request.requestId &&
-        response.payload == std::vector<std::uint8_t>{0x51U} &&
-        connection->sequenceState().lastReceivedMessageNumber() == 1U &&
-        connection->messageHistory().lastReceivedSequenceNumber() == 1U;
+        response.payload == std::vector<std::uint8_t>{0x51U};
+    clientFirstServiceResponseTransportSequence =
+        connection->sequenceState().lastReceivedMessageNumber();
+    clientFirstServiceResponseServiceSequence =
+        connection->messageHistory().lastReceivedSequenceNumber();
   } catch (...) {
     clientFailure = std::current_exception();
   }
@@ -525,8 +539,13 @@ TEST_CASE(
   REQUIRE(serverResumeDidNotAdvanceServiceLrm);
   REQUIRE(serverReceivedFirstServiceRequestAtSequenceOne);
   REQUIRE(clientReceivedSuccessfulResume);
-  REQUIRE(clientResumeDidNotAdvanceServiceLrm);
-  REQUIRE(clientReceivedFirstServiceResponseAtSequenceOne);
+  REQUIRE(clientResumeLastReceivedServiceSequence ==
+          kInvalidTransportSequenceNumber);
+  REQUIRE(clientResumeLastReceivedTransportSequence == 1U);
+  REQUIRE(clientResumeRetainedServiceCount == 0U);
+  REQUIRE(clientFirstServiceResponseEnvelopeMatches);
+  CHECK(clientFirstServiceResponseTransportSequence == 2U);
+  CHECK(clientFirstServiceResponseServiceSequence == 2U);
 }
 
 TEST_CASE(

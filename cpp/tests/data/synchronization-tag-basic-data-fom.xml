@@ -6,6 +6,7 @@
         <synchronizationPoint>
             <label>UmbraBasicDataSynchronizationTag</label>
             <dataType>HLAinteger32BE</dataType>
+            <capability>NA</capability>
             <semantics>Fixture invalid basic-data synchronization tag.</semantics>
         </synchronizationPoint>
     </synchronizations>

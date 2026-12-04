@@ -45,11 +45,6 @@ std::wstring nextFederationName() {
       std::to_wstring(sequence.fetch_add(1U, std::memory_order_relaxed));
 }
 
-std::filesystem::path resourcePath(std::filesystem::path const& relativePath) {
-  return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
-      "third_party" / "ieee1516.2-2025" / "resources" / relativePath;
-}
-
 std::unique_ptr<rti1516_2025::RTIambassador> makeRti() {
   rti1516_2025::RTIambassadorFactory factory;
   return factory.createRTIambassador();
@@ -102,7 +97,9 @@ TEST_CASE(
   auto publisher = makeRti();
   auto observer = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
+      "cpp" / "tests" / "data" /
+      "timestamped-regional-service-report-fom.xml").wstring();
   unsigned char const parameterBytes[] = {0x01, 0x02};
   unsigned char const tagBytes[] = {'t', 's', 'o'};
   VariableLengthData const parameterValue(parameterBytes, sizeof(parameterBytes));

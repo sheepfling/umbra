@@ -86,6 +86,12 @@ TEST_CASE(
   REQUIRE(restartedSecond.membership);
   REQUIRE(restartedFirst.membership->id == firstId);
   REQUIRE(restartedSecond.membership->id == secondId);
+  auto const restartedFirstClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *firstClass);
+  auto const restartedSecondClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *secondClass);
+  REQUIRE(restartedFirstClass.has_value());
+  REQUIRE(restartedSecondClass.has_value());
   REQUIRE(restarted.requestFederationRestore(
       L"exercise", firstId, saveLabel).status ==
       umbra::detail::FederationRestoreControlStatus::applied);
@@ -99,9 +105,9 @@ TEST_CASE(
   REQUIRE(restored.interactionTransportationTypeChangeWorkItems.empty());
 
   auto firstDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", firstId, *firstClass);
+      L"exercise", firstId, *restartedFirstClass);
   auto secondDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", secondId, *secondClass);
+      L"exercise", secondId, *restartedSecondClass);
   REQUIRE(firstDeclaration.has_value());
   REQUIRE(firstDeclaration->published);
   REQUIRE(secondDeclaration.has_value());

@@ -1,6 +1,6 @@
 # Requirements Lab issue queue and acceptance history
 
-As of 2026-10-29, the authoritative register has **143 records and one open issue (RL-392)**. The corrected Lab revision is pinned in `requirements-lab.lock.json`; 84 Lab-content complaints and four Umbra-local complaints from this 2026-10-24 queue are accepted. The tables below preserve the original 89-issue queue for review history. `known-issues.json` remains authoritative for current status and evidence.
+As of 2026-11-23, the authoritative register has **207 records**: **57 open**, **0 deferred**, **87 resolved-in-lab**, **61 resolved-in-umbra**, and **2 resolved**. The current unresolved backflow queue below includes every open record; no deferred records exist. The 2026-10-24 tables remain historical. `known-issues.json` remains authoritative.
 
 ## The split-statement issue from the original queue
 
@@ -10,16 +10,76 @@ Other prominent multi-record splits include **RL-250** (Receive Interaction, p.2
 
 ## How to use the queue
 
-- Every row below was marked `open` on 2026-10-24; this includes four Umbra-local plan/traceability follow-ups, shown separately from Lab-content complaints.
+- Rows in the **Original 2026-10-24 complaints** tables were marked `open` on that date; this includes four Umbra-local plan/traceability follow-ups, shown separately from Lab-content issues. The current unresolved queue above is generated from the latest ledger statuses.
 - Use the exact issue query for the full affected candidate IDs, symptom, impact, workaround, reproduction command, and any verification: `python tools/query_rti_work.py lab-issues RL-381 --summary --compact` (replace the ID).
 - The reviewed Lab revision in the lock is the current source of truth. Resynchronize only after a reviewed Lab revision change.
 - “Candidate records: 0” means the issue is a missing-candidate/service-flow report, not a record with a candidate ID.
 
-## Current open issue
+## Current unresolved backflow complaints (2026-11-23)
+
+The table is the complete open-status set from the machine-readable ledger. Use `python tools/query_rti_work.py lab-issues RL-392 --summary --compact` with any issue ID for its full symptom, impact, workaround, affected requirement IDs, source evidence, reproduction, and verification. A candidate count of 0 denotes a missing-candidate/service-flow complaint. No Requirements Lab resynchronization or upstream submission is implied by this collation.
 
 | ID | Source | Complaint | Candidate records |
 |---|---|---|---:|
-| `RL-392` | pp.194-195, §8.8.3(d) and §8.8.5(a) | Time Advance Request backward-time precondition and `LogicalTimeAlreadyPassed` exception have no pinned Lab requirement candidates | 0 |
+| `RL-392` | p.194-195 | TAR backward-time precondition and exception remain absent after NMRA counterpart repair | 0 |
+| `RL-394` | p.297 | Table 5 FederationAttributes record is split and column-shifted | 6 |
+| `RL-395` | p.297 | Table 5 FederationExecutionInformation record is split | 3 |
+| `RL-396` | p.298 | Table 5 FederationExecutionMemberInformation record and array rows are split | 5 |
+| `RL-397` | p.298 | Table 5 FomDesignatorSet example is truncated in its structured candidate | 1 |
+| `RL-398` | p.298 | Table 5 HLAargument candidate truncates the record and omits its example | 3 |
+| `RL-399` | p.298 | Table 5 argument examples conflict with 2025 HLAargumentType values | 3 |
+| `RL-400` | p.298 | Table 5 HLAreturnedArgument candidate is truncated and split | 2 |
+| `RL-401` | p.298 | Table 5 MessageRetractionReturn candidate drops a field and example | 2 |
+| `RL-403` | p.299 | Table 5 ParameterHandleValueMap examples conflict with the Binary Data definition | 1 |
+| `RL-404` | p.300 | Page-300 Table 5 enum rows are truncated and continuation values become pseudo-requirements | 15 |
+| `RL-405` | p.300 | Page-300 ServiceReportInitialRecord type and example are split into pseudo-rows | 3 |
+| `RL-406` | p.301 | Page-301/302 ServiceReportRecord type and example are fragmented into pseudo-rows | 7 |
+| `RL-407` | p.301 | Page-301 ServiceReportRecord type spelling conflicts with its example | 1 |
+| `RL-408` | p.304 | Page-304 SuppliedArgumentList continuation is counted separately from its parent row | 2 |
+| `RL-409` | p.304 | Page-304 SynchronizationPointFailureReason enum values become pseudo-requirements | 3 |
+| `RL-410` | p.304 | Page-304 time-query return records are split across pseudo-requirements | 4 |
+| `RL-415` | p.185 | Page-185 TSO continuation uses a §8.1.6 bookmark after §8.1.7 begins | 5 |
+| `RL-416` | p.125 | Page-125 Receive Interaction tag-relay requirement loses its subject | 1 |
+| `RL-417` | p.195 | §8.9 post-TARA equal-time send permission is absent from Lab requirements | 1 |
+| `RL-418` | p.378 | Page-378 RTI Libraries requirement retains a Clause 11 Management Object Model source path | 1 |
+| `RL-419` | p.402 | Pages 402-404 protocol tables lose or misorder cells in generated semantic TeX | 1 |
+| `RL-420` | p.381 | Page-381 variant-record requirement names addMapping while the pinned 2025 header declares addVariant | 1 |
+| `RL-421` | p.259 | Page-259 Get Dimension Handle candidate again has a conflicting clause and API binding | 1 |
+| `RL-422` | p.284 | Page-284 Evoke Multiple Callbacks requirements again misattribute clause and API | 4 |
+| `RL-423` | pp.258; 259; 260; 261 | Available-dimension and dimension-name candidates map to preceding reference-chart clauses | 6 |
+| `RL-424` | p.261 | Get Dimension Handle Set return requirement is incorrectly grouped with the preceding upper-bound reference charts | 1 |
+| `RL-425` | p.262 | Get Range Bounds return requirement is mapped to the preceding region-service reference charts | 1 |
+| `RL-426` | p.263 | Set Range Bounds return requirement maps to the preceding Get Range Bounds reference charts | 1 |
+| `RL-427` | p.264 | Normalize Service Group requirement maps to the preceding Set Range Bounds reference charts | 1 |
+| `RL-428` | p.265 | Normalize Federate Handle requirement maps to the preceding service-group reference charts | 1 |
+| `RL-429` | p.265 | Normalize Object Class Handle requirement maps to the preceding Federate Handle reference charts | 1 |
+| `RL-430` | p.266 | Normalize Interaction Class Handle requirement maps to the preceding Object Class reference charts | 1 |
+| `RL-431` | p.267 | Normalize Object Instance Handle requirement maps to the preceding Interaction Class reference charts | 1 |
+| `RL-432` | p.284 | Evoke Callback requirements map to preceding grant-switch reference charts | 6 |
+| `RL-433` | p.285 | Evoke Multiple Callbacks indicator requirements map to preceding Evoke Callback reference charts | 4 |
+| `RL-434` | pp.276; 277; 278; 279; 280; 281 | Support-switch service requirements map to preceding reference-state-chart subsections | 15 |
+| `RL-435` | p.282 | Known-class switch Boolean requirement maps to preceding reference-state charts | 3 |
+| `RL-436` | p.283 | Non-regulated grant getter requirements map to preceding reference-state charts | 2 |
+| `RL-437` | p.267 | Object-class relevance switch getter requirements map to preceding reference-state charts | 2 |
+| `RL-438` | p.113 | Page-113 update-rate criteria lose the Annex C.7 parent heading | 2 |
+| `RL-439` | p.40 | Page-40 object-class table candidates merge authoring rules and truncate capability entries | 2 |
+| `RL-440` | pp.52; 53 | Interaction parameter-table requirement is truncated across pages 52–53 | 2 |
+| `RL-441` | pp.91; 32 | Model Identification Name rule conflicts with official Restaurant FOM module example | 1 |
+| `RL-442` | p.261 | Get Dimension Upper Bound return requirement is assigned to the preceding service reference charts | 1 |
+| `RL-443` | p.113 | Page-113 switch-conflict rule conflates warning and failed-merge outcome | 1 |
+| `RL-444` | p.114 | Annex D.2 note-prefix wording conflicts with official 2025 OMT examples and schema types | 1 |
+| `RL-445` | p.405 | Page 405 Tables 37 and 39 misplace cells in generated semantic TeX | 2 |
+| `RL-446` | p.80–81 | Pages 80–81 fixed-record requirements export only under Clause 4 | 3 |
+| `RL-447` | p.267–274 | Support-switch service requirements on pages 267–274 export under preceding reference-state-chart subsections | 14 |
+| `RL-448` | p.277 | Set Service Reporting Switch requirements map to preceding reference-state charts | 2 |
+| `RL-449` | pp.77; 77–78 | Variant-record Encoding requirement truncates across pages 77–78 | 1 |
+| `RL-452` | pp.77; 76–77 | Page-77 variant-record table-format candidate starts with a page-tail fragment | 1 |
+| `RL-453` | pp.225; 187 | Page-225 switch-immutability candidate has a wrong content-block link and orphan statement prefix | 1 |
+| `RL-454` | p.396 | Page-396 §12.13.3.3 candidate omits its Federate Protocol applicability condition | 3 |
+| `RL-455` | p.411 | Page-411 transport-layer lead-in is extracted as a standalone requirement | 1 |
+| `RL-456` | pp.62; 93 | FOM synchronization-capability rule conflicts with the official Restaurant example | 2 |
+
+**Open-only scope:** 57 complaints; 0 deferred.
 
 ## Reviewed source conflict
 

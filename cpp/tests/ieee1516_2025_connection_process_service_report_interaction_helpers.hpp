@@ -2,6 +2,9 @@
 #include <RTI/encoding/HLAfixedRecord.h>
 #include <RTI/encoding/HLAvariableArray.h>
 
+#include <optional>
+#include <vector>
+
 namespace {
 enum class ProcessServiceReportInteractionOperation {
   GetDimensionHandleNameNotFound,
@@ -165,10 +168,17 @@ void runProcessServiceReportInteraction(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto federationDefinition = composedProcessDefinition();
       ProcessFederationServiceOptions options;
       options.serviceReportDirectory = reportDirectory;
+      options.createFomPreparation = [federationDefinition](
+          std::vector<std::wstring> const&,
+          std::optional<std::wstring> const&,
+          std::wstring const&) -> std::optional<umbra::detail::FederationDefinition> {
+        return federationDefinition;
+      };
       ProcessFederationService service(
-          registry, composedProcessDefinition(), std::move(options));
+          registry, std::move(federationDefinition), std::move(options));
       std::vector<std::unique_ptr<ProcessTransportSession>> sessions;
       std::vector<std::shared_ptr<umbra::detail::ProcessTransportConnection>>
           connections;
@@ -187,8 +197,14 @@ void runProcessServiceReportInteraction(
         workers.emplace_back(
             [&, sessionPointer, connection, handler = std::move(handler)]() mutable {
               try {
+                bool terminateSessionReceived = false;
                 while (ProcessTransportServiceDispatcher::serveOne(
-                    *sessionPointer, handler)) {
+                    *sessionPointer, handler, &terminateSessionReceived)) {
+                }
+                if (terminateSessionReceived &&
+                    !sessionPointer->sendCloseAcknowledgement()) {
+                  throw std::runtime_error(
+                      "The process service-report server could not acknowledge session termination.");
                 }
                 service.detach(*sessionPointer);
                 connection->close();
@@ -211,6 +227,7 @@ void runProcessServiceReportInteraction(
         worker.join();
       }
     } catch (...) {
+      listener->close();
       std::scoped_lock lock(serverErrorMutex);
       if (!serverError) {
         serverError = std::current_exception();
@@ -296,7 +313,7 @@ void runProcessServiceReportInteraction(
     }
     if (availableDimensionsForObjectClassSuccess) {
       return std::string{R"({"HLAserialNumber":)"} + serialText +
-          R"(,"HLAreturnedArgument":[{"HLAargumentType":11,"HLAargumentName":"A set of dimension handles","HLAargumentValue":[")" +
+          R"(,"HLAreturnedArgument":[{"HLAargumentType":11,"HLAargumentValue":[")" +
           successfulDimensionText +
           R"("]}],"HLAservice":"GetAvailableDimensionsForObjectClass","HLAsuppliedArguments":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
           successfulObjectClassText +
@@ -304,7 +321,7 @@ void runProcessServiceReportInteraction(
     }
     if (availableDimensionsForInteractionClassSuccess) {
       return std::string{R"({"HLAserialNumber":)"} + serialText +
-          R"(,"HLAreturnedArgument":[{"HLAargumentType":11,"HLAargumentName":"A set of dimension handles","HLAargumentValue":[")" +
+          R"(,"HLAreturnedArgument":[{"HLAargumentType":11,"HLAargumentValue":[")" +
           successfulDimensionText +
           R"("]}],"HLAservice":"GetAvailableDimensionsForInteractionClass","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
           successfulInteractionClassText +
@@ -312,40 +329,40 @@ void runProcessServiceReportInteraction(
     }
     if (objectClassNameSuccess) {
       return std::string{R"({"HLAserialNumber":)"} + serialText +
-          R"(,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Object class name","HLAargumentValue":"HLAobjectRoot.Food.Drink"}],"HLAservice":"GetObjectClassName","HLAsuppliedArguments":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
+          R"(,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"HLAobjectRoot.Food.Drink"}],"HLAservice":"GetObjectClassName","HLAsuppliedArguments":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
           successfulObjectClassText +
           R"("}],"HLAsuccessIndicator":true,"HLAexception":null})";
     }
     if (interactionClassNameSuccess) {
       return std::string{R"({"HLAserialNumber":)"} + serialText +
-          R"(,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Interaction class name","HLAargumentValue":"HLAinteractionRoot.CustomerTransactions.FoodServed.MainCourseServed"}],"HLAservice":"GetInteractionClassName","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
+          R"(,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"HLAinteractionRoot.CustomerTransactions.FoodServed.MainCourseServed"}],"HLAservice":"GetInteractionClassName","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
           successfulInteractionClassText +
           R"("}],"HLAsuccessIndicator":true,"HLAexception":null})";
     }
     if (transportationTypeNameSuccess) {
       return std::string{R"({"HLAserialNumber":)"} + serialText +
-          R"(,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Transportation type name","HLAargumentValue":"HLAreliable"}],"HLAservice":"GetTransportationTypeName","HLAsuppliedArguments":[{"HLAargumentType":59,"HLAargumentName":"Transportation type handle","HLAargumentValue":")" +
+          R"(,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"HLAreliable"}],"HLAservice":"GetTransportationTypeName","HLAsuppliedArguments":[{"HLAargumentType":59,"HLAargumentName":"Transportation type handle","HLAargumentValue":")" +
           successfulTransportationTypeText +
           R"("}],"HLAsuccessIndicator":true,"HLAexception":null})";
     }
     if (dimensionNameSuccess) {
       return std::string{R"({"HLAserialNumber":)"} + serialText +
-          R"(,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Dimension name","HLAargumentValue":"ServerId"}],"HLAservice":"GetDimensionName","HLAsuppliedArguments":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
+          R"(,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"ServerId"}],"HLAservice":"GetDimensionName","HLAsuppliedArguments":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
           successfulDimensionText +
           R"("}],"HLAsuccessIndicator":true,"HLAexception":null})";
     }
     if (dimensionUpperBoundSuccess) {
       return std::string{R"({"HLAserialNumber":)"} + serialText +
-          R"(,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentName":"Dimension upper bound","HLAargumentValue":25}],"HLAservice":"GetDimensionUpperBound","HLAsuppliedArguments":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
+          R"(,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentValue":25}],"HLAservice":"GetDimensionUpperBound","HLAsuppliedArguments":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
           successfulDimensionText +
           R"("}],"HLAsuccessIndicator":true,"HLAexception":null})";
     }
     if (orderNameSuccess) {
       return std::string{R"({"HLAserialNumber":)"} + serialText +
-          R"(,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Order name","HLAargumentValue":"Receive"}],"HLAservice":"GetOrderName","HLAsuppliedArguments":[{"HLAargumentType":38,"HLAargumentName":"Order type","HLAargumentValue":"RECEIVE"}],"HLAsuccessIndicator":true,"HLAexception":null})";
+          R"(,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"Receive"}],"HLAservice":"GetOrderName","HLAsuppliedArguments":[{"HLAargumentType":38,"HLAargumentName":"Order type","HLAargumentValue":"RECEIVE"}],"HLAsuccessIndicator":true,"HLAexception":null})";
     }
     return std::string{R"({"HLAserialNumber":)"} + serialText +
-        R"(,"HLAreturnedArgument":[{"HLAargumentType":38,"HLAargumentName":"Order type","HLAargumentValue":"TIMESTAMP"}],"HLAservice":"GetOrderType","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Order name","HLAargumentValue":"TimeStamp"}],"HLAsuccessIndicator":true,"HLAexception":null})";
+        R"(,"HLAreturnedArgument":[{"HLAargumentType":38,"HLAargumentValue":"TIMESTAMP"}],"HLAservice":"GetOrderType","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Order name","HLAargumentValue":"TimeStamp"}],"HLAsuccessIndicator":true,"HLAexception":null})";
   };
   auto verifySingleSuccessfulFileAppend = [&](auto const& before,
                                               auto const& after,
@@ -413,6 +430,7 @@ void runProcessServiceReportInteraction(
               std::string::npos);
       REQUIRE(appendedRecord.find(R"("HLAreturnedArgument":[null])") !=
               std::string::npos);
+      INFO("Appended service-report record: " << appendedRecord);
       REQUIRE(appendedRecord.find(exceptionFragment) != std::string::npos);
       if (!expectedAppendedRecord.empty()) {
         REQUIRE(appendedRecord.compare(expectedAppendedRecord) == 0);
@@ -858,8 +876,8 @@ void runProcessServiceReportInteraction(
             reportFilesAfterService,
             reporterInitialFile.front().first,
             "GetInteractionClassHandle",
-            "NameNotFound: The supplied interaction class name is not defined in this federation execution.",
-            R"({"HLAserialNumber":0,"HLAreturnedArgument":[null],"HLAservice":"GetInteractionClassHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Interaction class name","HLAargumentValue":"MissingInteractionClass"}],"HLAsuccessIndicator":false,"HLAexception":"NameNotFound: The supplied interaction class name is not defined in this federation execution."})");
+            "NameNotFound: The supplied interaction class name 'MissingInteractionClass' is not defined in this federation execution.",
+            R"({"HLAserialNumber":0,"HLAreturnedArgument":[null],"HLAservice":"GetInteractionClassHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Interaction class name","HLAargumentValue":"MissingInteractionClass"}],"HLAsuccessIndicator":false,"HLAexception":"NameNotFound: The supplied interaction class name 'MissingInteractionClass' is not defined in this federation execution."})");
       } else if (transportationTypeHandleInvalidName) {
         verifySingleFailedFileAppend(
             initialReportFiles,
@@ -1327,7 +1345,7 @@ void runProcessServiceReportInteraction(
         break;
       case ProcessServiceReportInteractionOperation::GetInteractionClassHandleNameNotFound:
         expectedException =
-            L"NameNotFound: The supplied interaction class name is not defined in this federation execution.";
+            L"NameNotFound: The supplied interaction class name 'MissingInteractionClass' is not defined in this federation execution.";
         break;
       case ProcessServiceReportInteractionOperation::GetTransportationTypeHandleInvalidName:
         expectedException =

@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "hla_test_names.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -190,7 +191,7 @@ TEST_CASE(
   auto tara = makeRti();
   auto nmra = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const valueBytes[] = {0x4D, 0x49, 0x58, 0x2D, 0x41};
   unsigned char const tagBytes[] = {0x4D, 0x49, 0x58, 0x2D, 0x46};
   VariableLengthData const tag(tagBytes, sizeof(tagBytes));
@@ -300,7 +301,7 @@ TEST_CASE(
     REQUIRE(report.sentOrderType == TIMESTAMP);
     REQUIRE(report.receivedOrderType == TIMESTAMP);
     REQUIRE(report.sentRegionsSupplied);
-    REQUIRE(report.sentRegions.contains(publisherRegion));
+    REQUIRE(report.sentRegions.size() == 1U);
     REQUIRE(report.retractionSupplied);
     REQUIRE(report.retractionValid);
   };

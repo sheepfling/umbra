@@ -136,7 +136,7 @@ TEST_CASE(
           "Object instance handle",
           invalidObjectInstance,
           "InvalidObjectInstanceHandle: Normalize Object Instance Handle requires a valid ObjectInstanceHandle.") +
-      R"({"HLAserialNumber":5,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentName":"Normalized value","HLAargumentValue":6}],"HLAservice":"NormalizeServiceGroup","HLAsuppliedArguments":[{"HLAargumentType":50,"HLAargumentName":"Service group indicator","HLAargumentValue":"SUPPORT_SERVICES"}],"HLAsuccessIndicator":true,"HLAexception":null})";
+      R"({"HLAserialNumber":5,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentValue":6}],"HLAservice":"NormalizeServiceGroup","HLAsuppliedArguments":[{"HLAargumentType":50,"HLAargumentName":"Service group indicator","HLAargumentValue":"SUPPORT_SERVICES"}],"HLAsuccessIndicator":true,"HLAexception":null})";
   REQUIRE(readTextFile(reportFile) == initialText + expectedRecords);
 
   REQUIRE_NOTHROW(owner->setServiceReportingSwitch(false));

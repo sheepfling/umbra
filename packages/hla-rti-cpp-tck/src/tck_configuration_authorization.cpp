@@ -348,6 +348,31 @@ void scenarioAuthorizerConnectServiceDecision(
   acceptedAmbassador->disconnect();
 }
 
+void scenarioAuthorizerFactoryFactoryRuntimeSelection(
+    Options const&,
+    rti::CallbackModel callbackModel) {
+  auto configuration = rti::RtiConfiguration::createConfiguration();
+  configuration.withConfigurationName(L"tck-authorizer");
+
+  rti::HLAplainTextPassword matchingPassword(L"tck-authorizer-password");
+  rti::NullFederateAmbassador federate;
+  rti::RTIambassadorFactory factory;
+  auto ambassador = factory.createRTIambassador();
+  bool selectedStandardNameFactory = false;
+  try {
+    ambassador->connect(
+        federate, callbackModel, configuration, matchingPassword);
+    ambassador->disconnect();
+  } catch (rti::Unauthorized const& exception) {
+    selectedStandardNameFactory =
+        exception.what() ==
+        L"TCK observed HLAauthorizer factory-factory selection";
+  }
+  require(
+      selectedStandardNameFactory,
+      "RTI Connect did not use AuthorizerFactoryFactory with the standard HLAauthorizer name");
+}
+
 void scenarioAuthorizerUnrecognizedCredentialsUnauthorized(
     Options const&,
     rti::CallbackModel callbackModel) {

@@ -35,6 +35,7 @@
 #include "internal/fom/libxml2_fom_validator.hpp"
 #include "internal/fom/hla_names.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 namespace {
 
@@ -103,7 +104,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -735,7 +736,7 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serve = [&](TransportServiceOperation operation, char const* message) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {
@@ -960,7 +961,7 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serve = [&](TransportServiceOperation operation, char const* message) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {
@@ -1544,7 +1545,7 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serve = [&](TransportServiceOperation operation, char const* message) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {

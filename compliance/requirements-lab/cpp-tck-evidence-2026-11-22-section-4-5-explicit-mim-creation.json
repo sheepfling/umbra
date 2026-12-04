@@ -1,0 +1,32 @@
+{
+  "api_language": "C++",
+  "api_profile": "IEEE 1516.1-2025 C++ API",
+  "callback_model": "immediate",
+  "kind": "hla-rti-cpp-tck-evidence",
+  "results": [
+    {
+      "callback_model": "evoked",
+      "id": "cpp-tck.explicit-mim-creation",
+      "status": "passed"
+    },
+    {
+      "callback_model": "immediate",
+      "id": "cpp-tck.explicit-mim-creation",
+      "status": "passed"
+    }
+  ],
+  "scenario_api_methods": {
+    "cpp-tck.explicit-mim-creation": [
+      "RTIambassador.createFederationExecutionWithMIM",
+      "RTIambassador.joinFederationExecution",
+      "RTIambassador.getObjectClassHandle",
+      "RTIambassador.getObjectClassName",
+      "RTIambassador.getAttributeHandle",
+      "RTIambassador.getAttributeName",
+      "RTIambassador.resignFederationExecution",
+      "RTIambassador.destroyFederationExecution"
+    ]
+  },
+  "scenario_api_methods_source": "catalog-declared-mapping-not-call-trace",
+  "standard": "IEEE 1516.1-2025"
+}

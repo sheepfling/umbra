@@ -86,6 +86,7 @@ if __package__:
         unplanned_source_cases,
         validate_index,
     )
+    from .query_rti_work_coverage import cpp_tck_2025_coverage_projection_data
     from .query_rti_work_parser import build_parser
 else:
     from query_rti_work import (
@@ -166,6 +167,7 @@ else:
         unplanned_source_cases,
         validate_index,
     )
+    from query_rti_work_coverage import cpp_tck_2025_coverage_projection_data
     from query_rti_work_parser import build_parser
 
 
@@ -581,6 +583,90 @@ def main() -> int:
                 print("Handles:")
                 for name, handle in selected_handles:
                     print(f"  {name}={handle}")
+        return 0
+
+    if arguments.command == "coverage-projection":
+        try:
+            catalog = load_json(arguments.catalog)
+            document_results = {
+                document_id: cpp_tck_requirement_gap_inventory(
+                    standard_requirements,
+                    catalog,
+                    tests,
+                    document=document_id,
+                    limit=1,
+                )
+                for document_id in (
+                    "hla-1516.1-2025",
+                    "hla-1516.2-2025",
+                )
+            }
+        except (ValueError, OSError) as error:
+            print(f"query_rti_work: {error}", file=sys.stderr)
+            return 2
+
+        family_item, _ = indexed_item(index, tests, "portable-cpp-tck-2025")
+        deferred_work_note = (
+            family_item.get("next_action")
+            if isinstance(family_item, dict)
+            and isinstance(family_item.get("next_action"), str)
+            else None
+        )
+        resume = resume_snapshot(
+            index,
+            tests,
+            roadmap_entries,
+            source_locations,
+            source_health,
+            standard_requirements=standard_requirements,
+        )
+        result = cpp_tck_2025_coverage_projection_data(
+            document_results,
+            resume.get("plan_counts", {}),
+            deferred_work_note,
+        )
+        if arguments.json:
+            print(json.dumps(result, indent=2, sort_keys=True))
+            return 0
+
+        for document_id, row in result["documents"].items():
+            print(
+                f"{document_id}: "
+                f"{row['directly_mapped_requirement_records']} of "
+                f"{row['requirement_records']} directly mapped "
+                f"({row['direct_mapping_percent']:.2f}%); "
+                f"{row['without_direct_mapping']} absent, "
+                f"{row['with_catalog_disposition']} dispositioned, "
+                f"{row['actionable_without_mapping_or_disposition']} actionable."
+            )
+        combined = result["combined"]
+        print(
+            "Combined 2025 C++ TCK requirement mapping: "
+            f"{combined['directly_mapped_requirement_records']} of "
+            f"{combined['requirement_records']} "
+            f"({combined['direct_mapping_percent']:.2f}%); "
+            f"{combined['without_direct_mapping']} absent, "
+            f"{combined['with_catalog_disposition']} dispositioned, "
+            f"{combined['actionable_without_mapping_or_disposition']} actionable."
+        )
+        catch2 = result["catch2_plan"]
+        print(
+            "Catch2 plan traceability (case counts, separate from requirements): "
+            f"{catch2['cases']} cases; "
+            f"{catch2['requirement_mapped_cases']} mapped; "
+            f"{catch2['cases_without_requirement_mapping']} unmapped "
+            f"({catch2['explicitly_dispositioned_cases']} dispositioned; "
+            f"{catch2['unclassified_cases']} unclassified)."
+        )
+        print(
+            "Mappings are not test executions or pass results; dispositions are "
+            "not direct coverage. Deferred work is kept separate."
+        )
+        if deferred_work_note:
+            print(
+                "Current family handoff (not a requirement count): "
+                + compact_prose(deferred_work_note, 280)
+            )
         return 0
 
     if arguments.command == "dashboard":
@@ -3689,6 +3775,7 @@ def main() -> int:
                 clause=arguments.clause,
                 coverage_kind=arguments.coverage_kind,
                 limit=arguments.limit,
+                source_order=arguments.source_order,
             )
         except (ValueError, OSError) as error:
             print(f"query_rti_work: {error}", file=sys.stderr)
@@ -3709,6 +3796,8 @@ def main() -> int:
         ):
             if value:
                 scope.append(f"{label}={value!r}")
+        if arguments.source_order:
+            scope.append("order=canonical-source")
         scope_text = f" ({', '.join(scope)})" if scope else ""
         print(
             "Portable C++ TCK direct requirement coverage" + scope_text + ": "

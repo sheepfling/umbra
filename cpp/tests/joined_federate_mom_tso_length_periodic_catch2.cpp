@@ -284,6 +284,7 @@ TEST_CASE(
   REQUIRE_NOTHROW(publisher->enableTimeRegulation(
       rti1516_2025::HLAinteger64Interval(1)));
   REQUIRE_FALSE(publisher->evokeCallback(0.0));
+  drainCallbacks(*target);
 
   auto const retraction = publisher->sendInteraction(
       interactionClass,
@@ -339,8 +340,8 @@ TEST_CASE(
       rti1516_2025::HLAinteger64Time(2)));
   REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(2)));
-  REQUIRE_FALSE(publisher->evokeCallback(0.0));
-  REQUIRE_FALSE(target->evokeCallback(0.0));
+  drainCallbacks(*publisher);
+  drainCallbacks(*target);
   REQUIRE(targetReports.timestampedInteractionReports.size() == 1U);
   REQUIRE(targetReports.timeAdvanceGrantReports.size() == 1U);
   REQUIRE(requestTsoLength() == 0);

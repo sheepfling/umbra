@@ -155,9 +155,9 @@ TEST_CASE(
   REQUIRE(subscriberCallbacks.attributeReflectionReports.size() == 1U);
 
   auto const serviceInteraction = subscriber->getInteractionClassHandle(
-      L"HLAinteractionRoot.HLAmanager.HLAfederate.HLAservice.HLAunsubscribeObjectClassAttributes");
+      fixture_hla::standard::unsubscribe_object_class_attributes_interaction);
   auto const objectClassParameter =
-      subscriber->getParameterHandle(serviceInteraction, L"HLAobjectClass");
+      subscriber->getParameterHandle(serviceInteraction, fixture_hla::standard::object_class);
   REQUIRE(serviceInteraction.isValid());
   REQUIRE(objectClassParameter.isValid());
   ParameterHandleValueMap const parameters{

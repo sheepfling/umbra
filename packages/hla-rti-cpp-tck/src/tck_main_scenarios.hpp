@@ -549,6 +549,8 @@ void scenarioAttributeValueUpdateRequestMultiRequesterContract(Options const&, r
 void scenarioAttributeValueUpdateResponse(Options const&, rti::CallbackModel);
 void scenarioAttributeValueUpdateResponseContract(Options const&, rti::CallbackModel);
 void scenarioAuthorizerFactoryFactoryContract(Options const&, rti::CallbackModel);
+void scenarioAuthorizerFactoryFactoryRuntimeSelection(
+    Options const&, rti::CallbackModel);
 void scenarioAutoProvide(Options const&, rti::CallbackModel);
 void scenarioAutoProvideContract(Options const&, rti::CallbackModel);
 void scenarioBasicDataElementsContract(Options const&, rti::CallbackModel);
@@ -574,6 +576,8 @@ void scenarioConnectionFaultJoinResponseReplay(
 void scenarioConnectionFaultFederateRequestReplay(
     Options const&, rti::CallbackModel);
 void scenarioConnectionFaultRtiClosedResumeFails(
+    Options const&, rti::CallbackModel);
+void scenarioConnectionFaultResumeHistoryBoundaryFails(
     Options const&, rti::CallbackModel);
 void scenarioConnectionFaultRegistrationResponseReplay(
     Options const&, rti::CallbackModel);

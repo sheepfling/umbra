@@ -75,6 +75,15 @@ class ReportingFederateAmbassador final
     bool retractionValid = false;
   };
 
+  struct ReceiveOrderDirectedInteractionReport final {
+    InteractionClassHandle interactionClass;
+    ObjectInstanceHandle objectInstance;
+    ParameterHandleValueMap parameterValues;
+    VariableLengthData userSuppliedTag;
+    TransportationTypeHandle transportationType;
+    FederateHandle producingFederate;
+  };
+
   void discoverObjectInstance(
       ObjectInstanceHandle const& objectInstance,
       ObjectClassHandle const&,
@@ -111,6 +120,24 @@ class ReportingFederateAmbassador final
     callbackOrder.push_back("directed");
   }
 
+  void receiveDirectedInteraction(
+      InteractionClassHandle const& interactionClass,
+      ObjectInstanceHandle const& objectInstance,
+      ParameterHandleValueMap const& parameterValues,
+      VariableLengthData const& userSuppliedTag,
+      TransportationTypeHandle const& transportationType,
+      FederateHandle const& producingFederate) override {
+    receiveOrderDirectedInteractionReports.push_back({
+        interactionClass,
+        objectInstance,
+        parameterValues,
+        userSuppliedTag,
+        transportationType,
+        producingFederate,
+    });
+    callbackOrder.push_back("directed-receive-order");
+  }
+
   void timeConstrainedEnabled(LogicalTime const&) override {
     ++timeConstrainedEnabledCount;
   }
@@ -122,6 +149,8 @@ class ReportingFederateAmbassador final
 
   std::vector<ObjectInstanceHandle> objectDiscoveryReports;
   std::vector<DirectedInteractionReport> directedInteractionReports;
+  std::vector<ReceiveOrderDirectedInteractionReport>
+      receiveOrderDirectedInteractionReports;
   std::size_t timeConstrainedEnabledCount = 0U;
   std::size_t timeAdvanceGrantCount = 0U;
   std::vector<std::string> callbackOrder;
@@ -143,9 +172,9 @@ void drainCallbacks(RTIambassador& rti) {
 }  // namespace
 
 TEST_CASE(
-    "Embedded timestamped directed interaction survives time-constrained re-enable",
+    "Disabling time constrained delivers the queued directed interaction as receive order",
     "[integration][development-profile][interaction-management][directed][time-management]"
-    "[timestamped-directed-interaction][tso][re-enable]"
+    "[timestamped-directed-interaction][tso][time-constrained-disable-tso-to-ro]"
     "[rti.service.publish-object-class-directed-interactions]"
     "[rti.service.subscribe-object-class-directed-interactions]"
     "[rti.service.send-directed-interaction]"
@@ -242,11 +271,13 @@ TEST_CASE(
   REQUIRE(retraction.isValid());
   REQUIRE(receiverReports.directedInteractionReports.empty());
 
-  // A queued directed TSO passel is tied to the joined-federate lifetime, not
-  // to one particular Time Constrained enablement.
+  // IEEE 1516.1-2025 §8.7 transitions pending TSO messages to receive order
+  // when Time Constrained is disabled. Re-enabling must not replay it as TSO.
   REQUIRE_NOTHROW(receiver->disableTimeConstrained());
-  REQUIRE_FALSE(receiver->evokeCallback(0.0));
+  drainCallbacks(*receiver);
   REQUIRE(receiverReports.directedInteractionReports.empty());
+  REQUIRE(receiverReports.receiveOrderDirectedInteractionReports.size() == 1U);
+  REQUIRE(receiverReports.timeAdvanceGrantCount == 0U);
   REQUIRE_NOTHROW(receiver->enableTimeConstrained());
   drainCallbacks(*receiver);
   REQUIRE(receiverReports.timeConstrainedEnabledCount == 2U);
@@ -254,15 +285,16 @@ TEST_CASE(
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(6)));
   REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(1)));
+      rti1516_2025::HLAinteger64Time(2)));
   drainCallbacks(*publisher);
   drainCallbacks(*receiver);
-  REQUIRE(receiverReports.directedInteractionReports.size() == 1U);
+  REQUIRE(receiverReports.directedInteractionReports.empty());
+  REQUIRE(receiverReports.receiveOrderDirectedInteractionReports.size() == 1U);
   REQUIRE(receiverReports.timeAdvanceGrantCount == 1U);
   REQUIRE(receiverReports.callbackOrder ==
-          std::vector<std::string>{"directed", "grant"});
+          std::vector<std::string>{"directed-receive-order", "grant"});
 
-  auto const& report = receiverReports.directedInteractionReports.front();
+  auto const& report = receiverReports.receiveOrderDirectedInteractionReports.front();
   REQUIRE(report.interactionClass == interactionClass);
   REQUIRE(report.objectInstance == target);
   REQUIRE(report.parameterValues.empty());
@@ -270,12 +302,6 @@ TEST_CASE(
   REQUIRE(report.producingFederate == publisherHandle);
   REQUIRE(report.transportationType ==
           publisher->getTransportationTypeHandle(standard_hla::mom::reliable));
-  REQUIRE(report.timeImplementationName == standard_hla::mom::integer64_time);
-  REQUIRE(report.timeValue == L"6");
-  REQUIRE(report.sentOrderType == TIMESTAMP);
-  REQUIRE(report.receivedOrderType == TIMESTAMP);
-  REQUIRE(report.retractionSupplied);
-  REQUIRE(report.retractionValid);
   REQUIRE_THROWS_AS(
       publisher->retract(retraction),
       rti1516_2025::MessageCanNoLongerBeRetracted);

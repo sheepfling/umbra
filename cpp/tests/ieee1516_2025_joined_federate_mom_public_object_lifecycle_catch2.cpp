@@ -158,7 +158,7 @@ TEST_CASE(
             kTable8FederatePublishedAttributeNames.size());
     auto const inheritedPrivilegeToDeleteAttribute = observer->getAttributeHandle(
         momClass,
-        L"HLAprivilegeToDeleteObject");
+        fixture_hla::standard::privilege_to_delete_object);
     REQUIRE(inheritedPrivilegeToDeleteAttribute.isValid());
     auto subscribedAttributes = table8PublishedAttributes;
     subscribedAttributes.insert(inheritedPrivilegeToDeleteAttribute);
@@ -584,7 +584,7 @@ TEST_CASE(
         standard_hla::mom::federate_object_class);
     auto const federateHandleAttribute = observer->getAttributeHandle(
         momClass, standard_hla::mom::federate_handle);
-    auto const federateDimension = observer->getDimensionHandle(L"HLAfederate");
+    auto const federateDimension = observer->getDimensionHandle(fixture_hla::standard::federate);
     REQUIRE(momClass.isValid());
     REQUIRE(federateHandleAttribute.isValid());
     REQUIRE(federateDimension.isValid());

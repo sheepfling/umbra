@@ -173,11 +173,15 @@ void runProcessAvailableTaraBaseline() {
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto federationDefinition =
+          umbra::test::makeProcessTaraBoundaryFederationDefinition();
       ProcessFederationServiceOptions serviceOptions{true};
       serviceOptions.serviceReportDirectory = serviceReportDirectory;
+      umbra::test::configureProcessFomPreparation(
+          serviceOptions, federationDefinition);
       ProcessFederationService service(
           registry,
-          umbra::test::makeProcessTaraBoundaryFederationDefinition(),
+          std::move(federationDefinition),
           std::move(serviceOptions));
       auto connection = listener->accept(
           nullptr,
@@ -204,6 +208,10 @@ void runProcessAvailableTaraBaseline() {
         throw std::runtime_error(
             "The process time-advance-available server lost the resign request.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session,
+          handler,
+          "The process time-advance-available server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -332,10 +340,15 @@ void runProcessTaraBoundaryCase(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto federationDefinition =
+          umbra::test::makeProcessTaraBoundaryFederationDefinition();
+      ProcessFederationServiceOptions serviceOptions{true};
+      umbra::test::configureProcessFomPreparation(
+          serviceOptions, federationDefinition);
       ProcessFederationService service(
           registry,
-          umbra::test::makeProcessTaraBoundaryFederationDefinition(),
-          ProcessFederationServiceOptions{true});
+          std::move(federationDefinition),
+          std::move(serviceOptions));
       auto senderConnection = listener->accept(
           nullptr,
           {"process-tara-boundary-server", 0x9217U},
@@ -408,6 +421,10 @@ void runProcessTaraBoundaryCase(
               })) {
             if (lastOperation ==
                 TransportServiceOperation::resign_federation_execution) {
+              umbra::test::serveProcessSessionTermination(
+                  session,
+                  handler,
+                  "The process TARA boundary server lost session termination.");
               break;
             }
           }
@@ -479,10 +496,8 @@ void runProcessTaraBoundaryCase(
     REQUIRE(senderHandle != receiverHandle);
     receiverJoined = true;
 
-    auto const senderInteraction =
-        senderRti->getInteractionClassHandle(interactionName);
-    auto const receiverInteraction =
-        receiverRti->getInteractionClassHandle(interactionName);
+    auto const senderInteraction = senderRti->getInteractionClassHandle(interactionName);
+    auto const receiverInteraction = receiverRti->getInteractionClassHandle(interactionName);
     auto const parameter = senderRti->getParameterHandle(
         senderInteraction, parameterName);
     REQUIRE(senderInteraction.isValid());

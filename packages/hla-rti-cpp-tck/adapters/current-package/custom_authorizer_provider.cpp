@@ -19,6 +19,8 @@ using rti1516_2025::AuthorizerFactory;
 using rti1516_2025::Credentials;
 
 constexpr wchar_t kServiceName[] = L"TckFederationGate";
+constexpr wchar_t kFactoryFactorySelectionMessage[] =
+    L"TCK observed HLAauthorizer factory-factory selection";
 constexpr wchar_t kCreateCredentialType[] = L"TckFederationCreateCredential";
 constexpr std::array<std::uint8_t, 6> kCreateCredentialBytes{
     0x43U, 0x52U, 0x45U, 0x41U, 0x54U, 0x45U};
@@ -45,6 +47,49 @@ bool hasTckFederationCreateCredential(Credentials const& credentials) {
              kCreateCredentialBytes.end(),
              bytes);
 }
+
+class TckHlaAuthorizerFactorySelection final : public Authorizer {
+ public:
+  AuthorizationResult authorizeRtiOperation(Credentials const&) override {
+    return denied();
+  }
+
+  AuthorizationResult authorizeFederationOperation(
+      Credentials const&,
+      std::wstring const&) override {
+    return denied();
+  }
+
+  AuthorizationResult authorizeFederateOperation(
+      Credentials const&,
+      std::wstring const&,
+      std::wstring const&,
+      std::wstring const&) override {
+    return denied();
+  }
+
+  std::wstring getName() const override {
+    return rti1516_2025::HLAauthorizerName;
+  }
+
+ private:
+  [[nodiscard]] static AuthorizationResult denied() {
+    return AuthorizationResult(
+        AuthorizationResult::UNAUTHORIZED,
+        kFactoryFactorySelectionMessage);
+  }
+};
+
+class TckHlaAuthorizerFactorySelectionFactory final : public AuthorizerFactory {
+ public:
+  std::unique_ptr<Authorizer> getAuthorizer() override {
+    return std::make_unique<TckHlaAuthorizerFactorySelection>();
+  }
+
+  std::wstring getName() const override {
+    return rti1516_2025::HLAauthorizerName;
+  }
+};
 
 class TckFederationGate final : public Authorizer {
  public:
@@ -313,6 +358,9 @@ umbra_authorizer_factory_v1(wchar_t const* serviceName) {
     return nullptr;
   }
   auto const selectedName = std::wstring(serviceName);
+  if (selectedName == rti1516_2025::HLAauthorizerName) {
+    return new TckHlaAuthorizerFactorySelectionFactory();
+  }
   if (selectedName == kServiceName) {
     return new TckFederationGateFactory();
   }

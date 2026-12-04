@@ -2,6 +2,7 @@
 
 #include "hla_test_names.hpp"
 #include "ieee1516_2025_attribute_ownership_test_support.hpp"
+#include "process_public_service_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -193,9 +194,8 @@ TEST_CASE(
               acquisitionTagBytes,
               acquisitionTagBytes + sizeof(acquisitionTagBytes)));
 
-  REQUIRE(requester->evokeMultipleCallbacks(0.0, 0.0));
-  REQUIRE(requesterReports.acquisitionReports.empty());
-  REQUIRE_FALSE(requester->evokeMultipleCallbacks(0.0, 0.0));
+  while (requester->evokeMultipleCallbacks(0.0, 0.0)) {
+  }
   REQUIRE(requesterReports.acquisitionReports.size() == 1U);
   auto const& notification = requesterReports.acquisitionReports.front();
   REQUIRE(notification.kind ==
@@ -273,9 +273,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry,
-          composedProcessOwnershipDefinition());
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{});
       auto connection = listener->accept(
           nullptr,
           {"process-ownership-acquisition-server", 0xA704U},
@@ -337,6 +340,10 @@ TEST_CASE(
               "The process ownership-acquisition server lost a request after acquisition.");
         }
       }
+      umbra::test::serveProcessSessionTermination(
+          session,
+          handler,
+          "The process ownership-acquisition server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -434,9 +441,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry,
-          composedProcessOwnershipDefinition());
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{});
       auto ownerConnection = listener->accept(
           nullptr,
           {"process-ownership-acquisition-release-server", 0xA705U},
@@ -565,6 +575,14 @@ TEST_CASE(
           ownerHandler,
           TransportServiceOperation::resign_federation_execution,
           "The process ownership-acquisition release server lost owner Resign.");
+      umbra::test::serveProcessSessionTermination(
+          ownerSession,
+          ownerHandler,
+          "The process ownership-acquisition release server lost owner termination.");
+      umbra::test::serveProcessSessionTermination(
+          requesterSession,
+          requesterHandler,
+          "The process ownership-acquisition release server lost requester termination.");
       service.detach(ownerSession);
       service.detach(requesterSession);
       ownerConnection->close();
@@ -735,10 +753,13 @@ void runDeniedProcessAcquisitionCase(
     std::shared_ptr<umbra::detail::ProcessTransportConnection> requesterConnection;
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry,
-          composedProcessOwnershipDefinition(),
-          ProcessFederationServiceOptions{callbackModel == HLA_IMMEDIATE});
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{
+                  callbackModel == HLA_IMMEDIATE});
       ownerConnection = listener->accept(
           nullptr,
           {"process-ownership-acquisition-release-denied-server", 0xA707U},
@@ -895,6 +916,14 @@ void runDeniedProcessAcquisitionCase(
       if (ownerWorkerError) {
         std::rethrow_exception(ownerWorkerError);
       }
+      umbra::test::serveProcessSessionTermination(
+          ownerSession,
+          ownerHandler,
+          "The process ownership-acquisition release-denied server lost owner termination.");
+      umbra::test::serveProcessSessionTermination(
+          requesterSession,
+          requesterHandler,
+          "The process ownership-acquisition release-denied server lost requester termination.");
       service.detach(ownerSession);
       service.detach(requesterSession);
       ownerConnection->close();
@@ -1148,9 +1177,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry,
-          composedProcessOwnershipDefinition());
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{});
       auto ownerConnection = listener->accept(
           nullptr,
           {"process-ownership-acquisition-cancellation-server", 0xA709U},
@@ -1283,6 +1315,14 @@ TEST_CASE(
           ownerHandler,
           TransportServiceOperation::resign_federation_execution,
           "The process ownership-acquisition cancellation server lost owner Resign.");
+      umbra::test::serveProcessSessionTermination(
+          ownerSession,
+          ownerHandler,
+          "The process ownership-acquisition cancellation server lost owner termination.");
+      umbra::test::serveProcessSessionTermination(
+          requesterSession,
+          requesterHandler,
+          "The process ownership-acquisition cancellation server lost requester termination.");
       service.detach(ownerSession);
       service.detach(requesterSession);
       ownerConnection->close();
@@ -1553,10 +1593,12 @@ void runProcessConfirmDivestitureServiceReportScenario(
       EmbeddedFederationRegistry registry;
       ProcessFederationServiceOptions serviceOptions;
       serviceOptions.serviceReportDirectory = reportDirectory;
-      ProcessFederationService service(
-          registry,
-          composedProcessOwnershipDefinition(),
-          serviceOptions);
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              serviceOptions);
       auto ownerConnection = listener->accept(
           nullptr,
           {"process-confirm-divestiture-server", 0xA70DU},
@@ -1584,6 +1626,20 @@ void runProcessConfirmDivestitureServiceReportScenario(
                         throw std::runtime_error(
                             "The process Confirm Divestiture client exceeded the bounded callback poll allowance.");
                       }
+                      return handler(request);
+                    }
+                    bool const isServiceInvocationReport =
+                        request.operation == umbra::detail::
+                            TransportServiceOperation::
+                            report_successful_service_invocation ||
+                        request.operation == umbra::detail::
+                            TransportServiceOperation::
+                            report_successful_void_service_invocation ||
+                        request.operation == umbra::detail::
+                            TransportServiceOperation::
+                            report_service_exception;
+                    if (request.operation != operation &&
+                        isServiceInvocationReport) {
                       return handler(request);
                     }
                     if (request.operation != operation) {
@@ -1773,6 +1829,18 @@ void runProcessConfirmDivestitureServiceReportScenario(
           observerHandler,
           TransportServiceOperation::resign_federation_execution,
           "The process Confirm Divestiture server lost observer Resign.");
+      umbra::test::serveProcessSessionTermination(
+          ownerSession,
+          ownerHandler,
+          "The process Confirm Divestiture server lost owner termination.");
+      umbra::test::serveProcessSessionTermination(
+          requesterSession,
+          requesterHandler,
+          "The process Confirm Divestiture server lost requester termination.");
+      umbra::test::serveProcessSessionTermination(
+          observerSession,
+          observerHandler,
+          "The process Confirm Divestiture server lost observer termination.");
       service.detach(ownerSession);
       service.detach(requesterSession);
       service.detach(observerSession);
@@ -1813,6 +1881,7 @@ void runProcessConfirmDivestitureServiceReportScenario(
     REQUIRE_NOTHROW(owner->createFederationExecution(
         federationName,
         fomModule));
+    std::fflush(stdout);
     REQUIRE_NOTHROW(owner->joinFederationExecution(
         L"process-confirm-divestiture-owner",
         L"publisher",

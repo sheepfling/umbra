@@ -244,11 +244,9 @@ void runDirectedKnownClassReceipt(bool includeTimestampedContinuation) {
           std::vector<ParameterHandle>{receiverBaseParameter});
 
   if (includeTimestampedContinuation) {
-    REQUIRE_NOTHROW(publisher->enableTimeRegulation(rti1516_2025::HLAinteger64Interval(0)));
+    REQUIRE_NOTHROW(publisher->enableTimeRegulation(rti1516_2025::HLAinteger64Interval(1)));
     drain(*publisher);
     REQUIRE_NOTHROW(receiver->enableTimeConstrained());
-    drain(*receiver);
-    REQUIRE_NOTHROW(receiver->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(5)));
     drain(*receiver);
     std::array<std::uint8_t, 3U> const timestampedTagBytes{0x44U, 0x54U, 0x53U};
     REQUIRE_NOTHROW(publisher->sendDirectedInteraction(
@@ -257,7 +255,9 @@ void runDirectedKnownClassReceipt(bool includeTimestampedContinuation) {
         sentParameterValues,
         VariableLengthData(timestampedTagBytes.data(), timestampedTagBytes.size()),
         rti1516_2025::HLAinteger64Time(5)));
-    REQUIRE_NOTHROW(publisher->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(5)));
+    REQUIRE_NOTHROW(receiver->timeAdvanceRequest(
+        rti1516_2025::HLAinteger64Time(5)));
+    REQUIRE_NOTHROW(publisher->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(6)));
     drain(*publisher);
     drain(*receiver);
     REQUIRE(receiverCallbacks.timestampedDirectedReceipts.size() == 1U);

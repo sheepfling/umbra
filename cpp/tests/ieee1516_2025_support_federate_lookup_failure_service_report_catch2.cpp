@@ -73,10 +73,10 @@ TEST_CASE(
       R"({"HLAserialNumber":1,"HLAreturnedArgument":[null],"HLAservice":"GetFederateName","HLAsuppliedArguments":[{"HLAargumentType":15,"HLAargumentName":"Federate handle","HLAargumentValue":")" +
       invalidHandle +
       R"("}],"HLAsuccessIndicator":false,"HLAexception":"InvalidFederateHandle: Get Federate Name requires a valid FederateHandle."})" +
-      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":15,"HLAargumentName":"Federate handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":15,"HLAargumentValue":")" +
       ownerHandle +
       R"("}],"HLAservice":"GetFederateHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Federate name","HLAargumentValue":"federate-lookup-failure-owner"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Federate name","HLAargumentValue":"federate-lookup-failure-owner"}],"HLAservice":"GetFederateName","HLAsuppliedArguments":[{"HLAargumentType":15,"HLAargumentName":"Federate handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"federate-lookup-failure-owner"}],"HLAservice":"GetFederateName","HLAsuppliedArguments":[{"HLAargumentType":15,"HLAargumentName":"Federate handle","HLAargumentValue":")" +
       ownerHandle +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})";
   REQUIRE(readTextFile(reportFile) == initialText + expectedRecords);

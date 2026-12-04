@@ -2,6 +2,7 @@
 
 #include "hla_test_names.hpp"
 #include "ieee1516_2025_attribute_ownership_test_support.hpp"
+#include "process_public_service_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -76,9 +77,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry,
-          composedProcessOwnershipDefinition());
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{});
       auto ownerConnection = listener->accept(
           nullptr,
           {"process-negotiated-divestiture-cancellation-server", 0xA70BU},
@@ -254,6 +258,14 @@ TEST_CASE(
           ownerHandler,
           TransportServiceOperation::resign_federation_execution,
           "The process negotiated-divestiture cancellation server lost owner Resign.");
+      umbra::test::serveProcessSessionTermination(
+          ownerSession,
+          ownerHandler,
+          "The process negotiated-divestiture cancellation server lost owner termination.");
+      umbra::test::serveProcessSessionTermination(
+          requesterSession,
+          requesterHandler,
+          "The process negotiated-divestiture cancellation server lost requester termination.");
       service.detach(ownerSession);
       service.detach(requesterSession);
       ownerConnection->close();

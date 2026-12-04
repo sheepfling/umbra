@@ -2,6 +2,7 @@
 
 #include "hla_test_names.hpp"
 #include "ieee1516_2025_attribute_ownership_test_support.hpp"
+#include "process_public_service_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -142,8 +143,12 @@ TEST_CASE(
       EmbeddedFederationRegistry registry;
       ProcessFederationServiceOptions serviceOptions;
       serviceOptions.pushReceiveOrderEvents = true;
-      ProcessFederationService service(
-          registry, composedProcessOwnershipDefinition(), serviceOptions);
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              serviceOptions);
 
       auto ownerConnection = listener->accept(
           nullptr,
@@ -339,6 +344,14 @@ TEST_CASE(
           ownerHandler,
           TransportServiceOperation::resign_federation_execution,
           "The pending ownership-assumption server lost owner Resign.");
+      umbra::test::serveProcessSessionTermination(
+          ownerSession,
+          ownerHandler,
+          "The pending ownership-assumption server lost owner termination.");
+      umbra::test::serveProcessSessionTermination(
+          candidateSession,
+          candidateHandler,
+          "The pending ownership-assumption server lost candidate termination.");
       service.detach(candidateSession);
       service.detach(ownerSession);
       candidateConnection->close();

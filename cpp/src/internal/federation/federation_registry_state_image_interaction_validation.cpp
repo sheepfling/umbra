@@ -77,7 +77,8 @@ bool isRouteFreeInteractionDeclarationImage(FederationStateImage const& image) {
       ? 0U
       : declaration.regionalSubscribedInteractionClasses.front().interactionClassHandle;
   bool const hasPublishedInteraction = publishedInteractionClassHandle != 0U;
-  bool const hasSubscribedInteraction = subscribedInteractionClassHandle != 0U;
+  bool const hasSubscribedInteraction =
+      !declaration.subscribedInteractionClasses.empty();
   bool const hasRegionalInteraction = regionalInteractionClassHandle != 0U;
   if (!hasPublishedInteraction && !hasSubscribedInteraction && !hasRegionalInteraction) {
     return false;

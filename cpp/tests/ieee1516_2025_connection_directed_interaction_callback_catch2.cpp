@@ -38,6 +38,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -330,6 +331,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -585,10 +590,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedDirectedProcessDefinition();
+      ProcessFederationServiceOptions options{
+          callbackModel == HLA_IMMEDIATE};
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry,
-          composedDirectedProcessDefinition(),
-          ProcessFederationServiceOptions{callbackModel == HLA_IMMEDIATE});
+          registry, std::move(definition), std::move(options));
 
       auto senderConnection = listener->accept(
           nullptr,
@@ -817,6 +824,13 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The public directed callback server lost receiver Resign.");
+
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The public directed callback server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The public directed callback server lost receiver session termination.");
 
       service.detach(sender);
       service.detach(receiver);

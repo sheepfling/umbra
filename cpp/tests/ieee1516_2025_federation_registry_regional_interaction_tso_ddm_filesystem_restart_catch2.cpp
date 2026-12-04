@@ -240,8 +240,8 @@ TEST_CASE(
   auto const restartedDimension = restarted.dimensionHandleFor(L"exercise", "ServerId");
   REQUIRE(restartedInteraction.has_value());
   REQUIRE(restartedDimension.has_value());
-  REQUIRE(*restartedInteraction == *interactionClass);
-  REQUIRE(*restartedDimension == *dimension);
+  // Fresh-registry restore rebinds FOM handles to this registry's catalog;
+  // verify payload identity against the rebound handles below.
   auto restoredSourceBounds = restarted.rangeBoundsForRegion(
       L"exercise", restartedProducer.membership->id, sourceRegion.regionHandle,
       *restartedDimension);
@@ -285,6 +285,8 @@ TEST_CASE(
       std::get_if<umbra::detail::TsoInteractionDelivery>(
           &restored.deliveries.front());
   REQUIRE(restoredInteractionPayload != nullptr);
+  REQUIRE(restoredInteractionPayload->message.sentInteractionClassHandle ==
+      *restartedInteraction);
   auto snapshotRecipient = restarted.receiveOrderInteractionRecipientFor(
       L"exercise", restartedProducer.membership->id,
       restartedReceiverB.membership->id, *restartedInteraction, {},
@@ -296,9 +298,9 @@ TEST_CASE(
   REQUIRE(restoredInteractionPayload->message.sentRegionHandles == sentRegionHandles);
   REQUIRE(restoredInteractionPayload->message.sentRegionSnapshots.size() == 1U);
   REQUIRE(restoredInteractionPayload->message.sentRegionSnapshots.at(
-              sourceRegion.regionHandle).committedRangeBounds.at(*dimension).lowerBound == 2U);
+              sourceRegion.regionHandle).committedRangeBounds.at(*restartedDimension).lowerBound == 2U);
   REQUIRE(restoredInteractionPayload->message.sentRegionSnapshots.at(
-              sourceRegion.regionHandle).committedRangeBounds.at(*dimension).upperBound == 4U);
+              sourceRegion.regionHandle).committedRangeBounds.at(*restartedDimension).upperBound == 4U);
   REQUIRE(restoredInteractionPayload->message.transportationName == "HLAreliable");
   REQUIRE(restoredInteractionPayload->message.sentOrderType == rti1516_2025::TIMESTAMP);
   REQUIRE(restoredInteractionPayload->message.receivedOrderType == rti1516_2025::TIMESTAMP);

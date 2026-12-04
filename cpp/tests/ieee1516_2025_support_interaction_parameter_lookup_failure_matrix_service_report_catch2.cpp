@@ -72,7 +72,7 @@ TEST_CASE(
   auto const parameterValue = asAscii(parameter.toString());
   auto const expectedRecords =
       std::string{
-          R"({"HLAserialNumber":0,"HLAreturnedArgument":[null],"HLAservice":"GetInteractionClassHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Interaction class name","HLAargumentValue":"HLAinteractionRoot.MissingInteraction"}],"HLAsuccessIndicator":false,"HLAexception":"NameNotFound: The supplied interaction class name is not defined in this federation execution."})"} +
+          R"({"HLAserialNumber":0,"HLAreturnedArgument":[null],"HLAservice":"GetInteractionClassHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Interaction class name","HLAargumentValue":"HLAinteractionRoot.MissingInteraction"}],"HLAsuccessIndicator":false,"HLAexception":"NameNotFound: The supplied interaction class name 'HLAinteractionRoot.MissingInteraction' is not defined in this federation execution."})"} +
       R"({"HLAserialNumber":1,"HLAreturnedArgument":[null],"HLAservice":"GetInteractionClassName","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
       invalidInteractionClassValue +
       R"("}],"HLAsuccessIndicator":false,"HLAexception":"InvalidInteractionClassHandle: Get Interaction Class Name requires a valid InteractionClassHandle."})" +
@@ -84,7 +84,7 @@ TEST_CASE(
       R"("},{"HLAargumentType":39,"HLAargumentName":"Parameter handle","HLAargumentValue":")" +
       asAscii(ParameterHandle{}.toString()) +
       R"("}],"HLAsuccessIndicator":false,"HLAexception":"InvalidParameterHandle: Get Parameter Name requires a valid ParameterHandle."})" +
-      R"({"HLAserialNumber":4,"HLAreturnedArgument":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":4,"HLAreturnedArgument":[{"HLAargumentType":27,"HLAargumentValue":")" +
       interactionClassValue +
       R"("}],"HLAservice":"GetInteractionClassHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Interaction class name","HLAargumentValue":"HLAinteractionRoot.CustomerTransactions.FoodServed.MainCourseServed"}],"HLAsuccessIndicator":true,"HLAexception":null})";
   static_cast<void>(parameterValue);

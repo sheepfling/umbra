@@ -98,12 +98,15 @@ TEST_CASE(
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.interactionTransportationTypeChangeWorkItems.empty());
 
+  auto const restartedTakeOrder = restarted.interactionClassHandleFor(
+      L"exercise", "HLAinteractionRoot.ServerAction.TakeOrder");
+  REQUIRE(restartedTakeOrder.has_value());
   auto restoredDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", ownerId, *takeOrder);
+      L"exercise", ownerId, *restartedTakeOrder);
   REQUIRE(restoredDeclaration.has_value());
   REQUIRE(restoredDeclaration->published);
   auto restoredQuery = restarted.interactionTransportationTypeQueryFor(
-      L"exercise", ownerId, ownerId, *takeOrder);
+      L"exercise", ownerId, ownerId, *restartedTakeOrder);
   REQUIRE(restoredQuery.has_value());
   REQUIRE(restoredQuery->transportationName == "HLAbestEffort");
 

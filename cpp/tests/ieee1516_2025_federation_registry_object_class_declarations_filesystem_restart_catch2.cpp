@@ -71,13 +71,19 @@ TEST_CASE(
   REQUIRE(restarted.federateRestoreComplete(L"exercise", federateId).status ==
       umbra::detail::FederationRestoreControlStatus::applied);
 
+  auto const restartedServer = restarted.objectClassHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server");
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedServer.has_value());
+  REQUIRE(restartedEfficiency.has_value());
   auto restoredDeclaration = restarted.objectClassAttributeDeclarationFor(
-      L"exercise", federateId, *server);
+      L"exercise", federateId, *restartedServer);
   REQUIRE(restoredDeclaration.has_value());
   REQUIRE(restoredDeclaration->explicitlyPublishedAttributes ==
-      std::set<std::uint64_t>{*efficiency});
-  REQUIRE(restoredDeclaration->subscribedAttributes.at(*efficiency));
-  REQUIRE(restoredDeclaration->subscribedUpdateRateDesignators.at(*efficiency) ==
+      std::set<std::uint64_t>{*restartedEfficiency});
+  REQUIRE(restoredDeclaration->subscribedAttributes.at(*restartedEfficiency));
+  REQUIRE(restoredDeclaration->subscribedUpdateRateDesignators.at(*restartedEfficiency) ==
       "High");
   REQUIRE(restoredDeclaration->subscriptionGeneration == savedGeneration);
 
@@ -100,20 +106,20 @@ TEST_CASE(
   REQUIRE(image.objectClassAttributeDeclarations.front().classes.size() == 1U);
   auto const& restoredClass =
       image.objectClassAttributeDeclarations.front().classes.front();
-  REQUIRE(restoredClass.objectClassHandle == *server);
+  REQUIRE(restoredClass.objectClassHandle == *restartedServer);
   REQUIRE(restoredClass.explicitlyPublishedAttributeHandles ==
-      std::vector<std::uint64_t>{*efficiency});
+      std::vector<std::uint64_t>{*restartedEfficiency});
   REQUIRE(restoredClass.subscribedAttributes.size() == 1U);
-  REQUIRE(restoredClass.subscribedAttributes.front().attributeHandle == *efficiency);
+  REQUIRE(restoredClass.subscribedAttributes.front().attributeHandle == *restartedEfficiency);
   REQUIRE(restoredClass.subscribedAttributes.front().active);
   REQUIRE(restoredClass.subscribedUpdateRateDesignators.size() == 1U);
-  REQUIRE(restoredClass.subscribedUpdateRateDesignators.front().attributeHandle == *efficiency);
+  REQUIRE(restoredClass.subscribedUpdateRateDesignators.front().attributeHandle == *restartedEfficiency);
   REQUIRE(restoredClass.subscribedUpdateRateDesignators.front().value == "High");
   REQUIRE(restoredClass.defaultTransportationTypes.size() == 1U);
-  REQUIRE(restoredClass.defaultTransportationTypes.front().attributeHandle == *efficiency);
+  REQUIRE(restoredClass.defaultTransportationTypes.front().attributeHandle == *restartedEfficiency);
   REQUIRE(restoredClass.defaultTransportationTypes.front().value == "HLAreliable");
   REQUIRE(restoredClass.defaultOrderTypes.size() == 1U);
-  REQUIRE(restoredClass.defaultOrderTypes.front().attributeHandle == *efficiency);
+  REQUIRE(restoredClass.defaultOrderTypes.front().attributeHandle == *restartedEfficiency);
   REQUIRE(restoredClass.defaultOrderTypes.front().orderType == 2U);
 
   std::filesystem::remove_all(directory, ignored);

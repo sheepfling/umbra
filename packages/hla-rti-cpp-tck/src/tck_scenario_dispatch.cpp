@@ -91,6 +91,8 @@ constexpr char nmraFutureTsoArrivalPendingRequestScenario[] =
     "cpp-tck.nmra-future-tso-arrival-pending-request";
 constexpr char authorizerConnectServiceDecisionScenario[] =
     "cpp-tck.authorizer-connect-service-decision";
+constexpr char authorizerFactoryFactoryRuntimeSelectionScenario[] =
+    "cpp-tck.authorizer-factory-factory-runtime-selection";
 constexpr char authorizerUnrecognizedCredentialsUnauthorizedScenario[] =
     "cpp-tck.authorizer-unrecognized-credentials-unauthorized";
 constexpr char authorizerDisabledServiceRejectsCredentialsScenario[] =
@@ -1052,6 +1054,9 @@ ScenarioFunction scenarioFunction(std::string const& id) {
   }
   if (id == "cpp-tck.authorizer-factory-factory-contract") {
     return scenarioAuthorizerFactoryFactoryContract;
+  }
+  if (id == authorizerFactoryFactoryRuntimeSelectionScenario) {
+    return scenarioAuthorizerFactoryFactoryRuntimeSelection;
   }
   if (id == "cpp-tck.runtime-identity-contract") {
     return scenarioRuntimeIdentityContract;
@@ -3925,6 +3930,9 @@ ScenarioFunction scenarioFunction(std::string const& id) {
   }
   if (id == "cpp-tck.connection-fault-rti-closed-resume-fails") {
     return scenarioConnectionFaultRtiClosedResumeFails;
+  }
+  if (id == "cpp-tck.connection-fault-resume-history-boundary-fails") {
+    return scenarioConnectionFaultResumeHistoryBoundaryFails;
   }
   if (id == "cpp-tck.connection-fault-registration-response-replay") {
     return scenarioConnectionFaultRegistrationResponseReplay;

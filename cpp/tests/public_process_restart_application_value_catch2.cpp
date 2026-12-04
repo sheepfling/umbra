@@ -106,6 +106,9 @@ class ApplicationValueObserver final : public rti1516_2025::NullFederateAmbassad
  public:
   void federationSaved() override { ++federationSavedCount; }
   void federationRestored() override { ++federationRestoredCount; }
+  void requestFederationRestoreFailed(std::wstring const& label) override {
+    restoreRequestFailedLabels.push_back(label);
+  }
 
   void discoverObjectInstance(
       ObjectInstanceHandle const& objectInstance,
@@ -128,6 +131,7 @@ class ApplicationValueObserver final : public rti1516_2025::NullFederateAmbassad
 
   std::size_t federationSavedCount = 0U;
   std::size_t federationRestoredCount = 0U;
+  std::vector<std::wstring> restoreRequestFailedLabels;
   std::vector<ObjectInstanceHandle> discoveredObjects;
   ObjectInstanceHandle reflectedObject;
   AttributeHandleValueMap reflectedValues;
@@ -189,8 +193,9 @@ std::wstring nextFederationName() {
 TEST_CASE(
     "Embedded public fresh-registry restore rehydrates application value and retains report files",
     "[integration][development-profile][federation-management][object-management]"
-    "[save-restore][durable-save][filesystem][process-restart][restore]"
+    "[save-restore][durable-save][filesystem][fresh-registry][restore]"
     "[application-value-state][public-process-restart-application-value]"
+    "[application-value-ledger-identity-rebinding][multiple-object-values]"
     "[public-process-restart-application-value-focused]"
     "[rti.service.get-object-class-handle][rti.service.get-attribute-handle]"
     "[rti.service.subscribe-object-class-attributes][rti.service.publish-object-class-attributes]"
@@ -213,12 +218,24 @@ TEST_CASE(
        "attribute-update-passel-fom.xml")
           .wstring();
   std::wstring const saveLabel = L"application-value-focused-save";
-  std::vector<unsigned char> const savedValue{0x61U, 0x70U, 0x70U, 0x01U};
-  std::vector<unsigned char> const postRestoreValue{0x61U, 0x70U, 0x70U, 0x02U};
+  std::vector<std::vector<unsigned char>> const savedValues{
+      {0x61U, 0x70U, 0x70U, 0x01U},
+      {0x61U, 0x70U, 0x70U, 0x02U},
+      {0x61U, 0x70U, 0x70U, 0x03U}};
+  std::vector<unsigned char> const postRestoreValue{0x61U, 0x70U, 0x70U, 0x04U};
+  auto const encodedValues = [](
+                                std::vector<std::vector<unsigned char>> const& values) {
+    std::set<std::string> encoded;
+    for (std::vector<unsigned char> const& value : values) {
+      encoded.emplace(value.begin(), value.end());
+    }
+    return encoded;
+  };
+  auto const expectedSavedValues = encodedValues(savedValues);
 
   FederateHandle ownerHandle;
   FederateHandle receiverHandle;
-  ObjectInstanceHandle objectInstance;
+  std::vector<ObjectInstanceHandle> objectInstances;
   ObjectClassHandle objectClass;
   AttributeHandle attribute;
   std::vector<std::filesystem::path> sourceReportFiles;
@@ -254,19 +271,21 @@ TEST_CASE(
     REQUIRE_NOTHROW(attribute = owner->getAttributeHandle(
         objectClass, fixture_hla::fixture::reliable_child));
     AttributeHandleSet const attributes{attribute};
-    REQUIRE_NOTHROW(receiver->subscribeObjectClassAttributes(objectClass, attributes));
     REQUIRE_NOTHROW(owner->publishObjectClassAttributes(objectClass, attributes));
-    REQUIRE_NOTHROW(objectInstance = owner->registerObjectInstance(objectClass));
-    REQUIRE(objectInstance.isValid());
-    drain(*receiver);
-    REQUIRE(receiverObserver.discoveredObjects == std::vector<ObjectInstanceHandle>{objectInstance});
-
-    AttributeHandleValueMap values;
-    values.emplace(attribute, VariableLengthData(savedValue.data(), savedValue.size()));
-    REQUIRE_NOTHROW(owner->updateAttributeValues(objectInstance, values, VariableLengthData{}));
-    drain(*receiver);
-    REQUIRE(receiverObserver.reflectedObject == objectInstance);
-    REQUIRE(bytes(receiverObserver.reflectedValues.at(attribute)) == savedValue);
+    for (std::size_t index = 0U; index != savedValues.size(); ++index) {
+      ObjectInstanceHandle objectInstance;
+      REQUIRE_NOTHROW(objectInstance = owner->registerObjectInstance(objectClass));
+      REQUIRE(objectInstance.isValid());
+      objectInstances.push_back(objectInstance);
+    }
+    for (std::size_t index = 0U; index != objectInstances.size(); ++index) {
+      AttributeHandleValueMap values;
+      values.emplace(
+          attribute,
+          VariableLengthData(savedValues[index].data(), savedValues[index].size()));
+      REQUIRE_NOTHROW(owner->updateAttributeValues(
+          objectInstances[index], values, VariableLengthData{}));
+    }
 
     REQUIRE_NOTHROW(owner->requestFederationSave(saveLabel));
     drainBoth(*owner, *receiver);
@@ -283,11 +302,14 @@ TEST_CASE(
     auto const durable = saveStore->load(federationName, saveLabel);
     REQUIRE(durable.has_value());
     auto const image = umbra::detail::FederationStateImageCodec::decode(durable->stateImage);
-    REQUIRE(image.objects.size() == 1U);
-    REQUIRE(image.objects.front().attributeValuesPresent);
-    REQUIRE(image.objects.front().attributeValues.size() == 1U);
-    REQUIRE(image.objects.front().attributeValues.front().value ==
-            std::string(savedValue.begin(), savedValue.end()));
+    REQUIRE(image.objects.size() == objectInstances.size());
+    std::set<std::string> serializedValues;
+    for (umbra::detail::FederationStateImageObject const& object : image.objects) {
+      REQUIRE(object.attributeValuesPresent);
+      REQUIRE(object.attributeValues.size() == 1U);
+      serializedValues.insert(object.attributeValues.front().value);
+    }
+    REQUIRE(serializedValues == expectedSavedValues);
 
     REQUIRE_NOTHROW(receiver->resignFederationExecution(rti1516_2025::NO_ACTION));
     REQUIRE_NOTHROW(owner->resignFederationExecution(
@@ -312,12 +334,13 @@ TEST_CASE(
         federationName, fomModule, standard_hla::mom::integer64_time));
     FederateHandle freshOwnerHandle;
     FederateHandle freshReceiverHandle;
-    REQUIRE_NOTHROW(freshOwnerHandle = owner->joinFederationExecution(
-        L"application-value-focused-owner", L"publisher", federationName));
     REQUIRE_NOTHROW(freshReceiverHandle = receiver->joinFederationExecution(
         L"application-value-focused-receiver", L"subscriber", federationName));
-    REQUIRE(freshOwnerHandle == ownerHandle);
-    REQUIRE(freshReceiverHandle == receiverHandle);
+    REQUIRE_NOTHROW(freshOwnerHandle = owner->joinFederationExecution(
+        L"application-value-focused-owner", L"publisher", federationName));
+    REQUIRE(freshOwnerHandle.isValid());
+    REQUIRE(freshReceiverHandle.isValid());
+    REQUIRE(freshOwnerHandle != freshReceiverHandle);
 
     auto const freshReportFiles = reportFiles(reportDirectory.path());
     REQUIRE(freshReportFiles.size() == 4U);
@@ -335,20 +358,23 @@ TEST_CASE(
       initialSizes.push_back(readFile(file).size());
     }
 
-    objectClass = owner->getObjectClassHandle(fixture_hla::fom::attribute_fixture_child);
-    attribute = owner->getAttributeHandle(objectClass, fixture_hla::fixture::reliable_child);
-    AttributeHandleSet const attributes{attribute};
-    REQUIRE_NOTHROW(receiver->subscribeObjectClassAttributes(objectClass, attributes));
-    REQUIRE_NOTHROW(owner->publishObjectClassAttributes(objectClass, attributes));
-
     REQUIRE_NOTHROW(owner->requestFederationRestore(saveLabel));
     drainBoth(*owner, *receiver);
+    REQUIRE(ownerObserver.restoreRequestFailedLabels.empty());
+    REQUIRE(receiverObserver.restoreRequestFailedLabels.empty());
     REQUIRE_NOTHROW(owner->federateRestoreComplete());
     REQUIRE_NOTHROW(receiver->federateRestoreComplete());
     drainBoth(*owner, *receiver);
     REQUIRE(ownerObserver.federationRestoredCount == 1U);
     REQUIRE(receiverObserver.federationRestoredCount == 1U);
     REQUIRE(reportFiles(reportDirectory.path()) == freshReportFiles);
+
+    objectClass = owner->getObjectClassHandle(fixture_hla::fom::attribute_fixture_child);
+    attribute = owner->getAttributeHandle(objectClass, fixture_hla::fixture::reliable_child);
+    AttributeHandleSet const attributes{attribute};
+    REQUIRE_NOTHROW(receiver->subscribeObjectClassAttributes(objectClass, attributes));
+    drain(*receiver);
+    REQUIRE(receiverObserver.discoveredObjects == objectInstances);
 
     auto const afterRestoreLabel = saveLabel + L"-after-restore";
     REQUIRE_NOTHROW(owner->requestFederationSave(afterRestoreLabel));
@@ -362,18 +388,24 @@ TEST_CASE(
     REQUIRE(afterRestore.has_value());
     auto const restoredImage = umbra::detail::FederationStateImageCodec::decode(
         afterRestore->stateImage);
-    REQUIRE(restoredImage.objects.size() == 1U);
-    REQUIRE(restoredImage.objects.front().attributeValuesPresent);
-    REQUIRE(restoredImage.objects.front().attributeValues.front().value ==
-            std::string(savedValue.begin(), savedValue.end()));
+    REQUIRE(restoredImage.objects.size() == objectInstances.size());
+    std::set<std::string> rehydratedValues;
+    for (umbra::detail::FederationStateImageObject const& object : restoredImage.objects) {
+      REQUIRE(object.attributeValuesPresent);
+      REQUIRE(object.attributeValues.size() == 1U);
+      rehydratedValues.insert(object.attributeValues.front().value);
+    }
+    REQUIRE(rehydratedValues == expectedSavedValues);
 
     receiverObserver.reflectedValues.clear();
     AttributeHandleValueMap nextValues;
     nextValues.emplace(
         attribute,
         VariableLengthData(postRestoreValue.data(), postRestoreValue.size()));
-    REQUIRE_NOTHROW(owner->updateAttributeValues(objectInstance, nextValues, VariableLengthData{}));
+    REQUIRE_NOTHROW(owner->updateAttributeValues(
+        objectInstances.front(), nextValues, VariableLengthData{}));
     drain(*receiver);
+    REQUIRE(receiverObserver.reflectedObject == objectInstances.front());
     REQUIRE(bytes(receiverObserver.reflectedValues.at(attribute)) == postRestoreValue);
     REQUIRE(reportFiles(reportDirectory.path()) == freshReportFiles);
     for (std::size_t index = 0U; index != freshOnly.size(); ++index) {

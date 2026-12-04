@@ -1,0 +1,43 @@
+{
+  "api_language": "C++",
+  "api_profile": "IEEE 1516.1-2025 C++ API",
+  "callback_model": "immediate",
+  "kind": "hla-rti-cpp-tck-evidence",
+  "results": [
+    {
+      "callback_model": "evoked",
+      "id": "cpp-tck.service-report-order-transportation-lookups",
+      "status": "passed"
+    },
+    {
+      "callback_model": "immediate",
+      "id": "cpp-tck.service-report-order-transportation-lookups",
+      "status": "passed"
+    }
+  ],
+  "scenario_api_methods": {
+    "cpp-tck.service-report-order-transportation-lookups": [
+      "RTIambassador.createFederationExecutionWithMIM",
+      "RTIambassador.getOrderType",
+      "RTIambassador.getOrderName",
+      "RTIambassador.getTransportationTypeHandle",
+      "RTIambassador.getTransportationTypeName",
+      "RTIambassador.getTimeFactory",
+      "RTIambassador.decodeFederateHandle",
+      "RTIambassador.getInteractionClassHandle",
+      "RTIambassador.getParameterHandle",
+      "RTIambassador.setServiceReportingSwitch",
+      "RTIambassador.subscribeInteractionClass",
+      "RTIambassador.unsubscribeInteractionClass",
+      "FederateAmbassador.receiveInteraction",
+      "HLAunicodeString",
+      "HLAinteger16BE",
+      "HLAinteger32BE",
+      "HLAboolean",
+      "HLAfixedRecord",
+      "HLAvariableArray"
+    ]
+  },
+  "scenario_api_methods_source": "catalog-declared-mapping-not-call-trace",
+  "standard": "IEEE 1516.1-2025"
+}

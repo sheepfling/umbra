@@ -1187,6 +1187,105 @@ void scenarioConnectionFaultRtiClosedResumeFails(
       "Could not write the RTI-closed resume-failure completion marker");
 }
 
+void scenarioConnectionFaultResumeHistoryBoundaryFails(
+    Options const& options,
+    rti::CallbackModel model) {
+  require(
+      options.additionalSettings ==
+          "FED_INT_HEART=0.02;FED_TIMEOUT_RECONNECT=0.25",
+      "Resume-history boundary coverage requires accelerated heartbeat settings");
+  require(
+      options.messageHistoryRecoveryServerManaged &&
+          !options.messageHistoryRecoveryMarker.empty() &&
+          !options.messageHistoryResumeFailureTriggerMarker.empty(),
+      "Resume-history boundary coverage requires an adapter-managed process fault fixture");
+  Session owner(options, model, "owner");
+  Session recovering(options, model, "member");
+  auto const federation = federationName(
+      options,
+      "connection-fault-resume-history-boundary-fails");
+  auto const recoveringName = options.memberFederateName;
+
+  auto const ownerConnection = owner.connect();
+  require(
+      ownerConnection.additionalSettingsResult == rti::SETTINGS_APPLIED,
+      "The owner Connect did not apply the accelerated heartbeat settings");
+  owner.rtiAmbassador().createFederationExecutionWithMIM(
+      federation,
+      std::vector<std::wstring>{options.fom.wstring()},
+      options.mimFom.wstring(),
+      options.logicalTimeImplementationName);
+  owner.join(options.ownerFederateName, options.federateType, federation);
+
+  auto const recoveringConnection = recovering.connect();
+  require(
+      recoveringConnection.additionalSettingsResult == rti::SETTINGS_APPLIED,
+      "The member Connect did not apply the accelerated heartbeat settings");
+  recovering.join(recoveringName, options.federateType, federation);
+  require(
+      recovering.rtiAmbassador().getFederateHandle(recoveringName) ==
+          recovering.federateHandle(),
+      "The pre-fault public service did not complete before the history-boundary fault");
+  {
+    std::ofstream trigger(
+        options.messageHistoryResumeFailureTriggerMarker,
+        std::ios::binary | std::ios::trunc);
+    require(
+        static_cast<bool>(trigger) && trigger << "drop-member-route-after-query\n",
+        "Could not signal the adapter to drop the joined member route");
+  }
+
+  bool recoveryServiceAttempted = false;
+  auto const connectionLostDeadline = std::chrono::steady_clock::now() +
+      std::chrono::milliseconds(options.timeoutMilliseconds);
+  while (
+      std::chrono::steady_clock::now() < connectionLostDeadline &&
+      !recovering.recorder().hasConnectionLost()) {
+    try {
+      if (model == rti::HLA_EVOKED) {
+        static_cast<void>(
+            recovering.rtiAmbassador().evokeMultipleCallbacks(0.0, 0.05));
+      } else if (!recoveryServiceAttempted) {
+        recoveryServiceAttempted = true;
+        static_cast<void>(
+            recovering.rtiAmbassador().getFederateHandle(recoveringName));
+      } else {
+        recovering.pump();
+      }
+    } catch (rti::Exception const&) {
+      // A rejected Resume Status may reach the service call before the callback.
+    } catch (std::exception const&) {
+      // Keep pumping until the public ConnectionLost callback is observed.
+    }
+    if (!recovering.recorder().hasConnectionLost()) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+  }
+  require(
+      recovering.recorder().hasConnectionLost(),
+      "The RTI did not report ConnectionLost after rejecting the stale LRR");
+  require(
+      !recovering.recorder().connectionLostDescription().empty(),
+      "The rejected stale-LRR resume omitted the ConnectionLost description");
+  requireException(
+      [&] {
+        static_cast<void>(
+            recovering.rtiAmbassador().listFederationExecutions());
+      },
+      L"NotConnected",
+      "public service after stale-LRR resume rejection");
+
+  owner.resign(rti::NO_ACTION);
+  owner.disconnect();
+  recovering.abandonAfterConnectionLoss();
+  std::ofstream marker(
+      options.messageHistoryRecoveryMarker,
+      std::ios::binary | std::ios::trunc);
+  require(
+      static_cast<bool>(marker) && marker << "resume-rejected-history-boundary\n",
+      "Could not write the stale-LRR recovery completion marker");
+}
+
 void scenarioConnectionFaultRegistrationResponseReplay(
     Options const& options,
     rti::CallbackModel model) {
@@ -2884,6 +2983,9 @@ void scenarioFederateLostMomReportPortable(
   require(
       !lost.recorder().connectionLostDescription().empty(),
       "Lost-member connectionLost did not provide a fault description");
+  require(
+      !observer.recorder().hasConnectionLost(),
+      "The RTI did not retain exactly one fault segment to continue");
   require(
       observer.recorder().interaction().present,
       "Timed out waiting for the subscribed HLAreportFederateLost callback");

@@ -46,6 +46,9 @@ FEDERATE_REQUEST_SCENARIO = "cpp-tck.connection-fault-federate-request-replay"
 RTI_CLOSED_RESUME_FAILURE_SCENARIO = (
     "cpp-tck.connection-fault-rti-closed-resume-fails"
 )
+RESUME_HISTORY_BOUNDARY_FAILURE_SCENARIO = (
+    "cpp-tck.connection-fault-resume-history-boundary-fails"
+)
 REGISTRATION_RESPONSE_SCENARIO = (
     "cpp-tck.connection-fault-registration-response-replay"
 )
@@ -90,6 +93,7 @@ LRM_ACKNOWLEDGEMENT_SCENARIOS = {NEXT_MESSAGE_REQUEST_RESPONSE_SCENARIO}
 RESUME_DIRECTION_SCENARIOS = LRM_ACKNOWLEDGEMENT_SCENARIOS | {
     FEDERATE_REQUEST_SCENARIO,
     RTI_CLOSED_RESUME_FAILURE_SCENARIO,
+    RESUME_HISTORY_BOUNDARY_FAILURE_SCENARIO,
 }
 SESSION_PURGE_SCENARIO = "cpp-tck.connection-fault-inactive-session-purge"
 
@@ -109,6 +113,7 @@ class RawFrameFaultProxy:
     _HEARTBEAT_FRAME_KIND = 3
     _HEARTBEAT_RESPONSE_FRAME_KIND = 4
     _INVALID_SEQUENCE_NUMBER = 0x80000000
+    _MAXIMUM_VALID_SEQUENCE_NUMBER = 0x7FFFFFFF
     _SERVICE_REQUEST_KIND = 1
     _SERVICE_RESPONSE_KIND = 2
     _SERVICE_HEADER_BYTES = 24
@@ -217,11 +222,20 @@ class RawFrameFaultProxy:
         self.resume_status_observations: list[dict[str, int | None]] = []
         self.resume_control_observation_errors: list[str] = []
         self.resume_control_observation_order = 0
+        self.stale_lrr_resume_requests: list[dict[str, int]] = []
+        self.forced_disconnect_socket_count = 0
         self.invalid_sequence_frame: dict[str, int] | None = None
         self.rti_closed_socket_after_invalid_sequence = False
         self.pending_federate_message_sequences: dict[int, list[int]] = {}
         self.observed_server_service_messages: list[dict[str, int]] = []
         self.observed_server_frames: list[dict[str, object]] = []
+        self.last_server_sequence_by_session: dict[int, int] = {}
+        self.server_sequence_wrap_observations: list[dict[str, int]] = []
+        self.first_server_payload_by_session_sequence: dict[
+            tuple[int, int], tuple[int, bytes]
+        ] = {}
+        self.server_sequence_replay_observations: list[dict[str, int]] = []
+        self.server_sequence_collision_observations: list[dict[str, int]] = []
         self.listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.listener.bind(("127.0.0.1", 0))
@@ -270,6 +284,24 @@ class RawFrameFaultProxy:
                 connection.close()
             except OSError:
                 pass
+
+    def disconnect_active_connections(self) -> int:
+        """Break current proxy routes while keeping the listener available for resume."""
+        with self._lock:
+            connections = list(self._connections)
+        if not connections:
+            raise RuntimeError("The history-boundary fault had no active member route")
+        for connection in connections:
+            try:
+                connection.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            try:
+                connection.close()
+            except OSError:
+                pass
+        self.forced_disconnect_socket_count += len(connections)
+        return len(connections)
 
     def _service_message(
         self, frame: bytes
@@ -465,6 +497,33 @@ class RawFrameFaultProxy:
         struct.pack_into(">I", invalid_frame, 4, replacement_sequence)
         return bytes(invalid_frame)
 
+    def _rewrite_stale_resume_lrr(self, frame: bytes) -> bytes | None:
+        if (
+            self._scenario != RESUME_HISTORY_BOUNDARY_FAILURE_SCENARIO
+            or self._activation_marker is None
+            or not self._activation_marker.is_file()
+            or len(frame) < self._FRAME_HEADER_BYTES + 8
+            or struct.unpack(">I", frame[20:24])[0]
+            != self._RESUME_REQUEST_FRAME_KIND
+        ):
+            return None
+        original_lrr = struct.unpack(">I", frame[24:28])[0]
+        original_header_lrm = self._last_received_message_number(frame)
+        rewritten = bytearray(frame)
+        struct.pack_into(">I", rewritten, 16, self._INVALID_SEQUENCE_NUMBER)
+        struct.pack_into(">I", rewritten, 24, self._INVALID_SEQUENCE_NUMBER)
+        observation = {
+            "session_id": struct.unpack(">Q", frame[8:16])[0],
+            "original_lrr": original_lrr,
+            "original_header_lrm": original_header_lrm,
+            "injected_lrr": self._INVALID_SEQUENCE_NUMBER,
+            "injected_header_lrm": self._INVALID_SEQUENCE_NUMBER,
+            "resume_frame_sequence": self._frame_sequence_number(frame),
+        }
+        with self._lock:
+            self.stale_lrr_resume_requests.append(observation)
+        return bytes(rewritten)
+
     def _response_fault_request_identity(
         self, frame: bytes
     ) -> tuple[int, int, int] | None:
@@ -516,13 +575,63 @@ class RawFrameFaultProxy:
                     injected_frame = self._inject_invalid_sequence(frame)
                     if injected_frame is not None:
                         frame = injected_frame
+                    rewritten_resume = self._rewrite_stale_resume_lrr(frame)
+                    if rewritten_resume is not None:
+                        frame = rewritten_resume
                 if not client_to_server:
                     with self._lock:
+                        session_id = struct.unpack(">Q", frame[8:16])[0]
+                        sequence_number = self._frame_sequence_number(frame)
+                        previous_sequence = self.last_server_sequence_by_session.get(
+                            session_id
+                        )
+                        if (
+                            previous_sequence == self._MAXIMUM_VALID_SEQUENCE_NUMBER
+                            and sequence_number == 0
+                        ):
+                            self.server_sequence_wrap_observations.append(
+                                {
+                                    "session_id": session_id,
+                                    "from_sequence": previous_sequence,
+                                    "to_sequence": sequence_number,
+                                }
+                            )
+                        if self._scenario == FEDERATE_REQUEST_SCENARIO:
+                            sequence_key = (session_id, sequence_number)
+                            frame_kind = struct.unpack(">I", frame[20:24])[0]
+                            first_payload = self.first_server_payload_by_session_sequence.get(
+                                sequence_key
+                            )
+                            current_payload = (frame_kind, frame[24:])
+                            if first_payload is None:
+                                self.first_server_payload_by_session_sequence[
+                                    sequence_key
+                                ] = current_payload
+                            elif first_payload == current_payload:
+                                self.server_sequence_replay_observations.append(
+                                    {
+                                        "session_id": session_id,
+                                        "sequence": sequence_number,
+                                        "frame_kind": frame_kind,
+                                    }
+                                )
+                            else:
+                                self.server_sequence_collision_observations.append(
+                                    {
+                                        "session_id": session_id,
+                                        "sequence": sequence_number,
+                                        "first_frame_kind": first_payload[0],
+                                        "repeated_frame_kind": frame_kind,
+                                    }
+                                )
+                        self.last_server_sequence_by_session[
+                            session_id
+                        ] = sequence_number
                         self.observed_server_frames.append(
                             {
                                 "kind": struct.unpack(">I", frame[20:24])[0],
-                                "sequence": self._frame_sequence_number(frame),
-                                "session_id": struct.unpack(">Q", frame[8:16])[0],
+                                "sequence": sequence_number,
+                                "session_id": session_id,
                                 "last_received": self._last_received_message_number(frame),
                                 "bytes": len(frame),
                                 "payload_prefix": frame[24:32].hex(),
@@ -835,6 +944,78 @@ class RawFrameFaultProxy:
             worker.join(timeout=2)
 
     def evidence(self) -> dict[str, object]:
+        if self._scenario == RESUME_HISTORY_BOUNDARY_FAILURE_SCENARIO:
+            if self.forced_disconnect_socket_count < 2:
+                raise RuntimeError(
+                    "The adapter did not break both sockets in the joined member route"
+                )
+            if not self.stale_lrr_resume_requests:
+                raise RuntimeError(
+                    "The proxy did not rewrite the post-fault Resume Request LRR; "
+                    f"state={self.diagnostic_state()}"
+                )
+            if any(
+                observation["original_lrr"] == self._INVALID_SEQUENCE_NUMBER
+                or observation["original_header_lrm"]
+                != observation["original_lrr"]
+                or observation["injected_lrr"] != self._INVALID_SEQUENCE_NUMBER
+                or observation["injected_header_lrm"]
+                != self._INVALID_SEQUENCE_NUMBER
+                for observation in self.stale_lrr_resume_requests
+            ):
+                raise RuntimeError(
+                    "The stale-LRR fault did not replace a previously acknowledged RTI sequence"
+                )
+            if not self.resume_status_observations or all(
+                observation["status"] == 0
+                for observation in self.resume_status_observations
+            ):
+                raise RuntimeError(
+                    "The RTI did not reject Resume after the reported LRR fell behind retained history; "
+                    f"state={self.diagnostic_state()}"
+                )
+            if not any(
+                observation["last_received_rti_sequence"]
+                == self._INVALID_SEQUENCE_NUMBER
+                and observation["header_lrm"] == self._INVALID_SEQUENCE_NUMBER
+                for observation in self.resume_request_observations
+            ):
+                raise RuntimeError(
+                    "The proxy did not observe the consistent stale LRR in both header and payload"
+                )
+            if self.resume_control_observation_errors:
+                raise RuntimeError(
+                    "The proxy observed invalid Resume control-message traffic; "
+                    f"errors={self.resume_control_observation_errors}, "
+                    f"state={self.diagnostic_state()}"
+                )
+            sessions = {
+                int(observation["session_id"])
+                for observation in self.stale_lrr_resume_requests
+                if isinstance(observation["session_id"], int)
+            }
+            if len(sessions) != 1 or any(
+                observation["session_id"] not in sessions
+                for observation in self.resume_status_observations
+            ):
+                raise RuntimeError(
+                    "The rejected Resume Status did not remain on the original joined-federate session"
+                )
+            return {
+                "member_route_disconnected_after_completed_public_query": True,
+                "proxy_sockets_closed": self.forced_disconnect_socket_count,
+                "resume_request_lrr_before_injection": self.stale_lrr_resume_requests[0][
+                    "original_lrr"
+                ],
+                "resume_request_lrr_after_injection": self._INVALID_SEQUENCE_NUMBER,
+                "resume_request_header_lrm_after_injection": self._INVALID_SEQUENCE_NUMBER,
+                "resume_status_codes": [
+                    observation["status"]
+                    for observation in self.resume_status_observations
+                ],
+                "same_joined_federate_session": next(iter(sessions)),
+                "recovery_rejected_after_lrr_fell_before_retained_history": True,
+            }
         if self._scenario == RTI_CLOSED_RESUME_FAILURE_SCENARIO:
             if self.invalid_sequence_frame is None:
                 raise RuntimeError(
@@ -1090,6 +1271,29 @@ class RawFrameFaultProxy:
                     "matching real heartbeat response; "
                     f"state={self.diagnostic_state()}"
                 )
+            resume_request = self.resume_request_observations[-1]
+            resume_status = self.resume_status_observations[-1]
+            oldest_available_federate = resume_request[
+                "oldest_available_federate_sequence"
+            ]
+            last_received_federate = resume_status[
+                "last_received_federate_sequence"
+            ]
+            if (
+                resume_request["session_id"] != resume_status["session_id"]
+                or not isinstance(oldest_available_federate, int)
+                or not isinstance(last_received_federate, int)
+                or oldest_available_federate == self._INVALID_SEQUENCE_NUMBER
+                or not self._sequence_is_not_older(
+                    last_received_federate,
+                    oldest_available_federate,
+                )
+            ):
+                raise RuntimeError(
+                    "The successful recovery did not preserve the LRF/OAF retained-history boundary; "
+                    f"request={resume_request}, status={resume_status}, "
+                    f"state={self.diagnostic_state()}"
+                )
             if self.replayed_heartbeat_response is not None:
                 raise RuntimeError(
                     "The dropped control Heartbeat Response was replayed after "
@@ -1107,6 +1311,54 @@ class RawFrameFaultProxy:
                 raise RuntimeError(
                     "The second public call did not receive the same successful "
                     "RTI service response after recovery; "
+                    f"state={self.diagnostic_state()}"
+                )
+            wrap = next(
+                (
+                    observation
+                    for observation in self.server_sequence_wrap_observations
+                    if observation["session_id"] == self.dropped_service_response[1]
+                ),
+                None,
+            )
+            resume_lrr = resume_request["last_received_rti_sequence"]
+            dropped_response_sequence = self.dropped_service_response[0]
+            if (
+                wrap is None
+                or dropped_response_sequence == self._INVALID_SEQUENCE_NUMBER
+                or dropped_response_sequence > self._MAXIMUM_VALID_SEQUENCE_NUMBER
+                or not isinstance(resume_lrr, int)
+                or resume_lrr == self._INVALID_SEQUENCE_NUMBER
+                or resume_lrr > self._MAXIMUM_VALID_SEQUENCE_NUMBER
+                or not self._sequence_is_not_older(
+                    dropped_response_sequence, resume_lrr
+                )
+                or dropped_response_sequence == resume_lrr
+                or dropped_response_sequence > resume_lrr
+            ):
+                raise RuntimeError(
+                    "The successful response replay did not cross the observed "
+                    "server sequence-number rollover; "
+                    f"wrap={wrap}, resume_lrr={resume_lrr}, "
+                    f"dropped_response={self.dropped_service_response}, "
+                    f"state={self.diagnostic_state()}"
+                )
+            expected_replay_sequence = {
+                "session_id": self.dropped_service_response[1],
+                "sequence": dropped_response_sequence,
+                "frame_kind": self._SERVER_DATA_FRAME_KIND,
+            }
+            if (
+                self.server_sequence_collision_observations
+                or self.server_sequence_replay_observations
+                != [expected_replay_sequence]
+            ):
+                raise RuntimeError(
+                    "Observed server message-history sequence numbers were not "
+                    "unique apart from the exact successful response replay; "
+                    f"expected_replay={expected_replay_sequence}, "
+                    f"replays={self.server_sequence_replay_observations}, "
+                    f"collisions={self.server_sequence_collision_observations}, "
                     f"state={self.diagnostic_state()}"
                 )
         evidence = {
@@ -1136,6 +1388,29 @@ class RawFrameFaultProxy:
                 "response_identity_preserved": True,
                 "successful_status_preserved": True,
                 "service_response_replayed_after_second_resume": True,
+            }
+            evidence["server_sequence_wrap_recovery"] = {
+                "wrap_transition": dict(wrap),
+                "resume_request_lrr_before_dropped_response": resume_lrr,
+                "dropped_response_sequence_after_rollover": (
+                    dropped_response_sequence
+                ),
+                "same_session_response_replayed": True,
+                "replay_suffix_order_valid_across_rollover": True,
+            }
+            evidence["bounded_server_sequence_uniqueness"] = {
+                "observed_distinct_server_messages_have_unique_sequences": True,
+                "only_reused_sequence_is_the_byte_identical_service_response_replay": (
+                    dict(expected_replay_sequence)
+                ),
+                "unexpected_sequence_collisions": 0,
+            }
+            evidence["federate_history_boundary"] = {
+                "oldest_available_federate_sequence_oaf": oldest_available_federate,
+                "last_received_federate_sequence_lrf": last_received_federate,
+                "lrf_not_older_than_oaf": True,
+                "same_session": True,
+                "withheld_public_service_request_replayed": True,
             }
         evidence.update(self._resume_control_direction_evidence())
         return evidence
@@ -1397,6 +1672,7 @@ def parse_arguments() -> argparse.Namespace:
             SCENARIO,
             FEDERATE_REQUEST_SCENARIO,
             RTI_CLOSED_RESUME_FAILURE_SCENARIO,
+            RESUME_HISTORY_BOUNDARY_FAILURE_SCENARIO,
             REGISTRATION_RESPONSE_SCENARIO,
             CREATE_FEDERATION_RESPONSE_SCENARIO,
             RESERVATION_RESPONSE_SCENARIO,
@@ -1421,7 +1697,10 @@ def parse_arguments() -> argparse.Namespace:
         "--callback-model", choices=("both", "evoked", "immediate"), default="both"
     )
     arguments = parser.parse_args()
-    if arguments.scenario == RTI_CLOSED_RESUME_FAILURE_SCENARIO:
+    if arguments.scenario in {
+        RTI_CLOSED_RESUME_FAILURE_SCENARIO,
+        RESUME_HISTORY_BOUNDARY_FAILURE_SCENARIO,
+    }:
         # This case does not exercise model-defined services. Use the TCK's
         # deliberately small 2025 FOM so the process fixture is independent
         # of example-FOM capabilities unrelated to connection recovery.
@@ -1462,9 +1741,15 @@ def run_model(
     rti_closed_resume_failure = (
         arguments.scenario == RTI_CLOSED_RESUME_FAILURE_SCENARIO
     )
+    resume_history_boundary_failure = (
+        arguments.scenario == RESUME_HISTORY_BOUNDARY_FAILURE_SCENARIO
+    )
     response_replay = arguments.scenario in RawFrameFaultProxy._RESPONSE_FAULTS
     raw_frame_fault = (
-        federate_request_replay or rti_closed_resume_failure or response_replay
+        federate_request_replay
+        or rti_closed_resume_failure
+        or resume_history_boundary_failure
+        or response_replay
     )
     stale_markers = [
         marker
@@ -1500,6 +1785,8 @@ def run_model(
             (
                 "public-server-session-purge"
                 if session_purge
+                else "public-server-message-history-sequence-wrap"
+                if federate_request_replay
                 else "public-server-message-history"
                 if raw_frame_fault
                 else "public-server-join-response-replay"
@@ -1524,7 +1811,7 @@ def run_model(
                 arguments.scenario,
                 (
                     directory / "resume-failure-trigger.ok"
-                    if rti_closed_resume_failure
+                    if rti_closed_resume_failure or resume_history_boundary_failure
                     else None
                 ),
             )
@@ -1592,6 +1879,21 @@ def run_model(
                     str(directory / "resume-failure-trigger.ok"),
                 ]
             )
+        elif resume_history_boundary_failure:
+            if proxy is None:
+                raise RuntimeError("The history-boundary proxy was not started")
+            tck_command.extend(
+                [
+                    "--owner-rti-address",
+                    f"tcp://127.0.0.1:{upstream_port}",
+                    "--member-rti-address",
+                    f"tcp://127.0.0.1:{proxy.port}",
+                    "--additional-settings",
+                    "FED_INT_HEART=0.02;FED_TIMEOUT_RECONNECT=0.25",
+                    "--message-history-resume-failure-trigger-marker",
+                    str(directory / "resume-failure-trigger.ok"),
+                ]
+            )
         elif federate_request_replay:
             tck_command.extend(
                 [
@@ -1622,6 +1924,16 @@ def run_model(
                 deadline,
                 tck,
             )
+        elif resume_history_boundary_failure:
+            wait_for_marker(
+                directory / "resume-failure-trigger.ok",
+                fixture,
+                deadline,
+                tck,
+            )
+            if proxy is None:
+                raise RuntimeError("The history-boundary proxy was not started")
+            proxy.disconnect_active_connections()
         elif not raw_frame_fault:
             ready_path = directory / "join-response-ready.ok"
             wait_for_marker(ready_path, fixture, deadline, tck)
@@ -1639,7 +1951,7 @@ def run_model(
                     "tck-completion="
                     f"{'present' if tck_complete.is_file() else 'missing'}"
                 )
-            elif rti_closed_resume_failure:
+            elif rti_closed_resume_failure or resume_history_boundary_failure:
                 progress = (
                     "resume-failure-trigger="
                     f"{'present' if (directory / 'resume-failure-trigger.ok').is_file() else 'missing'}, "
@@ -1703,7 +2015,9 @@ def run_model(
         )
         if not tck_complete.is_file():
             raise RuntimeError("The TCK did not confirm public API recovery")
-        if rti_closed_resume_failure and proxy is not None:
+        if (
+            rti_closed_resume_failure or resume_history_boundary_failure
+        ) and proxy is not None:
             # The failed-session path can leave the process fixture servicing
             # reconnect attempts after the public TCK has recorded
             # ConnectionLost. Close the test relay, then stop this fixture-only

@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/runtime/utf8_string.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -163,9 +164,7 @@ TEST_CASE(
   auto second = makeRti();
   auto const federationName = nextFederationName();
   auto const restaurantFom =
-      (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-       "ieee1516.2-2025" / "resources" / "examples" /
-       "RestaurantFOMmodule-2025.xml")
+      (umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities())
           .wstring();
   auto const switchFom =
       (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "cpp" / "tests" /

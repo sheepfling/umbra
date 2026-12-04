@@ -166,6 +166,32 @@ TEST_CASE(
   REQUIRE(restartedPublisher.membership->id == publisherId);
   REQUIRE(restartedInitialOwner.membership->id == initialOwnerId);
   REQUIRE(restartedHandoffOwner.membership->id == handoffOwnerId);
+  auto const objectClassName = source.objectClassNameFor(
+      L"exercise", *objectClass);
+  auto const interactionClassName = source.interactionClassNameFor(
+      L"exercise", *interactionClass);
+  REQUIRE(objectClassName.has_value());
+  REQUIRE(interactionClassName.has_value());
+  auto const markerName = source.attributeNameFor(
+      L"exercise", *objectClassName, *marker);
+  auto const privilegeToDeleteName = source.attributeNameFor(
+      L"exercise", *objectClassName, *privilegeToDelete);
+  REQUIRE(markerName.has_value());
+  REQUIRE(privilegeToDeleteName.has_value());
+  auto const restartedObjectClass = restarted.objectClassHandleFor(
+      L"exercise", *objectClassName);
+  auto const restartedInteractionClass = restarted.interactionClassHandleFor(
+      L"exercise", *interactionClassName);
+  auto const restartedMarker = restarted.attributeHandleFor(
+      L"exercise", *objectClassName, *markerName);
+  auto const restartedPrivilegeToDelete = restarted.attributeHandleFor(
+      L"exercise", *objectClassName, *privilegeToDeleteName);
+  REQUIRE(restartedObjectClass.has_value());
+  REQUIRE(restartedInteractionClass.has_value());
+  REQUIRE(restartedMarker.has_value());
+  REQUIRE(restartedPrivilegeToDelete.has_value());
+  std::set<std::uint64_t> const restartedOwnershipTargetAttributes{
+      *restartedMarker, *restartedPrivilegeToDelete};
   REQUIRE(restarted.requestFederationRestore(
       L"exercise", publisherId, saveLabel).status ==
       umbra::detail::FederationRestoreControlStatus::applied);
@@ -181,19 +207,19 @@ TEST_CASE(
       umbra::detail::FederationRestoreControlStatus::applied);
 
   auto restoredInitialOwnerState = restarted.attributeOwnedByFederate(
-      L"exercise", initialOwnerId, registered.objectInstanceHandle, *marker);
+      L"exercise", initialOwnerId, registered.objectInstanceHandle, *restartedMarker);
   REQUIRE(restoredInitialOwnerState.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE(restoredInitialOwnerState.ownedByRequestingFederate);
   auto restoredHandoffOwnerState = restarted.attributeOwnedByFederate(
-      L"exercise", handoffOwnerId, registered.objectInstanceHandle, *marker);
+      L"exercise", handoffOwnerId, registered.objectInstanceHandle, *restartedMarker);
   REQUIRE(restoredHandoffOwnerState.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE_FALSE(restoredHandoffOwnerState.ownedByRequestingFederate);
 
   auto restoredBeforeHandoff = restarted.planReceiveOrderDirectedInteraction(
       L"exercise", publisherId, registered.objectInstanceHandle,
-      *interactionClass, {});
+      *restartedInteractionClass, {});
   REQUIRE(restoredBeforeHandoff.status ==
       umbra::detail::ReceiveOrderDirectedInteractionStatus::applied);
   REQUIRE(restoredBeforeHandoff.recipients.size() == 1U);
@@ -203,7 +229,7 @@ TEST_CASE(
       'o', 'w', 'n', 'e', 'r', '-', 'h', 'a', 'n', 'd', 'o', 'f', 'f'};
   auto acquisition = restarted.planAttributeOwnershipAcquisition(
       L"exercise", handoffOwnerId, registered.objectInstanceHandle,
-      ownershipTargetAttributes, acquisitionTag);
+      restartedOwnershipTargetAttributes, acquisitionTag);
   REQUIRE(acquisition.status ==
       umbra::detail::AttributeOwnershipAcquisitionStatus::applied);
   REQUIRE(acquisition.workItems.size() == 1U);
@@ -212,49 +238,49 @@ TEST_CASE(
       umbra::detail::AttributeOwnershipAcquisitionWorkKind::request_release);
   REQUIRE(releaseWork.requestingFederateId == handoffOwnerId);
   REQUIRE(releaseWork.receivingFederateId == initialOwnerId);
-  REQUIRE(releaseWork.attributeHandles == ownershipTargetAttributes);
+  REQUIRE(releaseWork.attributeHandles == restartedOwnershipTargetAttributes);
   auto releaseDelivery = restarted.beginAttributeOwnershipAcquisitionRelease(
       L"exercise", handoffOwnerId, initialOwnerId,
       registered.objectInstanceHandle, releaseWork.requestId,
       releaseWork.attributeHandles);
   REQUIRE(releaseDelivery.has_value());
-  REQUIRE(releaseDelivery->candidateAttributeHandles == ownershipTargetAttributes);
+  REQUIRE(releaseDelivery->candidateAttributeHandles == restartedOwnershipTargetAttributes);
 
   std::vector<unsigned char> const divestitureTag{
       'd', 'i', 'r', 'e', 'c', 't', 'e', 'd', '-', 'h', 'a', 'n', 'd', 'o', 'f', 'f'};
   auto divestiture = restarted.planAttributeOwnershipDivestitureIfWanted(
       L"exercise", initialOwnerId, registered.objectInstanceHandle,
-      ownershipTargetAttributes, divestitureTag);
+      restartedOwnershipTargetAttributes, divestitureTag);
   REQUIRE(divestiture.status ==
       umbra::detail::AttributeOwnershipDivestitureIfWantedStatus::applied);
-  REQUIRE(divestiture.divestedAttributeHandles == ownershipTargetAttributes);
+  REQUIRE(divestiture.divestedAttributeHandles == restartedOwnershipTargetAttributes);
   REQUIRE(divestiture.notifications.size() == 1U);
   auto const& notification = divestiture.notifications.front();
   REQUIRE(notification.receivingFederateId == handoffOwnerId);
-  REQUIRE(notification.attributeHandles == ownershipTargetAttributes);
+  REQUIRE(notification.attributeHandles == restartedOwnershipTargetAttributes);
   REQUIRE(notification.userSuppliedTag == divestitureTag);
   auto notificationDelivery =
       restarted.beginAttributeOwnershipDivestitureIfWantedNotification(
           L"exercise", handoffOwnerId, registered.objectInstanceHandle,
-          notification.notificationId, ownershipTargetAttributes);
+          notification.notificationId, restartedOwnershipTargetAttributes);
   REQUIRE(notificationDelivery.has_value());
-  REQUIRE(notificationDelivery->securedAttributeHandles == ownershipTargetAttributes);
+  REQUIRE(notificationDelivery->securedAttributeHandles == restartedOwnershipTargetAttributes);
   REQUIRE(notificationDelivery->followupWorkItems.empty());
 
   auto handedOffInitialOwnerState = restarted.attributeOwnedByFederate(
-      L"exercise", initialOwnerId, registered.objectInstanceHandle, *marker);
+      L"exercise", initialOwnerId, registered.objectInstanceHandle, *restartedMarker);
   REQUIRE(handedOffInitialOwnerState.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE_FALSE(handedOffInitialOwnerState.ownedByRequestingFederate);
   auto handedOffOwnerState = restarted.attributeOwnedByFederate(
-      L"exercise", handoffOwnerId, registered.objectInstanceHandle, *marker);
+      L"exercise", handoffOwnerId, registered.objectInstanceHandle, *restartedMarker);
   REQUIRE(handedOffOwnerState.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE(handedOffOwnerState.ownedByRequestingFederate);
 
   auto afterHandoff = restarted.planReceiveOrderDirectedInteraction(
       L"exercise", publisherId, registered.objectInstanceHandle,
-      *interactionClass, {});
+      *restartedInteractionClass, {});
   REQUIRE(afterHandoff.status ==
       umbra::detail::ReceiveOrderDirectedInteractionStatus::applied);
   REQUIRE(afterHandoff.recipients.size() == 1U);
@@ -262,7 +288,7 @@ TEST_CASE(
   REQUIRE(afterHandoff.recipients.front().objectInstanceHandle ==
       registered.objectInstanceHandle);
   REQUIRE(afterHandoff.recipients.front().receivedInteractionClassHandle ==
-      *interactionClass);
+      *restartedInteractionClass);
 
   std::wstring const roundTripLabel =
       L"directed-interaction-ownership-handoff-round-trip";
@@ -292,7 +318,9 @@ TEST_CASE(
   auto const roundTripMarker = std::find_if(
       roundTripImage.objects.front().attributes.begin(),
       roundTripImage.objects.front().attributes.end(),
-      [marker](auto const& attribute) { return attribute.handle == *marker; });
+      [restartedMarker](auto const& attribute) {
+        return attribute.handle == *restartedMarker;
+      });
   REQUIRE(roundTripMarker != roundTripImage.objects.front().attributes.end());
   REQUIRE(roundTripMarker->ownerFederateId == handoffOwnerId);
   REQUIRE(roundTripImage.interactionDeclarations.size() == 3U);

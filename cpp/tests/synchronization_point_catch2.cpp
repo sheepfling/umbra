@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "restaurant_fom_test_fixture.hpp"
+
 #include <atomic>
 #include <filesystem>
 #include <memory>
@@ -116,7 +118,8 @@ void runSynchronizationScenario(CallbackModel callbackModel) {
   auto late = makeRti();
   auto newcomer = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule =
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const scopedTagBytes[] = {0x53U, 0x43U, 0x4FU, 0x50U, 0x45U};
   unsigned char const defaultTagBytes[] = {0x47U, 0x4CU, 0x4FU, 0x42U, 0x41U, 0x4CU};
   VariableLengthData const scopedTag(scopedTagBytes, sizeof(scopedTagBytes));
@@ -247,7 +250,7 @@ void runFailedDuplicateRegistrationHasNoFederationEffect(
   auto late = makeRti();
   auto const federationName = nextFederationName();
   auto const fomModule =
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const originalTagBytes[] = {
       0x4FU, 0x52U, 0x49U, 0x47U};
   unsigned char const rejectedTagBytes[] = {

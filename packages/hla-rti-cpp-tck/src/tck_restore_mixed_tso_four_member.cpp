@@ -2,13 +2,12 @@
 
 #include <algorithm>
 #include <array>
+#include <future>
 
 namespace hla_rti_cpp_tck::detail {
 namespace {
 
 void runRestoreMixedTsoFourMember(Options const& options, rti::CallbackModel model) {
-  require(model == rti::HLA_EVOKED,
-          "Four-member mixed TSO restore has native evidence only for HLA_EVOKED");
   require(!options.fom.empty() && !options.logicalTimeImplementationName.empty(),
           "Mixed TSO restore requires adapter-supplied FOM and time implementation");
   Session owner(options, model, "owner");
@@ -83,9 +82,11 @@ void runRestoreMixedTsoFourMember(Options const& options, rti::CallbackModel mod
 
   mirror.rtiAmbassador().enableTimeConstrained();
   observer.rtiAmbassador().enableTimeConstrained();
-  require(!mirror.rtiAmbassador().evokeCallback(0.0) &&
-              !observer.rtiAmbassador().evokeCallback(0.0),
-          "Constrained recipients enabled before a grant boundary");
+  if (model == rti::HLA_EVOKED) {
+    require(!mirror.rtiAmbassador().evokeCallback(0.0) &&
+                !observer.rtiAmbassador().evokeCallback(0.0),
+            "Constrained recipients enabled before a grant boundary");
+  }
   auto const ownerTime = makeTimeContext(owner);
   auto const senderTime = makeTimeContext(sender);
   auto const mirrorTime = makeTimeContext(mirror);
@@ -148,16 +149,51 @@ void runRestoreMixedTsoFourMember(Options const& options, rti::CallbackModel mod
           "Mixed TSO submissions were delivered before recipient grants");
 
   owner.rtiAmbassador().requestFederationSave(saveLabel);
-  owner.rtiAmbassador().timeAdvanceRequest(*time1);
-  mirror.rtiAmbassador().timeAdvanceRequest(*time1);
-  sender.rtiAmbassador().timeAdvanceRequest(*time1);
-  observer.rtiAmbassador().timeAdvanceRequest(*time1);
-  waitForSessions({&owner, &mirror, &sender, &observer}, [&] {
-    return owner.federateSaveInitiations().size() == 1U &&
-           mirror.federateSaveInitiations().size() == 1U &&
-           sender.federateSaveInitiations().size() == 1U &&
-           observer.federateSaveInitiations().size() == 1U;
-  }, options, "mixed TSO four-member save initiation");
+  if (model == rti::HLA_IMMEDIATE) {
+    // An immediate callback may grant the first constrained member inline.
+    // Start all four requests together so both constrained members reach the
+    // untimed-save boundary before either one receives its grant.
+    std::promise<void> startRequests;
+    auto const requestGate = startRequests.get_future().share();
+    std::vector<std::future<void>> requests;
+    for (Session* member : {&owner, &mirror, &sender, &observer}) {
+      requests.push_back(std::async(std::launch::async, [&, member] {
+        requestGate.wait();
+        member->rtiAmbassador().timeAdvanceRequest(*time1);
+      }));
+    }
+    startRequests.set_value();
+    for (auto& request : requests) request.get();
+  } else {
+    owner.rtiAmbassador().timeAdvanceRequest(*time1);
+    mirror.rtiAmbassador().timeAdvanceRequest(*time1);
+    sender.rtiAmbassador().timeAdvanceRequest(*time1);
+    observer.rtiAmbassador().timeAdvanceRequest(*time1);
+  }
+  try {
+    waitForSessions({&owner, &mirror, &sender, &observer}, [&] {
+      return owner.federateSaveInitiations().size() == 1U &&
+             mirror.federateSaveInitiations().size() == 1U &&
+             sender.federateSaveInitiations().size() == 1U &&
+             observer.federateSaveInitiations().size() == 1U;
+    }, options, "mixed TSO four-member save initiation");
+  } catch (std::exception const& error) {
+    throw std::runtime_error(
+        std::string(error.what()) + " (initiation counts: owner=" +
+        std::to_string(owner.federateSaveInitiations().size()) +
+        ", mirror=" + std::to_string(mirror.federateSaveInitiations().size()) +
+        ", sender=" + std::to_string(sender.federateSaveInitiations().size()) +
+        ", observer=" +
+        std::to_string(observer.federateSaveInitiations().size()) +
+        "; grant counts: owner=" +
+        std::to_string(owner.recorder().timeAdvanceGrants().size()) +
+        ", mirror=" +
+        std::to_string(mirror.recorder().timeAdvanceGrants().size()) +
+        ", sender=" +
+        std::to_string(sender.recorder().timeAdvanceGrants().size()) +
+        ", observer=" +
+        std::to_string(observer.recorder().timeAdvanceGrants().size()) + ")");
+  }
   require(owner.federateSaveInitiations() == std::vector<std::wstring>{saveLabel} &&
               mirror.federateSaveInitiations() == std::vector<std::wstring>{saveLabel} &&
               sender.federateSaveInitiations() == std::vector<std::wstring>{saveLabel} &&

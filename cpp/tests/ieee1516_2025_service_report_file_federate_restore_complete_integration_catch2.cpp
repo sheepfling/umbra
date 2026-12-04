@@ -108,11 +108,13 @@ TEST_CASE(
   REQUIRE_NOTHROW(rti->federateRestoreNotComplete());
   auto const expectedFailure =
       R"({"HLAserialNumber":14,"HLAreturnedArgument":[null],"HLAservice":"FederateRestoreComplete","HLAsuppliedArguments":[{"HLAargumentType":6,"HLAargumentName":"Federate restore-success indicator","HLAargumentValue":false}],"HLAsuccessIndicator":true,"HLAexception":null})";
+  auto const expectedRestoreFailure =
+      R"({"HLAserialNumber":15,"HLAreturnedArgument":[null],"HLAservice":"FederationRestored","HLAsuppliedArguments":[{"HLAargumentType":6,"HLAargumentName":"Federation restore-success indicator","HLAargumentValue":false},{"HLAargumentType":45,"HLAargumentName":"Optional failure reason","HLAargumentValue":"FEDERATE_REPORTED_FAILURE_DURING_RESTORE"}],"HLAsuccessIndicator":true,"HLAexception":null})";
   REQUIRE(readTextFile(reportFile) ==
           savedText + expectedFirstRequest + expectedFirstConfirmation + expectedFirstRestoreBegun +
               expectedFirstInitiateRestore + expectedSuccess + expectedSecondRequest +
               expectedSecondConfirmation + expectedSecondRestoreBegun + expectedSecondInitiateRestore +
-              expectedFailure);
+              expectedFailure + expectedRestoreFailure);
   REQUIRE(reports.federationNotRestoredReasons.empty());
   REQUIRE_FALSE(rti->evokeCallback(0.0));
   REQUIRE(reports.federationNotRestoredReasons ==

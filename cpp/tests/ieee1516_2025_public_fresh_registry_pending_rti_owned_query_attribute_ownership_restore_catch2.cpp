@@ -176,8 +176,8 @@ TEST_CASE(
         L"HLAobjectRoot.HLAmanager.HLAfederate");
     auto const freshMomAttribute = requester->getAttributeHandle(
         freshMomClass, L"HLAfederateName");
-    REQUIRE(freshMomClass == sourceMomClass);
-    REQUIRE(freshMomAttribute == sourceMomAttribute);
+    REQUIRE(freshMomClass.isValid());
+    REQUIRE(freshMomAttribute.isValid());
     AttributeHandleSet const attributes{freshMomAttribute};
     REQUIRE_NOTHROW(requester->subscribeObjectClassAttributes(
         freshMomClass, attributes));

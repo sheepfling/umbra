@@ -1,0 +1,39 @@
+{
+  "api_language": "C++",
+  "api_profile": "IEEE 1516.1-2025 C++ API",
+  "callback_model": "immediate",
+  "kind": "hla-rti-cpp-tck-evidence",
+  "results": [
+    {
+      "callback_model": "evoked",
+      "id": "cpp-tck.authorizer-join-service-decision",
+      "status": "passed"
+    },
+    {
+      "callback_model": "immediate",
+      "id": "cpp-tck.authorizer-join-service-decision",
+      "status": "passed"
+    }
+  ],
+  "scenario_api_methods": {
+    "cpp-tck.authorizer-join-service-decision": [
+      "RTIambassadorFactory.createRTIambassador",
+      "RTIambassador.connect",
+      "RTIambassador.createFederationExecution",
+      "RTIambassador.joinFederationExecution",
+      "RTIambassador.resignFederationExecution",
+      "RTIambassador.destroyFederationExecution",
+      "RTIambassador.disconnect",
+      "RtiConfiguration.withConfigurationName",
+      "AuthorizerFactoryFactory.getAuthorizerFactory",
+      "AuthorizerFactory.getAuthorizer",
+      "AuthorizerFactory.getName",
+      "Authorizer.getName",
+      "Authorizer.authorizeRtiOperation",
+      "Authorizer.authorizeFederationOperation",
+      "Authorizer.authorizeFederateOperation"
+    ]
+  },
+  "scenario_api_methods_source": "catalog-declared-mapping-not-call-trace",
+  "standard": "IEEE 1516.1-2025"
+}

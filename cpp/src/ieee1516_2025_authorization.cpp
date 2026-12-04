@@ -1,4 +1,5 @@
 #include "internal/runtime/reference_authorizer.hpp"
+#include "internal/runtime/authorizer_factory_provider.hpp"
 
 #include <RTI/VariableLengthData.h>
 #include <RTI/auth/AuthorizationResult.h>
@@ -108,6 +109,10 @@ class ReferenceHlaAuthorizerFactory final : public rti1516_2025::AuthorizerFacto
   explicit ReferenceHlaAuthorizerFactory(ReferenceAuthorizerConfiguration configuration)
       : configuration_(std::move(configuration)) {}
 
+  void setConfiguration(ReferenceAuthorizerConfiguration configuration) {
+    configuration_ = std::move(configuration);
+  }
+
   std::unique_ptr<rti1516_2025::Authorizer> getAuthorizer() override {
     return std::make_unique<ReferenceHlaAuthorizer>(
         configuration_.globalPlainTextPassword);
@@ -137,6 +142,21 @@ std::unique_ptr<rti1516_2025::Authorizer> makeReferenceAuthorizer(
 std::unique_ptr<rti1516_2025::AuthorizerFactory>
 makeUnconfiguredReferenceAuthorizerFactory() {
   return makeReferenceAuthorizerFactory(ReferenceAuthorizerConfiguration{});
+}
+
+std::unique_ptr<rti1516_2025::AuthorizerFactory>
+makeHlaAuthorizerFactoryFromFactoryFactory(
+    ReferenceAuthorizerConfiguration configuration) {
+  auto factory = umbra::detail::resolveAuthorizerFactoryForServiceName(
+      rti1516_2025::HLAauthorizerName);
+  if (!factory || factory->getName() != rti1516_2025::HLAauthorizerName) {
+    return {};
+  }
+  if (auto* referenceFactory =
+          dynamic_cast<ReferenceHlaAuthorizerFactory*>(factory.get())) {
+    referenceFactory->setConfiguration(std::move(configuration));
+  }
+  return factory;
 }
 
 }  // namespace umbra::detail

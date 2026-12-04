@@ -235,8 +235,13 @@ TEST_CASE(
     REQUIRE(ownerReports.attributeOwnershipReleaseRequestReports.size() == 1U);
     auto const& releaseRequest =
         ownerReports.attributeOwnershipReleaseRequestReports.front();
+    auto const restoredObjectClass = owner->getObjectClassHandle(
+        umbra::test::hla::wide::fom::attribute_fixture_child);
+    auto const restoredAttribute = owner->getAttributeHandle(
+        restoredObjectClass,
+        umbra::test::hla::wide::fixture::reliable_base_a);
     REQUIRE(releaseRequest.objectInstance == sourceObject);
-    REQUIRE(releaseRequest.attributes == AttributeHandleSet{sourceAttribute});
+    REQUIRE(releaseRequest.attributes == AttributeHandleSet{restoredAttribute});
     CHECK(variableLengthDataBytes(releaseRequest.userSuppliedTag) ==
           acquisitionTagBytes);
     CHECK(requesterReports.attributeOwnershipAcquisitionReports.empty());

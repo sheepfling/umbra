@@ -26,7 +26,7 @@
       "source_symbol": "UmbraRtiAmbassador::updateAttributeValues",
       "tests": [
         "cpp/tests/restore_live_tso_attribute_update_catch2.cpp::Embedded federation restore restores a saved live timestamped attribute update",
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable",
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order",
         "cpp/tests/ieee1516_2025_restore_live_tso_attribute_update_multi_recipient_catch2.cpp::Embedded federation restore restores one queued timestamped attribute update to multiple recipients",
         "cpp/tests/ieee1516_2025_mixed_tso_four_member_restore_integration_catch2.cpp::Embedded federation restore composes a saved timestamped object update and interaction across four members",
         "cpp/tests/ieee1516_2025_restore_tso_terminal_classification_catch2.cpp::Embedded federation restore preserves a terminal timestamped attribute retraction classification",
@@ -58,7 +58,7 @@
       "source_symbol": "recipient.reflectAttributeValues",
       "tests": [
         "cpp/tests/restore_live_tso_attribute_update_catch2.cpp::Embedded federation restore restores a saved live timestamped attribute update",
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable",
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order",
         "cpp/tests/ieee1516_2025_restore_live_tso_attribute_update_multi_recipient_catch2.cpp::Embedded federation restore restores one queued timestamped attribute update to multiple recipients",
         "cpp/tests/ieee1516_2025_mixed_tso_four_member_restore_integration_catch2.cpp::Embedded federation restore composes a saved timestamped object update and interaction across four members",
         "cpp/tests/ieee1516_2025_restore_tso_terminal_classification_catch2.cpp::Embedded federation restore preserves a terminal timestamped attribute retraction classification",
@@ -97,7 +97,7 @@
       "source_symbol": "UmbraRtiAmbassador::retract",
       "tests": [
         "cpp/tests/restore_live_tso_attribute_update_catch2.cpp::Embedded federation restore restores a saved live timestamped attribute update",
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable",
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order",
         "cpp/tests/ieee1516_2025_restore_live_tso_attribute_update_multi_recipient_catch2.cpp::Embedded federation restore restores one queued timestamped attribute update to multiple recipients",
         "cpp/tests/ieee1516_2025_mixed_tso_four_member_restore_integration_catch2.cpp::Embedded federation restore composes a saved timestamped object update and interaction across four members",
         "cpp/tests/ieee1516_2025_request_retraction_attribute_update_mixed_fanout_catch2.cpp::Embedded timestamped Update Attribute Values splits immediate delivery and pending retraction",

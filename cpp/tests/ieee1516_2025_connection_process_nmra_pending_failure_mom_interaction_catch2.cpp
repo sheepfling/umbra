@@ -38,6 +38,7 @@
 #include "internal/federation/process_federation_service.hpp"
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
+#include "process_public_service_fixture.hpp"
 
 namespace {
 
@@ -151,7 +152,7 @@ TEST_CASE(
       EmbeddedFederationRegistry registry;
       ProcessFederationServiceOptions options;
       options.serviceReportDirectory = reportDirectory;
-      ProcessFederationService service(
+      auto service = umbra::test::makePreparedProcessFederationService<ProcessFederationService>(
           registry, composedProcessDefinition(), std::move(options));
       auto acceptAndServe = [&](char const* name, std::uint64_t identity) {
         auto connection = listener->accept(
@@ -165,9 +166,9 @@ TEST_CASE(
         workers.emplace_back(
             [&, sessionPointer, connection, handler = std::move(handler)]() mutable {
               try {
-                while (ProcessTransportServiceDispatcher::serveOne(
-                    *sessionPointer, handler)) {
-                }
+                umbra::test::serveProcessSessionTermination(
+                    *sessionPointer, handler,
+                    "The pending-NMRA MOM process session lost termination.");
                 service.detach(*sessionPointer);
                 connection->close();
               } catch (...) {

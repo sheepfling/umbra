@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "hla_test_names.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -105,7 +106,7 @@ TEST_CASE(
   auto requester = makeRti();
   auto owner = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
   REQUIRE_NOTHROW(requester->connect(requesterReports, HLA_EVOKED));
   REQUIRE_NOTHROW(owner->connect(ownerReports, HLA_EVOKED));

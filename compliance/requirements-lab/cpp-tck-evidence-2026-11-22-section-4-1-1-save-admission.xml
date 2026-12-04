@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="4" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.federate-save-initiation-eligibility/evoked" time="0.164">
+  </testcase>
+  <testcase name="cpp-tck.federate-save-initiation-eligibility/immediate" time="0.209">
+  </testcase>
+<testcase name="cpp-tck.federate-save-initiation-time-constrained-eligibility/evoked" time="0.184">
+  </testcase>
+  <testcase name="cpp-tck.federate-save-initiation-time-constrained-eligibility/immediate" time="0.246">
+  </testcase>
+</testsuite>

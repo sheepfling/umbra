@@ -707,9 +707,9 @@ MessageRetractionHandle UmbraRtiAmbassador::sendDirectedInteraction(
       umbra::detail::formatMomNull()};
   if (messageId != 0U) {
     returnedArgument = {
-        umbra::detail::MomArgumentType::message_retraction_handle,
+        umbra::detail::MomArgumentType::message_retraction_return,
         L"Message retraction designator",
-        umbra::detail::formatMomMessageRetractionHandle(messageId)};
+        umbra::detail::formatMomMessageRetractionReturn(true, messageId)};
   }
   // Timestamped directed-interaction admission is the accepted service
   // boundary.  Route the standard seven-parameter report through the shared

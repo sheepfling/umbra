@@ -195,17 +195,30 @@ TEST_CASE(
     rti1516_2025::HLAinteger32BE count;
     auto index = count.decodeFrom(bytes, 0U);
     REQUIRE(count.get() >= 0);
+    using FederateReference = rti1516_2025::HLAvariableArrayT<rti1516_2025::HLAbyte>;
+    FederateReference referencePrototype;
+    auto const referenceBoundary = referencePrototype.getOctetBoundary();
+    auto const encodedFederateHandleLength = FederateHandle{}.encodedLength();
+    REQUIRE(referenceBoundary > 0U);
     std::vector<FederateHandle> result;
     result.reserve(static_cast<std::size_t>(count.get()));
     for (rti1516_2025::Integer32 element = 0; element < count.get(); ++element) {
-      // HLAfederateReference is HLAvariableArray<HLAbyte>; the nested
-      // variable-array count and eight-byte identity are both four-octet
-      // aligned in the official encoding.
+      // The public FederateHandle encoding is the complete typed
+      // HLAvariableArray<HLAbyte>, including its four-byte element count.
       REQUIRE(index % 4U == 0U);
-      REQUIRE(index + 12U <= bytes.size());
+      REQUIRE(index + encodedFederateHandleLength <= bytes.size());
       result.push_back(observer->decodeFederateHandle(
-          VariableLengthData(bytes.data() + index, 12U)));
-      index += 12U;
+          VariableLengthData(bytes.data() + index, encodedFederateHandleLength)));
+      index += encodedFederateHandleLength;
+      if (element + 1 < count.get()) {
+        auto const remainder = index % referenceBoundary;
+        auto const padding = remainder == 0U ? 0U : referenceBoundary - remainder;
+        REQUIRE(index + padding <= bytes.size());
+        for (std::size_t paddingIndex = 0U; paddingIndex < padding; ++paddingIndex) {
+          REQUIRE(bytes[index + paddingIndex] == 0U);
+        }
+        index += padding;
+      }
     }
     REQUIRE(index == bytes.size());
     return result;

@@ -3,10 +3,13 @@
 
 #include "ieee1516_2025_connection_test_support.hpp"
 #include "ieee1516_2025_process_fom_test_support.hpp"
+#include "internal/federation/federation_management_coordinator.hpp"
 #include "internal/federation/federation_registry.hpp"
+#include "internal/fom/libxml2_fom_validator.hpp"
 #include "internal/federation/process_federation_service.hpp"
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
+#include "internal/time/reference_time_selection.hpp"
 #include "process_public_service_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -48,11 +51,17 @@ using rti1516_2025::RegionHandle;
 using rti1516_2025::RegionHandleSet;
 using rti1516_2025::VariableLengthData;
 using umbra::detail::EmbeddedFederationRegistry;
+using umbra::detail::FederationManagementCoordinator;
+using umbra::detail::FederationManagementResources;
+using umbra::detail::FederationPreparationStatus;
+using umbra::detail::LibXml2FomModuleComposer;
+using umbra::detail::LibXml2FomValidator;
 using umbra::detail::ProcessFederationService;
 using umbra::detail::ProcessFederationServiceOptions;
 using umbra::detail::ProcessTransportListener;
 using umbra::detail::ProcessTransportServiceDispatcher;
 using umbra::detail::ProcessTransportSession;
+using umbra::detail::ReferenceLogicalTimeSelector;
 using umbra::test::process_fom_support_2025::composedProcessDefinition;
 using umbra::test::process_fom_support_2025::processResourcePath;
 
@@ -153,10 +162,36 @@ TEST_CASE(
     std::vector<std::thread> workers;
     try {
       EmbeddedFederationRegistry registry;
+      LibXml2FomValidator validator;
+      LibXml2FomModuleComposer composer(
+          processResourcePath("schemas/IEEE1516-FDD-2025.xsd"));
+      ReferenceLogicalTimeSelector timeSelector;
+      FederationManagementCoordinator coordinator(
+          validator,
+          composer,
+          timeSelector,
+          FederationManagementResources{
+              processResourcePath("mim/HLAstandardMIM-2025.xml"),
+              processResourcePath("schemas/IEEE1516-DIF-2025.xsd"),
+              std::nullopt});
       ProcessFederationServiceOptions options;
       options.serviceReportDirectory = reportDirectory;
+      options.createFomPreparation = [&coordinator](
+          std::vector<std::wstring> const& fomModules,
+          std::optional<std::wstring> const& mimModule,
+          std::wstring const& logicalTimeImplementationName)
+          -> std::optional<umbra::detail::FederationDefinition> {
+        auto prepared = coordinator.prepareCreate(
+            fomModules, mimModule, logicalTimeImplementationName);
+        if (prepared.status != FederationPreparationStatus::applied ||
+            !prepared.definition) {
+          return std::nullopt;
+        }
+        return std::move(prepared.definition);
+      };
+      auto initialDefinition = composedProcessDefinition();
       ProcessFederationService service(
-          registry, composedProcessDefinition(), std::move(options));
+          registry, std::move(initialDefinition), std::move(options));
       auto acceptAndServe = [&](char const* name, std::uint64_t identity) {
         auto connection = listener->accept(
             nullptr, {name, identity}, [](std::wstring) {},
@@ -169,8 +204,14 @@ TEST_CASE(
         workers.emplace_back(
             [&, sessionPointer, connection, handler = std::move(handler)]() mutable {
               try {
+                bool terminateSessionReceived = false;
                 while (ProcessTransportServiceDispatcher::serveOne(
-                    *sessionPointer, handler)) {
+                    *sessionPointer, handler, &terminateSessionReceived)) {
+                }
+                if (terminateSessionReceived &&
+                    !sessionPointer->sendCloseAcknowledgement()) {
+                  throw std::runtime_error(
+                      "The process MOM region server could not acknowledge session termination.");
                 }
                 service.detach(*sessionPointer);
                 connection->close();
@@ -190,6 +231,7 @@ TEST_CASE(
         worker.join();
       }
     } catch (...) {
+      listener->close();
       std::scoped_lock lock(serverErrorMutex);
       if (!serverError) {
         serverError = std::current_exception();
@@ -224,7 +266,8 @@ TEST_CASE(
     }
     reporter->createFederationExecution(
         federationName,
-        processResourcePath("examples/RestaurantFOMmodule-2025.xml").wstring());
+        processResourcePath("examples/RestaurantFOMmodule-2025.xml").wstring(),
+        L"HLAinteger64Time");
     auto const reporterHandle = reporter->joinFederationExecution(
         reporterName, L"reporter", federationName);
     reporterJoined = true;

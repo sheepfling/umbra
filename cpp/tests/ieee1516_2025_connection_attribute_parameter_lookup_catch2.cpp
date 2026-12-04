@@ -39,6 +39,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -331,6 +332,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -379,7 +384,10 @@ FederationDefinition composedProcessDefinition(
   auto result = composer.compose(modules);
   if (result.status != FomCompositionStatus::valid || !result.catalog ||
       !result.fdd) {
-    throw std::runtime_error("The public process FOM did not compose.");
+    throw std::runtime_error(
+        "The public process FOM did not compose (status " +
+        std::to_string(static_cast<unsigned int>(result.status)) + "): " +
+        result.diagnostics);
   }
   return {
       std::move(result.modules),
@@ -487,8 +495,21 @@ TEST_CASE(
     std::thread server([&] {
       try {
         EmbeddedFederationRegistry registry;
+        auto federationDefinition = composedProcessDefinition();
+        ProcessFederationServiceOptions serviceOptions;
+        serviceOptions.createFomPreparation = [federationDefinition](
+            std::vector<std::wstring> const& fomModules,
+            std::optional<std::wstring> const& mimModule,
+            std::wstring const&) -> std::optional<umbra::detail::FederationDefinition> {
+          if (fomModules.empty() || mimModule) {
+            return std::nullopt;
+          }
+          return federationDefinition;
+        };
         ProcessFederationService service(
-            registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+            registry,
+            std::move(federationDefinition),
+            std::move(serviceOptions));
         auto connection = listener->accept(
             nullptr,
             {"public-process-attribute-parameter-name-lookup-server", 0x9D03U},
@@ -498,7 +519,7 @@ TEST_CASE(
         auto handler = service.handlerFor(session);
         auto serveExpected = [&](TransportServiceOperation operation,
                                  char const* description) {
-          if (!umbra::test::servePrimaryProcessRequest(
+          if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                   session, handler,
                   [&](TransportServiceMessage const& request) {
                     if (request.operation != operation) {
@@ -573,9 +594,17 @@ TEST_CASE(
         serveExpected(
             TransportServiceOperation::resign_federation_execution,
             "The process attribute/parameter-name lookup server lost Resign.");
+        bool terminateSessionReceived = false;
+        if (ProcessTransportServiceDispatcher::serveOne(
+                session, handler, &terminateSessionReceived) ||
+            !terminateSessionReceived || !session.sendCloseAcknowledgement()) {
+          throw std::runtime_error(
+              "The process attribute/parameter-name lookup server did not complete session termination.");
+        }
         service.detach(session);
         connection->close();
       } catch (...) {
+        listener->close();
         serverError = std::current_exception();
       }
     });

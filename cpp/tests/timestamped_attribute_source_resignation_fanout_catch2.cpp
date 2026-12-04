@@ -273,7 +273,7 @@ TEST_CASE(
   REQUIRE(secondReports.attributeReflectionReports.empty());
 
   REQUIRE_NOTHROW(clock->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(2)));
+      rti1516_2025::HLAinteger64Time(3)));
   drainCallbacks(*clock);
   REQUIRE(clockReports.timeAdvanceGrantReports.size() == 1U);
   firstReports.callbackOrder.clear();

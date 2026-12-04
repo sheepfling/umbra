@@ -39,6 +39,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -361,7 +362,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -474,10 +475,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationServiceOptions serviceOptions{true};
       serviceOptions.serviceReportDirectory = serviceReportDirectory;
+      umbra::test::configureProcessFomPreparation(serviceOptions, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), std::move(serviceOptions));
+          registry, definition, std::move(serviceOptions));
       auto regulatingConnection = listener->accept(
           nullptr,
           {"process-modify-lookahead-grant-server", 0x9207U},
@@ -488,7 +491,7 @@ TEST_CASE(
       auto serveExpected = [&](ProcessTransportSession& session,
                                auto const& handler,
                                TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
+        auto const served = umbra::test::servePrimaryProcessRequest(
             session, handler,
             [&](TransportServiceMessage const& request) {
               if (request.operation != operation) {
@@ -497,6 +500,7 @@ TEST_CASE(
               }
               return handler(request);
             });
+        return served;
       };
       if (!serveExpected(
               regulatingSession,
@@ -618,6 +622,12 @@ TEST_CASE(
         throw std::runtime_error(
             "The process grant-time lookahead server lost a temporal request.");
       }
+      umbra::test::serveProcessSessionTermination(
+          regulatingSession, regulatingHandler,
+          "The process grant-time lookahead server lost regulating session termination.");
+      umbra::test::serveProcessSessionTermination(
+          constrainedSession, constrainedHandler,
+          "The process grant-time lookahead server lost constrained session termination.");
       service.detach(regulatingSession);
       service.detach(constrainedSession);
       regulatingConnection->close();

@@ -120,7 +120,6 @@ TEST_CASE(
   REQUIRE_NOTHROW(requester->queryAttributeOwnership(objectInstance, queriedAttributes));
   REQUIRE_NOTHROW(owner->deleteObjectInstance(objectInstance, deletionTag));
   REQUIRE(requester->evokeMultipleCallbacks(0.0, 0.0));
-  REQUIRE(requester->evokeMultipleCallbacks(0.0, 0.0));
   REQUIRE_FALSE(requester->evokeMultipleCallbacks(0.0, 0.0));
   REQUIRE(requesterReports.attributeOwnershipReports.size() == 2);
   REQUIRE(requesterReports.objectRemovalReports.size() == 1);

@@ -2,6 +2,7 @@
 #include "internal/runtime/rti_initialization_data.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdlib>
 #include <filesystem>
 #include <optional>
@@ -11,6 +12,10 @@
 namespace umbra::detail {
 
 namespace {
+
+// One stalled New Session/TLS/WebSocket handshake must not occupy every
+// acceptor and prevent a healthy client from reaching the shared service.
+constexpr std::size_t kProcessServiceAcceptConcurrency = 2U;
 
 std::shared_ptr<ProcessFederationService> requireService(
     std::shared_ptr<ProcessFederationService> service) {
@@ -153,14 +158,25 @@ void ProcessFederationServiceHost::start() {
   started_ = true;
   running_.store(true, std::memory_order_release);
   try {
-    acceptThread_ = std::thread([this] { acceptLoop(); });
+    acceptThreads_.reserve(kProcessServiceAcceptConcurrency);
+    for (std::size_t index = 0U;
+         index < kProcessServiceAcceptConcurrency;
+         ++index) {
+      acceptThreads_.emplace_back([this] { acceptLoop(); });
+    }
     maintenanceThread_ = std::thread([this] { maintenanceLoop(); });
   } catch (...) {
     running_.store(false, std::memory_order_release);
     listener_->close();
     maintenanceChanged_.notify_all();
-    if (acceptThread_.joinable()) {
-      acceptThread_.join();
+    for (auto& acceptThread : acceptThreads_) {
+      if (acceptThread.joinable()) {
+        acceptThread.join();
+      }
+    }
+    acceptThreads_.clear();
+    if (maintenanceThread_.joinable()) {
+      maintenanceThread_.join();
     }
     started_ = false;
     throw;
@@ -184,9 +200,12 @@ void ProcessFederationServiceHost::stop() noexcept {
     connection->close();
   }
 
-  if (acceptThread_.joinable()) {
-    acceptThread_.join();
+  for (auto& acceptThread : acceptThreads_) {
+    if (acceptThread.joinable()) {
+      acceptThread.join();
+    }
   }
+  acceptThreads_.clear();
   if (maintenanceThread_.joinable()) {
     maintenanceThread_.join();
   }
@@ -260,18 +279,23 @@ void ProcessFederationServiceHost::acceptLoop() noexcept {
           {},
           [this](std::uint64_t sessionId) {
             if (sessionId == 0U) {
-              return std::make_shared<ProcessTransportSessionState>();
+              return std::make_shared<ProcessTransportSessionState>(
+                  0U,
+                  hostOptions_.firstOutgoingSequenceNumberForTesting.value_or(
+                      0U));
             }
             std::scoped_lock lock(workerMutex_);
             auto const record = sessions_.find(sessionId);
             return record == sessions_.end()
                 ? std::shared_ptr<ProcessTransportSessionState>{}
                 : record->second->session->connection()->sessionState();
-          });
+          },
+          hostOptions_.onPendingSocketAcceptedForTesting);
     } catch (...) {
       if (running()) {
         recordFailure(std::current_exception());
         running_.store(false, std::memory_order_release);
+        listener_->close();
       }
       return;
     }
@@ -349,6 +373,7 @@ void ProcessFederationServiceHost::acceptLoop() noexcept {
       workerPointer->finished.store(true, std::memory_order_release);
       workerPointer->connection->close();
       running_.store(false, std::memory_order_release);
+      listener_->close();
       return;
     }
   }

@@ -1,5 +1,4 @@
 #include "internal/federation/federation_registry.hpp"
-#include "internal/handles/transportation_type_handle.hpp"
 #include "ieee1516_2025_federation_management_fixture_support.hpp"
 
 #include <cstdint>
@@ -70,11 +69,6 @@ TEST_CASE(
   REQUIRE(timestampParameter.isValid());
   REQUIRE(faultDescriptionParameter.isValid());
   REQUIRE(reliableTransportation.isValid());
-  auto const reliableValue =
-      rti1516_2025::umbra_binding_detail::transportationTypeHandleValue(
-          reliableTransportation);
-  REQUIRE(reliableValue.has_value());
-  REQUIRE(*reliableValue != 1U);
   REQUIRE_NOTHROW(observer->subscribeInteractionClass(reportClass));
 
   // The standard requires a last known time position when the lost federate

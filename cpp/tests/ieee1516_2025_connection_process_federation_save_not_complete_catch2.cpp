@@ -39,6 +39,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -361,7 +362,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -477,10 +478,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions{false};
+      umbra::test::configureProcessFomPreparation(serviceOptions, definition);
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, std::move(serviceOptions));
       auto connection = listener->accept(
           nullptr,
           {"process-federation-save-not-complete-server", 0x9742U},
@@ -527,6 +529,9 @@ TEST_CASE(
       serveExpected(
           TransportServiceOperation::resign_federation_execution,
           "The process save-not-complete server lost Resign.");
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process save-not-complete server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {

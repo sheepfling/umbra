@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="4" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.restore-save-after-federation-destruction/evoked" time="0.533">
+  </testcase>
+  <testcase name="cpp-tck.restore-save-after-federation-destruction/immediate" time="0.6">
+  </testcase>
+<testcase name="cpp-tck.restore-save-after-federation-destruction-contract/evoked" time="0.529">
+  </testcase>
+  <testcase name="cpp-tck.restore-save-after-federation-destruction-contract/immediate" time="0.6">
+  </testcase>
+</testsuite>

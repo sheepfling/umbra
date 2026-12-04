@@ -312,7 +312,7 @@ TEST_CASE(
     REQUIRE_NOTHROW(receiver->timeAdvanceRequest(
         rti1516_2025::HLAinteger64Time(timestamp)));
     REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
-        rti1516_2025::HLAinteger64Time(timestamp - 1)));
+        rti1516_2025::HLAinteger64Time(timestamp)));
     drainCallbacks(*publisher);
     drainCallbacks(*receiver);
   };

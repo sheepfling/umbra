@@ -88,10 +88,16 @@ TEST_CASE(
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.interactionTransportationTypeChangeWorkItems.empty());
 
+  auto const restartedCustomerSeated = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *customerSeated);
+  auto const restartedTakeOrder = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *takeOrder);
+  REQUIRE(restartedCustomerSeated.has_value());
+  REQUIRE(restartedTakeOrder.has_value());
   auto customerDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", ownerId, *customerSeated);
+      L"exercise", ownerId, *restartedCustomerSeated);
   auto takeOrderDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", ownerId, *takeOrder);
+      L"exercise", ownerId, *restartedTakeOrder);
   REQUIRE(customerDeclaration.has_value());
   REQUIRE(customerDeclaration->published);
   REQUIRE_FALSE(customerDeclaration->subscriptionActive.has_value());

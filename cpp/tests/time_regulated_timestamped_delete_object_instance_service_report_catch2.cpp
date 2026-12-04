@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -218,9 +219,7 @@ TEST_CASE(
   auto receiver = makeRti();
   auto const federationName = nextFederationName();
   auto const restaurantFom =
-      (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-       "ieee1516.2-2025" / "resources" / "examples" /
-       "RestaurantFOMmodule-2025.xml")
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities()
           .wstring();
   auto const switchFom =
       (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "cpp" / "tests" / "data" /
@@ -292,9 +291,9 @@ TEST_CASE(
   REQUIRE(close > open + 1U);
   auto const messageId = retractionValue.substr(open + 1U, close - open - 1U);
   auto const expectedRecord = std::string{
-      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":33,"HLAargumentName":"Message retraction designator","HLAargumentValue":"MessageRetractionHandle<)" +
+      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":62,"HLAargumentValue":{"retractionHandleIsValid":true,"handle":"MessageRetractionHandle<)" +
       messageId +
-      R"(>"}],"HLAservice":"DeleteObjectInstance","HLAsuppliedArguments":[{"HLAargumentType":37,"HLAargumentName":"Object instance designator","HLAargumentValue":")" +
+      R"(>"}}],"HLAservice":"DeleteObjectInstance","HLAsuppliedArguments":[{"HLAargumentType":37,"HLAargumentName":"Object instance designator","HLAargumentValue":")" +
       objectInstanceValue +
       R"("},{"HLAargumentType":63,"HLAargumentName":"User-supplied tag","HLAargumentValue":"dHNv"},{"HLAargumentType":31,"HLAargumentName":"Optional timestamp","HLAargumentValue":")" +
       timestampValue + R"("}],"HLAsuccessIndicator":true,"HLAexception":null})"};

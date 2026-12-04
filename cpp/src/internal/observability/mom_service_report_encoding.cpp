@@ -125,7 +125,6 @@ std::wstring formatMomString(std::wstring const& value) {
   result.push_back(L'\"');
   for (wchar_t const character : value) {
     switch (character) {
-      case L'\'': result += L"\\'"; break;
       case L'\"': result += L"\\\""; break;
       case L'\\': result += L"\\\\"; break;
       case L'\n': result += L"\\n"; break;

@@ -98,10 +98,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions options{true};
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{true});
+          registry, std::move(definition), std::move(options));
       auto senderConnection = listener->accept(
           nullptr,
           {"process-asynchronous-delivery-evoked-server", 0xA520U},
@@ -113,7 +114,7 @@ TEST_CASE(
                               auto const& handler,
                               TransportServiceOperation operation,
                               char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session,
                 handler,
                 [&](TransportServiceMessage const& request) {
@@ -121,7 +122,8 @@ TEST_CASE(
                     throw std::runtime_error(description);
                   }
                   return handler(request);
-                })) {
+                },
+                operation)) {
           throw std::runtime_error(description);
         }
       };
@@ -173,6 +175,16 @@ TEST_CASE(
                    TransportServiceOperation::subscribe_interaction_class,
                    "The HLA_EVOKED process server lost interaction subscription."}}) {
         serveExpected(*session, *handler, operation, description);
+        if (operation == TransportServiceOperation::get_parameter_handle) {
+          umbra::test::serveExpectedSuccessfulServiceInvocationReport(
+              *session, *handler);
+        }
+        if (operation == TransportServiceOperation::publish_interaction_class) {
+          serveExpected(
+              *session, *handler,
+              TransportServiceOperation::receive_interaction,
+              "The HLA_EVOKED process server lost the sender callback drain.");
+        }
       }
 
       serveExpected(
@@ -254,6 +266,12 @@ TEST_CASE(
           receiver, receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The HLA_EVOKED process server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The HLA_EVOKED process server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The HLA_EVOKED process server lost receiver session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

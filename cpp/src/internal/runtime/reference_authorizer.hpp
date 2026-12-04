@@ -24,4 +24,8 @@ struct ReferenceAuthorizerConfiguration final {
 [[nodiscard]] std::unique_ptr<rti1516_2025::AuthorizerFactory>
 makeReferenceAuthorizerFactory(ReferenceAuthorizerConfiguration configuration);
 
+[[nodiscard]] std::unique_ptr<rti1516_2025::AuthorizerFactory>
+makeHlaAuthorizerFactoryFromFactoryFactory(
+    ReferenceAuthorizerConfiguration configuration);
+
 }  // namespace umbra::detail

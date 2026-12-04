@@ -114,6 +114,12 @@ TEST_CASE(
   REQUIRE(restartedSubscriber.membership);
   REQUIRE(restartedPublisher.membership->id == publisherId);
   REQUIRE(restartedSubscriber.membership->id == subscriberId);
+  auto const interactionClassName = source.interactionClassNameFor(
+      L"exercise", *interactionClass);
+  REQUIRE(interactionClassName.has_value());
+  auto const restartedInteractionClass = restarted.interactionClassHandleFor(
+      L"exercise", *interactionClassName);
+  REQUIRE(restartedInteractionClass.has_value());
   REQUIRE(restarted.requestFederationRestore(
       L"exercise", publisherId, saveLabel).status ==
       umbra::detail::FederationRestoreControlStatus::applied);
@@ -128,7 +134,7 @@ TEST_CASE(
 
   auto restoredPlan = restarted.planReceiveOrderDirectedInteraction(
       L"exercise", publisherId, registered.objectInstanceHandle,
-      *interactionClass, {});
+      *restartedInteractionClass, {});
   REQUIRE(restoredPlan.status ==
       umbra::detail::ReceiveOrderDirectedInteractionStatus::applied);
   REQUIRE(restoredPlan.transportationName == "HLAreliable");
@@ -137,7 +143,7 @@ TEST_CASE(
   REQUIRE(restoredPlan.recipients.front().objectInstanceHandle ==
       registered.objectInstanceHandle);
   REQUIRE(restoredPlan.recipients.front().receivedInteractionClassHandle ==
-      *interactionClass);
+      *restartedInteractionClass);
   REQUIRE(restoredPlan.recipients.front().callbackRoute);
 
   std::wstring const roundTripLabel =

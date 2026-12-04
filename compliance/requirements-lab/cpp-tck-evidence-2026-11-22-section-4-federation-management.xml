@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="8" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.federation-management-requires-connection/evoked" time="0">
+  </testcase>
+  <testcase name="cpp-tck.federation-management-requires-connection/immediate" time="0">
+  </testcase>
+<testcase name="cpp-tck.connect-before-federation-disconnect-after-resign/evoked" time="0.16">
+  </testcase>
+  <testcase name="cpp-tck.connect-before-federation-disconnect-after-resign/immediate" time="0.213">
+  </testcase>
+<testcase name="cpp-tck.ownership-denial-idle/evoked" time="0.191">
+  </testcase>
+  <testcase name="cpp-tck.ownership-denial-idle/immediate" time="0.218">
+  </testcase>
+<testcase name="cpp-tck.ownership-denial-idle-contract/evoked" time="0.185">
+  </testcase>
+  <testcase name="cpp-tck.ownership-denial-idle-contract/immediate" time="0.221">
+  </testcase>
+</testsuite>

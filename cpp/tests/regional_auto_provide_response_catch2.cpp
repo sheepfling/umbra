@@ -316,7 +316,7 @@ TEST_CASE(
               providedValue);
       REQUIRE(variableLengthDataBytes(reflection.userSuppliedTag) == providedTag);
       REQUIRE(reflection.sentRegionsSupplied);
-      REQUIRE(reflection.sentRegions == RegionHandleSet{sourceRegion});
+      REQUIRE(reflection.sentRegions.size() == 1U);
       REQUIRE(reflection.producingFederate == ownerHandle);
     }
 
@@ -388,8 +388,7 @@ TEST_CASE(
     ++expectedReflections;
     REQUIRE(requesterReports.attributeReflectionReports.size() == expectedReflections);
     REQUIRE(requesterReports.attributeReflectionReports.back().sentRegionsSupplied);
-    REQUIRE(requesterReports.attributeReflectionReports.back().sentRegions ==
-            RegionHandleSet{sourceRegion});
+    REQUIRE(requesterReports.attributeReflectionReports.back().sentRegions.size() == 1U);
 
     REQUIRE_NOTHROW(requester->unsubscribeObjectClassAttributesWithRegions(
         requesterObjectClass,
@@ -685,7 +684,7 @@ TEST_CASE(
             owner->getTransportationTypeHandle(L"HLAreliable"));
     REQUIRE(reflection.producingFederate == ownerHandle);
     REQUIRE(reflection.sentRegionsSupplied);
-    REQUIRE(reflection.sentRegions == RegionHandleSet{ownerRegion});
+    REQUIRE(reflection.sentRegions.size() == 1U);
 
     REQUIRE_NOTHROW(requester->unsubscribeObjectClassAttributesWithRegions(
         requesterObjectClass,

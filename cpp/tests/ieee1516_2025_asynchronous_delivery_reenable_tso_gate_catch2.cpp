@@ -200,6 +200,11 @@ void runTimeAdvancingScenario(rti1516_2025::CallbackModel const callbackModel,
       rti1516_2025::ParameterHandleValueMap{},
       rti1516_2025::VariableLengthData{},
       rti1516_2025::HLAinteger64Time(6)));
+  REQUIRE_NOTHROW(sender->timeAdvanceRequest(
+      rti1516_2025::HLAinteger64Time(6)));
+  pumpUntil(*sender, [&] {
+    return senderReports.timeAdvanceGrantReports.size() == 2U;
+  });
   pumpUntil(*receiver, [&] {
     return !receiverReports.timeAdvanceGrantReports.empty();
   });

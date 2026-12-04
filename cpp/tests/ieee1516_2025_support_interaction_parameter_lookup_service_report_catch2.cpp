@@ -63,18 +63,18 @@ TEST_CASE(
   auto const parameterValue = asAscii(parameter.toString());
   auto const expectedRecords =
       std::string{
-          R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
+          R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":27,"HLAargumentValue":")" +
       interactionClassValue +
       R"("}],"HLAservice":"GetInteractionClassHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Interaction class name","HLAargumentValue":"HLAinteractionRoot.CustomerTransactions.FoodServed.MainCourseServed"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Interaction class name","HLAargumentValue":"HLAinteractionRoot.CustomerTransactions.FoodServed.MainCourseServed"}],"HLAservice":"GetInteractionClassName","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"HLAinteractionRoot.CustomerTransactions.FoodServed.MainCourseServed"}],"HLAservice":"GetInteractionClassName","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
       interactionClassValue +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":39,"HLAargumentName":"Parameter handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":39,"HLAargumentValue":")" +
       parameterValue +
       R"("}],"HLAservice":"GetParameterHandle","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
       interactionClassValue +
       R"("},{"HLAargumentType":53,"HLAargumentName":"Parameter name","HLAargumentValue":"TemperatureOk"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Parameter name","HLAargumentValue":"TemperatureOk"}],"HLAservice":"GetParameterName","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"TemperatureOk"}],"HLAservice":"GetParameterName","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
       interactionClassValue +
       R"("},{"HLAargumentType":39,"HLAargumentName":"Parameter handle","HLAargumentValue":")" +
       parameterValue +

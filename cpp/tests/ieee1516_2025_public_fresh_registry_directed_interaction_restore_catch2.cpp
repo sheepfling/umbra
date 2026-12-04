@@ -216,6 +216,10 @@ TEST_CASE(
         fixture_hla::fom::directed_fixture_interaction);
     REQUIRE(freshObjectClass.isValid());
     REQUIRE(freshInteractionClass.isValid());
+    auto const freshInteractionClassValueResult =
+        rti1516_2025::umbra_binding_detail::interactionClassHandleValue(
+            freshInteractionClass);
+    REQUIRE(freshInteractionClassValueResult.has_value());
     REQUIRE_NOTHROW(publisher->requestFederationRestore(saveLabel));
     drainAll(*publisher, *subscriber);
     REQUIRE(publisherReports.requestFederationRestoreSucceededReports ==
@@ -229,7 +233,7 @@ TEST_CASE(
     REQUIRE(subscriberReports.federationRestoredReportCount == 1U);
 
     // A second public save proves that the restored directed maps serialize
-    // back to the same pair rather than merely accepting the image.
+    // back using this fresh registry's current opaque FOM handle assignment.
     std::wstring const roundTripLabel =
         L"public-directed-interaction-declaration-round-trip";
     REQUIRE_NOTHROW(publisher->requestFederationSave(roundTripLabel));
@@ -258,10 +262,10 @@ TEST_CASE(
     REQUIRE(roundTripSubscriber != roundTripImage.interactionDeclarations.end());
     REQUIRE(roundTripPublisher->publishedObjectClassDirectedInteractions.size() == 1U);
     REQUIRE(roundTripPublisher->publishedObjectClassDirectedInteractions.front().interactionClassHandle ==
-            sourceInteractionClassValue);
+            *freshInteractionClassValueResult);
     REQUIRE(roundTripSubscriber->subscribedObjectClassDirectedInteractions.size() == 1U);
     REQUIRE(roundTripSubscriber->subscribedObjectClassDirectedInteractions.front().interactionClassHandle ==
-            sourceInteractionClassValue);
+            *freshInteractionClassValueResult);
     REQUIRE(roundTripSubscriber->subscribedObjectClassDirectedInteractions.front().active);
 
     auto const filesAfterRestore = serviceReportFiles(reportDirectory.path());

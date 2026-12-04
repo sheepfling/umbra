@@ -989,11 +989,11 @@ def run_mom_mapping_rows(inputs: MappingLookupInputs) -> query_rti_work.JsonObje
         raise AssertionError(
             "focused attribute-relevance rate-reissue row is not mapped"
         )
-    if len(attribute_relevance_rate_reissue.get("lab_requirement_ids", [])) != 7:
+    if len(attribute_relevance_rate_reissue.get("lab_requirement_ids", [])) != 9:
         raise AssertionError(
             "focused attribute-relevance rate-reissue requirement mapping drifted"
         )
-    if len(attribute_relevance_rate_reissue.get("standard_sections", [])) != 2:
+    if len(attribute_relevance_rate_reissue.get("standard_sections", [])) != 3:
         raise AssertionError(
             "focused attribute-relevance rate-reissue section mapping drifted"
         )
@@ -1344,7 +1344,7 @@ def run_mom_mapping_rows(inputs: MappingLookupInputs) -> query_rti_work.JsonObje
         raise AssertionError(
             "focused federation-teardown update-rate row is not mapped"
         )
-    if len(teardown_update_rate.get("lab_requirement_ids", [])) != 9:
+    if len(teardown_update_rate.get("lab_requirement_ids", [])) != 8:
         raise AssertionError(
             "focused federation-teardown update-rate requirement mapping drifted"
         )

@@ -6,8 +6,6 @@ namespace hla_rti_cpp_tck::detail {
 namespace {
 
 void runRestoreTerminalTsoInteraction(Options const& options, rti::CallbackModel model) {
-  require(model == rti::HLA_EVOKED,
-          "Terminal timestamped interaction restore has native evidence only for HLA_EVOKED");
   require(!options.fom.empty() && !options.logicalTimeImplementationName.empty(),
           "Terminal interaction restore requires adapter-supplied FOM and time implementation");
   Session sender(options, model, "owner");

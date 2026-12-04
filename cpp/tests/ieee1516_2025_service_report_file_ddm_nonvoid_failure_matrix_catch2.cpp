@@ -85,13 +85,13 @@ TEST_CASE(
       invalidDimensionValue +
       R"("}],"HLAsuccessIndicator":false,"HLAexception":"RegionDoesNotContainSpecifiedDimension: Get Range Bounds requires a dimension contained by the region."})"} +
       std::string{
-          R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":42,"HLAargumentName":"Region designator","HLAargumentValue":")" +
+          R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":42,"HLAargumentValue":")" +
       createdRegionValue +
       R"("}],"HLAservice":"CreateRegion","HLAsuppliedArguments":[{"HLAargumentType":11,"HLAargumentName":"Set of dimension designators","HLAargumentValue":[")" +
       barQuantityValue +
       R"("]}],"HLAsuccessIndicator":true,"HLAexception":null})"} +
       std::string{
-          R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":41,"HLAargumentName":"Range bounds","HLAargumentValue":{"lower":2,"upper":8}}],"HLAservice":"GetRangeBounds","HLAsuppliedArguments":[{"HLAargumentType":42,"HLAargumentName":"Region handle","HLAargumentValue":")" +
+          R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":41,"HLAargumentValue":{"lower":2,"upper":8}}],"HLAservice":"GetRangeBounds","HLAsuppliedArguments":[{"HLAargumentType":42,"HLAargumentName":"Region handle","HLAargumentValue":")" +
       existingRegionValue +
       R"("},{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
       barQuantityValue +

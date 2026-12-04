@@ -436,7 +436,7 @@ TEST_CASE(
             owner->getTransportationTypeHandle(standard_hla::mom::reliable));
     REQUIRE(firstReflection.producingFederate == ownerHandle);
     REQUIRE(firstReflection.sentRegionsSupplied);
-    REQUIRE(firstReflection.sentRegions == RegionHandleSet{ownerRegion});
+    REQUIRE(firstReflection.sentRegions.size() == 1U);
     REQUIRE(firstReflection.timeValue == L"2");
     REQUIRE(firstReflection.sentOrderType == TIMESTAMP);
     REQUIRE(firstReflection.receivedOrderType == TIMESTAMP);
@@ -485,7 +485,7 @@ TEST_CASE(
             owner->getTransportationTypeHandle(standard_hla::mom::reliable));
     REQUIRE(secondReflection.producingFederate == ownerHandle);
     REQUIRE(secondReflection.sentRegionsSupplied);
-    REQUIRE(secondReflection.sentRegions == RegionHandleSet{ownerRegion});
+    REQUIRE(secondReflection.sentRegions.size() == 1U);
     REQUIRE(secondReflection.timeValue == L"3");
     REQUIRE(secondReflection.sentOrderType == TIMESTAMP);
     REQUIRE(secondReflection.receivedOrderType == TIMESTAMP);

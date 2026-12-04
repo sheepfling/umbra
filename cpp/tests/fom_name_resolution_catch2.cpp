@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "hla_test_names.hpp"
+
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
 
@@ -20,6 +22,8 @@ using rti1516_2025::NullFederateAmbassador;
 using rti1516_2025::RTIambassador;
 using rti1516_2025::RTIambassadorFactory;
 
+namespace fixture_hla = umbra::test::hla::wide;
+
 std::unique_ptr<RTIambassador> makeRti() {
   RTIambassadorFactory factory;
   return factory.createRTIambassador();
@@ -39,7 +43,7 @@ std::filesystem::path rootlessFomPath() {
 
 TEST_CASE(
     "2025 FOM class names are complete, case-sensitive, and allow omitted root declarations",
-    "[integration][development-profile][fom-name-resolution]"
+    "[integration][fom][development-profile][fom-name-resolution]"
     "[rti.service.get-object-class-handle]"
     "[rti.service.get-interaction-class-handle]"
     "[rti.service.get-attribute-handle][rti.service.get-parameter-handle]"
@@ -55,41 +59,47 @@ TEST_CASE(
   REQUIRE_NOTHROW(rti->joinFederationExecution(
       L"fom-name-resolution-member", L"test", federation));
 
-  auto const objectRoot = rti->getObjectClassHandle(L"HLAobjectRoot");
+  auto const objectRoot = rti->getObjectClassHandle(fixture_hla::standard::object_root);
   auto const objectClass =
-      rti->getObjectClassHandle(L"HLAobjectRoot.TckObject");
-  REQUIRE(rti->getObjectClassName(objectRoot) == L"HLAobjectRoot");
-  REQUIRE(rti->getObjectClassName(objectClass) == L"HLAobjectRoot.TckObject");
+      rti->getObjectClassHandle(fixture_hla::fom::tck_object);
+  REQUIRE(rti->getObjectClassName(objectRoot) == fixture_hla::standard::object_root);
+  REQUIRE(rti->getObjectClassName(objectClass) == fixture_hla::fom::tck_object);
   REQUIRE_THROWS_AS(
-      rti->getObjectClassHandle(L"TckObject"), rti1516_2025::NameNotFound);
-  REQUIRE_THROWS_AS(
-      rti->getObjectClassHandle(L"HLAobjectRoot.tckObject"),
+      rti->getObjectClassHandle(fixture_hla::fixture::tck_object_unqualified),
       rti1516_2025::NameNotFound);
-  auto const attribute = rti->getAttributeHandle(objectClass, L"Value");
-  REQUIRE(rti->getAttributeName(objectClass, attribute) == L"Value");
   REQUIRE_THROWS_AS(
-      rti->getAttributeHandle(objectClass, L"value"),
+      rti->getObjectClassHandle(fixture_hla::fom::tck_object_wrong_case),
+      rti1516_2025::NameNotFound);
+  auto const attribute =
+      rti->getAttributeHandle(objectClass, fixture_hla::fixture::value);
+  REQUIRE(rti->getAttributeName(objectClass, attribute) == fixture_hla::fixture::value);
+  REQUIRE_THROWS_AS(
+      rti->getAttributeHandle(objectClass, fixture_hla::fixture::value_lower_case),
       rti1516_2025::NameNotFound);
 
   auto const interactionRoot =
-      rti->getInteractionClassHandle(L"HLAinteractionRoot");
+      rti->getInteractionClassHandle(fixture_hla::standard::interaction_root);
   auto const interactionClass =
-      rti->getInteractionClassHandle(L"HLAinteractionRoot.TckInteraction");
+      rti->getInteractionClassHandle(fixture_hla::fom::tck_nrg_interaction);
   REQUIRE(rti->getInteractionClassName(interactionRoot) ==
-          L"HLAinteractionRoot");
+          fixture_hla::standard::interaction_root);
   REQUIRE(rti->getInteractionClassName(interactionClass) ==
-          L"HLAinteractionRoot.TckInteraction");
+          fixture_hla::fom::tck_nrg_interaction);
   REQUIRE_THROWS_AS(
-      rti->getInteractionClassHandle(L"TckInteraction"),
+      rti->getInteractionClassHandle(
+          fixture_hla::fixture::tck_interaction_unqualified),
       rti1516_2025::NameNotFound);
   REQUIRE_THROWS_AS(
-      rti->getInteractionClassHandle(L"HLAinteractionRoot.tckInteraction"),
+      rti->getInteractionClassHandle(
+          fixture_hla::fom::tck_interaction_wrong_case),
       rti1516_2025::NameNotFound);
   auto const parameter =
-      rti->getParameterHandle(interactionClass, L"Payload");
-  REQUIRE(rti->getParameterName(interactionClass, parameter) == L"Payload");
+      rti->getParameterHandle(interactionClass, fixture_hla::fixture::payload);
+  REQUIRE(rti->getParameterName(interactionClass, parameter) ==
+          fixture_hla::fixture::payload);
   REQUIRE_THROWS_AS(
-      rti->getParameterHandle(interactionClass, L"payload"),
+      rti->getParameterHandle(
+          interactionClass, fixture_hla::fixture::payload_lower_case),
       rti1516_2025::NameNotFound);
 
   REQUIRE_NOTHROW(rti->resignFederationExecution(NO_ACTION));

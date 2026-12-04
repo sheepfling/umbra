@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.federation-visible-object-state-completeness/evoked" time="0.158">
+  </testcase>
+  <testcase name="cpp-tck.federation-visible-object-state-completeness/immediate" time="0.212">
+  </testcase>
+</testsuite>

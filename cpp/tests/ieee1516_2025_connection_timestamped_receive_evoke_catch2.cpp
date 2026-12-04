@@ -38,6 +38,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "process_service_report_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -50,6 +51,7 @@
 #include "internal/handles/parameter_handle.hpp"
 #include "internal/handles/region_handle.hpp"
 #include "internal/handles/transportation_type_handle.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 namespace {
 
 using rti1516_2025::CallbackModel;
@@ -330,6 +332,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -459,6 +465,24 @@ TEST_CASE(
     "[integration][foundation][interaction-management][time-management][callbacks][transport][process-boundary][public-endpoint]") {
   class RecordingFederateAmbassador final : public NullFederateAmbassador {
    public:
+    void timeRegulationEnabled(
+        rti1516_2025::LogicalTime const&) override {
+      ++timeRegulationEnabledCount;
+    }
+
+    void timeConstrainedEnabled(
+        rti1516_2025::LogicalTime const&) override {
+      ++timeConstrainedEnabledCount;
+    }
+
+    void timeAdvanceGrant(rti1516_2025::LogicalTime const& time) override {
+      ++timeAdvanceGrantCount;
+      if (auto const* integerTime =
+              dynamic_cast<rti1516_2025::HLAinteger64Time const*>(&time)) {
+        timeAdvanceGrantValue = integerTime->getTime();
+      }
+    }
+
     void receiveInteraction(
         rti1516_2025::InteractionClassHandle const& interactionClass,
         rti1516_2025::ParameterHandleValueMap const& parameterValues,
@@ -477,6 +501,8 @@ TEST_CASE(
       parameterCount = parameterValues.size();
       hasOptionalSentRegions = optionalSentRegions != nullptr;
       hasOptionalRetraction = optionalRetraction != nullptr;
+      retractionIsValid = optionalRetraction != nullptr &&
+          optionalRetraction->isValid();
       sentOrderType = sentOrder;
       receivedOrderType = receivedOrder;
       timestampImplementationName = time.implementationName();
@@ -494,12 +520,17 @@ TEST_CASE(
     }
 
     bool received = false;
+    std::size_t timeRegulationEnabledCount = 0U;
+    std::size_t timeConstrainedEnabledCount = 0U;
+    std::size_t timeAdvanceGrantCount = 0U;
+    std::int64_t timeAdvanceGrantValue = -1;
     rti1516_2025::InteractionClassHandle interactionClassHandle;
     rti1516_2025::TransportationTypeHandle transportationTypeHandle;
     rti1516_2025::FederateHandle producingFederateHandle;
     std::size_t parameterCount = 0U;
     bool hasOptionalSentRegions = false;
     bool hasOptionalRetraction = false;
+    bool retractionIsValid = false;
     rti1516_2025::OrderType sentOrderType = rti1516_2025::RECEIVE;
     rti1516_2025::OrderType receivedOrderType = rti1516_2025::RECEIVE;
     std::wstring timestampImplementationName;
@@ -526,8 +557,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto federationDefinition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions;
+      umbra::test::configureProcessFomPreparation(
+          serviceOptions, federationDefinition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(federationDefinition), std::move(serviceOptions));
       auto senderConnection = listener->accept(
           nullptr,
           {"public-process-timestamped-server", 0x9701U},
@@ -539,16 +574,8 @@ TEST_CASE(
                                auto const& handler,
                                TransportServiceOperation operation,
                                char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
-                session, handler,
-                [&](TransportServiceMessage const& request) {
-                  if (request.operation != operation) {
-                    throw std::runtime_error(description);
-                  }
-                  return handler(request);
-                })) {
-          throw std::runtime_error(description);
-        }
+        umbra::test::serveExpectedPrimaryProcessRequest(
+            session, handler, operation, description);
       };
 
       serveExpected(
@@ -609,30 +636,58 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::subscribe_interaction_class,
           "The public timestamped process server lost Subscribe.");
-      if (!umbra::test::servePrimaryProcessRequest(
-              sender, senderHandler,
-              [&](TransportServiceMessage const& request) {
-                if (request.operation != TransportServiceOperation::send_interaction) {
-                  throw std::runtime_error(
-                      "The public timestamped process server lost Send.");
-                }
-                auto response = senderHandler(request);
-                if (response.status == TransportServiceStatus::ok) {
-                  sendRecipientCount.store(
-                      umbra::detail::decodeProcessFederationSendInteractionResult(
-                          response.payload)
-                          .recipientCount,
-                      std::memory_order_release);
-                }
-                return response;
-              })) {
-        throw std::runtime_error("The public timestamped process server lost Send.");
-      }
+      umbra::test::serveExpectedProcessSuccessfulVoidService(
+          serveExpected, sender, senderHandler,
+          TransportServiceOperation::enable_time_regulation,
+          "The public timestamped process server lost Enable Time Regulation.");
+      serveExpected(
+          receiver,
+          receiverHandler,
+          TransportServiceOperation::enable_time_constrained,
+          "The public timestamped process server lost Enable Time Constrained.");
+      serveExpected(
+          receiver,
+          receiverHandler,
+          TransportServiceOperation::time_advance_request,
+          "The public timestamped process server lost receiver TAR.");
       serveExpected(
           receiver,
           receiverHandler,
           TransportServiceOperation::receive_interaction,
-          "The public timestamped process server lost Receive.");
+          "The public timestamped process server lost receiver Evoke poll.");
+      umbra::test::serveExpectedPrimaryProcessRequest(
+          sender,
+          senderHandler,
+          TransportServiceOperation::send_interaction,
+          "The public timestamped process server lost Send.",
+          [&](TransportServiceMessage const& response) {
+            if (response.status == TransportServiceStatus::ok) {
+              sendRecipientCount.store(
+                  umbra::detail::decodeProcessFederationSendInteractionResult(
+                      response.payload)
+                      .recipientCount,
+                  std::memory_order_release);
+            }
+          });
+      umbra::test::serveExpectedProcessSuccessfulVoidService(
+          serveExpected, sender, senderHandler,
+          TransportServiceOperation::time_advance_request,
+          "The public timestamped process server lost sender TAR.");
+      serveExpected(
+          receiver,
+          receiverHandler,
+          TransportServiceOperation::query_time_bounds,
+          "The public timestamped process server lost Query GALT.");
+      serveExpected(
+          receiver,
+          receiverHandler,
+          TransportServiceOperation::query_time_bounds,
+          "The public timestamped process server lost Query LITS.");
+      serveExpected(
+          receiver,
+          receiverHandler,
+          TransportServiceOperation::acknowledge_tso_delivery,
+          "The public timestamped process server lost TSO delivery acknowledgement.");
       serveExpected(
           sender,
           senderHandler,
@@ -643,6 +698,14 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The public timestamped process server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender,
+          senderHandler,
+          "The public timestamped process server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver,
+          receiverHandler,
+          "The public timestamped process server lost receiver session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();
@@ -697,6 +760,15 @@ TEST_CASE(
     REQUIRE_NOTHROW(senderRti->publishInteractionClass(senderInteraction));
     REQUIRE_NOTHROW(receiverRti->subscribeInteractionClass(receiverInteraction, true));
 
+    REQUIRE_NOTHROW(senderRti->enableTimeRegulation(
+        rti1516_2025::HLAinteger64Interval(1)));
+    REQUIRE(senderFederate.timeRegulationEnabledCount == 0U);
+    static_cast<void>(senderRti->evokeCallback(0.0));
+    REQUIRE(senderFederate.timeRegulationEnabledCount == 1U);
+    REQUIRE_NOTHROW(receiverRti->enableTimeConstrained());
+    static_cast<void>(receiverRti->evokeCallback(0.0));
+    REQUIRE(receiverFederate.timeConstrainedEnabledCount == 1U);
+
     auto factory = rti1516_2025::HLAlogicalTimeFactoryFactory::makeLogicalTimeFactory(
         L"HLAinteger64Time");
     auto* integerFactory =
@@ -713,18 +785,38 @@ TEST_CASE(
         VariableLengthData(encodedParameter.data(), encodedParameter.size()));
     std::array<std::uint8_t, 3U> encodedTag{0x54U, 0x53U, 0x4FU};
     VariableLengthData userSuppliedTag(encodedTag.data(), encodedTag.size());
+    REQUIRE_NOTHROW(receiverRti->timeAdvanceRequest(
+        rti1516_2025::HLAinteger64Time(5)));
+    REQUIRE(receiverFederate.timeAdvanceGrantCount == 0U);
+    static_cast<void>(receiverRti->evokeCallback(0.0));
+    REQUIRE(receiverFederate.timeAdvanceGrantCount == 0U);
+
     auto const retraction = senderRti->sendInteraction(
         senderInteraction, parameterValues, userSuppliedTag, *timestamp);
-    REQUIRE_FALSE(retraction.isValid());
+    REQUIRE(retraction.isValid());
+    REQUIRE_NOTHROW(senderRti->timeAdvanceRequest(
+        rti1516_2025::HLAinteger64Time(5)));
+    REQUIRE_FALSE(senderRti->evokeCallback(0.0));
+    REQUIRE(senderFederate.timeAdvanceGrantCount == 1U);
+    REQUIRE(senderFederate.timeAdvanceGrantValue == 5);
 
-    REQUIRE_FALSE(receiverRti->evokeCallback(0.0));
+    rti1516_2025::HLAinteger64Time galt(99);
+    REQUIRE(receiverRti->queryGALT(galt));
+    REQUIRE(galt.getTime() == 5);
+    rti1516_2025::HLAinteger64Time lits(101);
+    REQUIRE(receiverRti->queryLITS(lits));
+    REQUIRE(lits.getTime() == 5);
+
+    static_cast<void>(receiverRti->evokeCallback(0.0));
     REQUIRE(receiverFederate.received);
+    REQUIRE(receiverFederate.timeAdvanceGrantCount == 0U);
     REQUIRE(receiverFederate.interactionClassHandle == expectedClass);
     REQUIRE(receiverFederate.parameterCount == 1U);
     REQUIRE(receiverFederate.tag ==
             std::vector<std::uint8_t>{0x54U, 0x53U, 0x4FU});
     REQUIRE_FALSE(receiverFederate.hasOptionalSentRegions);
-    REQUIRE_FALSE(receiverFederate.hasOptionalRetraction);
+    REQUIRE(receiverFederate.hasOptionalRetraction);
+    REQUIRE(receiverFederate.retractionIsValid);
     REQUIRE(receiverFederate.producingFederateHandle == senderHandle);
     REQUIRE(receiverFederate.timestampImplementationName == L"HLAinteger64Time");
     std::vector<std::uint8_t> expectedTimestampBytes;
@@ -734,8 +826,11 @@ TEST_CASE(
           first, first + expectedTimestampEncoding.size());
     }
     REQUIRE(receiverFederate.timestampEncoding == expectedTimestampBytes);
-    REQUIRE(receiverFederate.sentOrderType == rti1516_2025::RECEIVE);
-    REQUIRE(receiverFederate.receivedOrderType == rti1516_2025::RECEIVE);
+    REQUIRE(receiverFederate.sentOrderType == rti1516_2025::TIMESTAMP);
+    REQUIRE(receiverFederate.receivedOrderType == rti1516_2025::TIMESTAMP);
+    static_cast<void>(receiverRti->evokeCallback(0.0));
+    REQUIRE(receiverFederate.timeAdvanceGrantCount == 1U);
+    REQUIRE(receiverFederate.timeAdvanceGrantValue == 5);
 
     senderRti->resignFederationExecution(NO_ACTION);
     senderJoined = false;

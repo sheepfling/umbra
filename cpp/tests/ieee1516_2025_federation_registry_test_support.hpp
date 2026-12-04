@@ -7,14 +7,17 @@
 #include "internal/observability/runtime_instrumentation.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <optional>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -37,6 +40,45 @@ inline std::filesystem::path temporarySaveCommitDirectory() {
        std::to_string(++next));
 }
 
+inline std::optional<std::uint64_t> reboundObjectClassHandle(
+    umbra::detail::EmbeddedFederationRegistry const& source,
+    umbra::detail::EmbeddedFederationRegistry const& restarted,
+    std::wstring const& federationName,
+    std::uint64_t sourceHandle) {
+  auto const name = source.objectClassNameFor(federationName, sourceHandle);
+  return name ? restarted.objectClassHandleFor(federationName, *name) : std::nullopt;
+}
+
+inline std::optional<std::uint64_t> reboundAttributeHandle(
+    umbra::detail::EmbeddedFederationRegistry const& source,
+    umbra::detail::EmbeddedFederationRegistry const& restarted,
+    std::wstring const& federationName,
+    std::uint64_t sourceObjectClassHandle,
+    std::uint64_t sourceAttributeHandle) {
+  auto const objectClassName =
+      source.objectClassNameFor(federationName, sourceObjectClassHandle);
+  if (!objectClassName) {
+    return std::nullopt;
+  }
+  auto const attributeName = source.attributeNameFor(
+      federationName, *objectClassName, sourceAttributeHandle);
+  if (!attributeName) {
+    return std::nullopt;
+  }
+  return restarted.attributeHandleFor(
+      federationName, *objectClassName, *attributeName);
+}
+
+inline std::optional<std::uint64_t> reboundInteractionClassHandle(
+    umbra::detail::EmbeddedFederationRegistry const& source,
+    umbra::detail::EmbeddedFederationRegistry const& restarted,
+    std::wstring const& federationName,
+    std::uint64_t sourceHandle) {
+  auto const name = source.interactionClassNameFor(federationName, sourceHandle);
+  return name ? restarted.interactionClassHandleFor(federationName, *name)
+              : std::nullopt;
+}
+
 }  // namespace umbra::test::federation_registry_support
 namespace {
 
@@ -52,6 +94,9 @@ using umbra::detail::FomCompositionStatus;
 using umbra::detail::FomValidationStatus;
 using umbra::detail::LibXml2FomModuleComposer;
 using umbra::detail::LibXml2FomValidator;
+using umbra::test::federation_registry_support::reboundAttributeHandle;
+using umbra::test::federation_registry_support::reboundInteractionClassHandle;
+using umbra::test::federation_registry_support::reboundObjectClassHandle;
 
 PrevalidatedFomModule module(std::wstring designator, std::wstring source) {
   return {
@@ -74,6 +119,12 @@ FederationDefinition validDefinition() {
 }
 
 std::filesystem::path resourcePath(std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    // Registry scenarios need a valid 2025 input; the pinned Restaurant
+    // example has synchronization capabilities that violate §4's FOM rule.
+    return ::umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
       "third_party" / "ieee1516.2-2025" / "resources" / relative;
 }

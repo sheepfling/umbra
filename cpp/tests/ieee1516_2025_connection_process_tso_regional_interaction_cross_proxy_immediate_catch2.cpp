@@ -43,6 +43,7 @@
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 namespace {
 
@@ -65,6 +66,9 @@ using umbra::detail::ProcessFederationServiceOptions;
 using umbra::detail::ProcessTransportAddress;
 
 std::filesystem::path resourcePath(std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }

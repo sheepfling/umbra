@@ -38,6 +38,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -330,6 +331,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -520,8 +525,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions;
+      umbra::test::configureProcessFomPreparation(serviceOptions, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), std::move(serviceOptions));
       auto senderConnection = listener->accept(
           nullptr,
           {"public-process-delete-server", 0x9C01U},
@@ -561,7 +569,7 @@ TEST_CASE(
                                auto const& handler,
                                TransportServiceOperation operation,
                                char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {
@@ -692,6 +700,14 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The public process delete server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender,
+          senderHandler,
+          "The public process delete server lost sender termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver,
+          receiverHandler,
+          "The public process delete server lost receiver termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

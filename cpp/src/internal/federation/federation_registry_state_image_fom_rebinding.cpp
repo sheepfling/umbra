@@ -1,8 +1,10 @@
 #include "internal/federation/federation_registry.hpp"
 #include "internal/federation/process_federation_service_protocol.hpp"
+#include "internal/federation/federation_state_image.hpp"
 
 #include "internal/fom/fom_catalog.hpp"
 
+#include <algorithm>
 #include <map>
 #include <utility>
 
@@ -76,6 +78,13 @@ bool translateObject(
       return false;
     }
   }
+  std::sort(
+      object.attributeValues.begin(),
+      object.attributeValues.end(),
+      [](FederationStateImageObjectAttributeValue const& left,
+         FederationStateImageObjectAttributeValue const& right) {
+        return left.attributeHandle < right.attributeHandle;
+      });
   for (auto& request : object.pendingAttributeValueUpdateRequests) {
     if (!translateHandles(request.requestedAttributeHandles, mappings.attributes)) {
       return false;
@@ -165,6 +174,13 @@ bool translateObject(
 bool EmbeddedFederationRegistry::rebindFomHandlesInStateImage(
     FederationStateImage& image,
     Federation const& liveFederation) {
+  // Kernel-only test definitions can persist opaque numeric handle values
+  // without a composed FOM catalog or name identities. There is no FOM handle
+  // mapping to apply in that case; preserve those values rather than rejecting
+  // an otherwise supported filesystem restore.
+  if (image.fomHandles.empty() && !liveFederation.definition.catalog) {
+    return true;
+  }
   if (!image.fomHandlesPresent || !liveFederation.definition.catalog ||
       !liveFederation.objectClassHandles || !liveFederation.attributeHandles ||
       !liveFederation.interactionClassHandles || !liveFederation.parameterHandles ||
@@ -477,6 +493,12 @@ bool EmbeddedFederationRegistry::rebindFomHandlesInStateImage(
         }
       }
     }
+  }
+  try {
+    image = FederationStateImageCodec::decode(
+        FederationStateImageCodec::encode(image));
+  } catch (...) {
+    return false;
   }
   return true;
 }

@@ -3,7 +3,7 @@
   "kind": "requirements-reference",
   "document_id": "hla-1516.1-2025",
   "status": "experimental-public-service-not-conformance-evidence",
-  "notes": "This contract records Umbra's bounded non-regional IEEE 1516.1-2025 timestamped Update Attribute Values slice in the non-installable development profile. It retains recipient-specific passels and a federation-owned recipient ledger for every timestamped recipient, including immediate/nonconstrained recipients with no temporal-queue entry. The shared recipient planner selects active ordinary attribute subscriptions only; passive ordinary declarations remain retained but cannot arrange a reflection, although these timestamped cases do not independently test that selector. A legal Retract uses the Clause 8.22.3 strict timestamp condition, suppresses pending fanout, and queues Request Retraction for a recipient that already received its timestamped reflection passels. Consistent with Clause 6.10, the timestamped overload returns a designator only when the publisher is time-regulating and at least one submitted instance attribute has TSO preferred order. Object-instance and object-class Request Attribute Value Update response companions invoke that timestamped service from the official Provide Attribute Value Update callback and validate the resulting reflection; they remain explicit federate code rather than automatic provision. A one-federate regression proves that a qualifying invocation with an eligible-recipient set of zero still returns a valid public designator backed by that ledger; it covers legal Retract and later terminal classification without retaining typed attribute passels. A save/restore terminal-tombstone companion preserves a pre-existing MessageCanNoLongerBeRetracted classification and rejects a post-save designator discarded by restore. Connection-loss regressions retain a reliable timestamp-6 passel accepted before the regulating publisher's forced resignation: one reflects it before a survivor's matching grant, a second retains it through the first of two staggered survivor deliveries until the later survivor requests and crosses time 6, and DELETE_OBJECTS collisions preserve the cutoff reflection whether the survivor was already advancing or opens the time-6 boundary after the loss; a mixed two-survivor case proves automatic cleanup remains independently gated per recipient. With asynchronous delivery enabled, bounded evoked and immediate counterparts assert reflection, matching grant, and the now-eligible receive-order automatic removal in that order within one TAR. A callback-boundary unsubscribe suppresses its reflection without leaving the accepted passel falsely pending or stranding the separately queued automatic removal. Local-delete companions remove one receiver's known-instance state while a timestamped attribute passel is queued, prove its grant has no stale reflection or Request Retraction, and then prove later eligible rediscovery receives a new timestamped reflection; a three-member companion also proves the independent survivor receives the original reflection before its grant. A mixed non-regional companion now drives one timestamped passel to an immediate/nonconstrained member and a time-constrained member, retracts before the latter's grant, and proves Request Retraction only for the delivered immediate copy while the pending constrained fanout is suppressed. Focused alternate-advance cases exercise TARA at the defined GALT boundary, NMRA at the next queued message boundary, and FQR by flushing all queued passels while preserving reflection-before-grant ordering, payload metadata, actual grant, and optimistic floor. Focused untimed save/restore companions now reconstruct one queued non-regional timestamped attribute passel for a single recipient and for two independent constrained recipients, preserve their recipient ledgers and live retraction designator, and prove separate Flush Queue reflection followed by Request Retraction. A focused ordinary non-regional re-enable companion now preserves one queued timestamped attribute passel across callback-gated Time Constrained disable/re-enable and proves exactly one reflection before the matching grant with its payload and retraction metadata. A voluntary-source-resignation fanout companion now accepts one timestamped passel for two constrained recipients, resigns the source with Unconditionally Divest Attributes, and drains independent TAR/NMR reflections before each grant with the original producer, payload, tag, timestamp/order, and retraction metadata. The evidence covers the normal non-regional path only; it does not claim timestamped Delete Object Instance, directed interactions, separate region-context Request Retraction evidence, timed/durable restore, generic asynchronous-delivery behavior, remote transport, package/catalog/JUnit/protected-review evidence, or conformance. The 2026-10-26 reviewed Lab backflow pin carries corrected source section labels; retired Umbra overrides are recorded in backflow_section_sync.",
+  "notes": "This contract records Umbra's bounded non-regional IEEE 1516.1-2025 timestamped Update Attribute Values slice in the non-installable development profile. It retains recipient-specific passels and a federation-owned recipient ledger for every timestamped recipient, including immediate/nonconstrained recipients with no temporal-queue entry. The shared recipient planner selects active ordinary attribute subscriptions only; passive ordinary declarations remain retained but cannot arrange a reflection, although these timestamped cases do not independently test that selector. A legal Retract uses the Clause 8.22.3 strict timestamp condition, suppresses pending fanout, and queues Request Retraction for a recipient that already received its timestamped reflection passels. Consistent with Clause 6.10, the timestamped overload returns a designator only when the publisher is time-regulating and at least one submitted instance attribute has TSO preferred order. Object-instance and object-class Request Attribute Value Update response companions invoke that timestamped service from the official Provide Attribute Value Update callback and validate the resulting reflection; they remain explicit federate code rather than automatic provision. A one-federate regression proves that a qualifying invocation with an eligible-recipient set of zero still returns a valid public designator backed by that ledger; it covers legal Retract and later terminal classification without retaining typed attribute passels. A save/restore terminal-tombstone companion preserves a pre-existing MessageCanNoLongerBeRetracted classification and rejects a post-save designator discarded by restore. Connection-loss regressions retain a reliable timestamp-6 passel accepted before the regulating publisher's forced resignation: one reflects it before a survivor's matching grant, a second retains it through the first of two staggered survivor deliveries until the later survivor requests and crosses time 6, and DELETE_OBJECTS collisions preserve the cutoff reflection whether the survivor was already advancing or opens the time-6 boundary after the loss; a mixed two-survivor case proves automatic cleanup remains independently gated per recipient. With asynchronous delivery enabled, bounded evoked and immediate counterparts assert reflection, matching grant, and the now-eligible receive-order automatic removal in that order within one TAR. A callback-boundary unsubscribe suppresses its reflection without leaving the accepted passel falsely pending or stranding the separately queued automatic removal. Local-delete companions remove one receiver's known-instance state while a timestamped attribute passel is queued, prove its grant has no stale reflection or Request Retraction, and then prove later eligible rediscovery receives a new timestamped reflection; a three-member companion also proves the independent survivor receives the original reflection before its grant. A mixed non-regional companion now drives one timestamped passel to an immediate/nonconstrained member and a time-constrained member, retracts before the latter's grant, and proves Request Retraction only for the delivered immediate copy while the pending constrained fanout is suppressed. Focused alternate-advance cases exercise TARA at the defined GALT boundary, NMRA at the next queued message boundary, and FQR by flushing all queued passels while preserving reflection-before-grant ordering, payload metadata, actual grant, and optimistic floor. Focused untimed save/restore companions now reconstruct one queued non-regional timestamped attribute passel for a single recipient and for two independent constrained recipients, preserve their recipient ledgers and live retraction designator, and prove separate Flush Queue reflection followed by Request Retraction. A focused ordinary non-regional disable/re-enable companion now verifies §8.7 converts a queued timestamped passel to one receive-order reflection during disable, and confirms re-enabling Time Constrained does not replay that passel as TSO before a safe grant. A voluntary-source-resignation fanout companion now accepts one timestamped passel for two constrained recipients, resigns the source with Unconditionally Divest Attributes, and drains independent TAR/NMR reflections before each grant with the original producer, payload, tag, timestamp/order, and retraction metadata. The evidence covers the normal non-regional path only; it does not claim timestamped Delete Object Instance, directed interactions, separate region-context Request Retraction evidence, timed/durable restore, generic asynchronous-delivery behavior, remote transport, package/catalog/JUnit/protected-review evidence, or conformance. The 2026-10-26 reviewed Lab backflow pin carries corrected source section labels; retired Umbra overrides are recorded in backflow_section_sync.",
   "requirements": [
     {
       "id": "umbra-timestamped-attribute-update-provides-values",
@@ -24,7 +24,7 @@
         "cpp/tests/connection_loss_attribute_update_tso_suppressed_cleanup_catch2.cpp::Embedded transport loss releases automatic cleanup after a cutoff attribute update is suppressed",
         "cpp/tests/connection_loss_attribute_update_tso_automatic_cleanup_multi_recipient_catch2.cpp::Embedded transport loss drains automatic cleanup independently after cutoff attribute updates",
         "cpp/tests/timestamped_attribute_update_no_fanout_catch2.cpp::Embedded timestamped Update Attribute Values returns a retraction designator without recipient fanout",
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable",
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order",
         "cpp/tests/ieee1516_2025_restore_live_tso_attribute_update_multi_recipient_catch2.cpp::Embedded federation restore restores one queued timestamped attribute update to multiple recipients",
         "cpp/tests/ieee1516_2025_restore_tso_terminal_classification_catch2.cpp::Embedded federation restore preserves a terminal timestamped attribute retraction classification",
         "cpp/tests/local_delete_timestamped_attribute_catch2.cpp::Embedded local deletion suppresses a queued timestamped attribute reflection",
@@ -41,7 +41,7 @@
       "tests": [
         "cpp/tests/timestamped_attribute_update_queued_passel_retraction_catch2.cpp::Embedded timestamped Update Attribute Values queues passels before the grant and supports retraction",
         "cpp/tests/timestamped_attribute_update_flush_queue_catch2.cpp::Embedded timestamped Update Attribute Values flushes queued passels with optimistic time",
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable",
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order",
         "cpp/tests/ieee1516_2025_restore_live_tso_attribute_update_multi_recipient_catch2.cpp::Embedded federation restore restores one queued timestamped attribute update to multiple recipients",
         "cpp/tests/ieee1516_2025_restore_tso_terminal_classification_catch2.cpp::Embedded federation restore preserves a terminal timestamped attribute retraction classification",
         "cpp/tests/local_delete_timestamped_attribute_catch2.cpp::Embedded local deletion suppresses a queued timestamped attribute reflection",
@@ -57,7 +57,7 @@
       "source_symbol": "candidateReceiveOrderAttributeUpdateRecipient",
       "tests": [
         "cpp/tests/timestamped_attribute_update_queued_passel_retraction_catch2.cpp::Embedded timestamped Update Attribute Values queues passels before the grant and supports retraction",
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable",
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order",
         "cpp/tests/ieee1516_2025_restore_live_tso_attribute_update_multi_recipient_catch2.cpp::Embedded federation restore restores one queued timestamped attribute update to multiple recipients"
       ]
     },
@@ -267,7 +267,7 @@
         "cpp/tests/timestamped_attribute_update_queued_passel_retraction_catch2.cpp::Embedded timestamped Update Attribute Values queues passels before the grant and supports retraction",
         "cpp/tests/timestamped_attribute_update_no_fanout_catch2.cpp::Embedded timestamped Update Attribute Values returns a retraction designator without recipient fanout",
         "cpp/tests/restore_live_tso_attribute_update_catch2.cpp::Embedded federation restore restores a saved live timestamped attribute update",
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable",
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order",
         "cpp/tests/ieee1516_2025_restore_live_tso_attribute_update_multi_recipient_catch2.cpp::Embedded federation restore restores one queued timestamped attribute update to multiple recipients",
         "cpp/tests/ieee1516_2025_request_retraction_attribute_update_mixed_fanout_catch2.cpp::Embedded timestamped Update Attribute Values splits immediate delivery and pending retraction"
       ]
@@ -292,7 +292,7 @@
       "tests": [
         "cpp/tests/ieee1516_2025_timestamped_update_retraction_immediate_only_recipient_catch2.cpp::Embedded timestamped Update Attribute Values requests retraction for an immediate-only recipient",
         "cpp/tests/restore_live_tso_attribute_update_catch2.cpp::Embedded federation restore restores a saved live timestamped attribute update",
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable",
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order",
         "cpp/tests/ieee1516_2025_restore_live_tso_attribute_update_multi_recipient_catch2.cpp::Embedded federation restore restores one queued timestamped attribute update to multiple recipients",
         "cpp/tests/ieee1516_2025_request_retraction_attribute_update_mixed_fanout_catch2.cpp::Embedded timestamped Update Attribute Values splits immediate delivery and pending retraction"
       ]
@@ -372,7 +372,7 @@
       "source": "cpp/src/internal/runtime/umbra_rti_ambassador_time_constrained_control.cpp",
       "source_symbol": "UmbraRtiAmbassador::enableTimeConstrained",
       "tests": [
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable"
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order"
       ]
     },
     {
@@ -382,17 +382,17 @@
       "source": "cpp/src/internal/time/federate_time_state.cpp",
       "source_symbol": "FederateTimeState::grantTimeConstrained",
       "tests": [
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable"
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order"
       ]
     },
     {
-      "id": "umbra-timestamped-attribute-update-reenable-preserves-queued-passel",
+      "id": "umbra-timestamped-attribute-update-disable-converts-pending-tso-to-receive-order",
       "requirements_lab_requirement_id": "requirement-candidate-content-clauses-08-time-management-page-193-l58-12",
       "clause_id": "clause-8.7",
       "source": "cpp/src/internal/time/federate_time_state.cpp",
       "source_symbol": "FederateTimeState::disableTimeConstrained",
       "tests": [
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable"
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order"
       ]
     },
     {
@@ -459,7 +459,7 @@
       },
       {
         "contract": "timestamped-attribute-update-requirements-contract.json",
-        "owned_id": "umbra-timestamped-attribute-update-reenable-preserves-queued-passel",
+        "owned_id": "umbra-timestamped-attribute-update-disable-converts-pending-tso-to-receive-order",
         "requirement_id": "requirement-candidate-content-clauses-08-time-management-page-193-l58-12",
         "previous_clause_id": "clause-8.7.5",
         "reviewed_clause_id": "clause-8.7"

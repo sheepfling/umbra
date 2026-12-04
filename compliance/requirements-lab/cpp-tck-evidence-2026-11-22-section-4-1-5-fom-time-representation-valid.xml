@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.fom-time-representation-valid/evoked" time="0.308">
+  </testcase>
+  <testcase name="cpp-tck.fom-time-representation-valid/immediate" time="0.397">
+  </testcase>
+</testsuite>

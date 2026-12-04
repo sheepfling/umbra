@@ -147,6 +147,18 @@ TEST_CASE(
   REQUIRE(restartedRequester.membership);
   REQUIRE(restartedOwner.membership->id == owner.membership->id);
   REQUIRE(restartedRequester.membership->id == requester.membership->id);
+  auto const restartedSoda = restarted.objectClassHandleFor(
+      L"exercise", "HLAobjectRoot.Food.Drink.Soda");
+  auto const restartedFlavor = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Food.Drink.Soda", "Flavor");
+  auto const restartedDimension = restarted.dimensionHandleFor(
+      L"exercise", "SodaFlavor");
+  REQUIRE(restartedSoda.has_value());
+  REQUIRE(restartedFlavor.has_value());
+  REQUIRE(restartedDimension.has_value());
+  std::set<std::uint64_t> const restartedFlavorOnly{*restartedFlavor};
+  std::map<std::uint64_t, std::set<std::uint64_t>> const restartedRequestRegions{{
+      *restartedFlavor, {requesterRegion.regionHandle}}};
 
   REQUIRE(restarted.requestFederationRestore(
       L"exercise", restartedRequester.membership->id, saveLabel).status ==
@@ -167,9 +179,9 @@ TEST_CASE(
   REQUIRE(restoredWork.requestingFederateId == restartedRequester.membership->id);
   REQUIRE(restoredWork.providingFederateId == restartedOwner.membership->id);
   REQUIRE(restoredWork.objectInstanceHandle == registered.objectInstanceHandle);
-  REQUIRE(restoredWork.requestedObjectClassHandle == *soda);
-  REQUIRE(restoredWork.requestedAttributeHandles == flavorOnly);
-  REQUIRE(restoredWork.requestRegionsByAttribute == requestRegions);
+  REQUIRE(restoredWork.requestedObjectClassHandle == *restartedSoda);
+  REQUIRE(restoredWork.requestedAttributeHandles == restartedFlavorOnly);
+  REQUIRE(restoredWork.requestRegionsByAttribute == restartedRequestRegions);
   REQUIRE(restoredWork.userSuppliedTag == requestTag);
 
   auto provider = restarted.beginAttributeValueUpdateRegionalProvideRecipientFor(
@@ -182,7 +194,7 @@ TEST_CASE(
       restoredWork.requestedAttributeHandles,
       restoredWork.requestRegionsByAttribute);
   REQUIRE(provider.has_value());
-  REQUIRE(provider->requestedAttributeHandles == flavorOnly);
+  REQUIRE(provider->requestedAttributeHandles == restartedFlavorOnly);
   REQUIRE_FALSE(restarted.beginAttributeValueUpdateRegionalProvideRecipientFor(
       L"exercise",
       restoredWork.requestId,
@@ -201,9 +213,9 @@ TEST_CASE(
       restartedRequester.membership->id,
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *soda,
-      flavorOnly,
-      requestRegions,
+       *restartedSoda,
+       restartedFlavorOnly,
+       restartedRequestRegions,
       requestTag);
   REQUIRE(mismatchedRequestId.has_value());
   REQUIRE_FALSE(restarted.beginAttributeValueUpdateRegionalProvideRecipientFor(
@@ -212,18 +224,18 @@ TEST_CASE(
       restartedOwner.membership->id,
       restartedRequester.membership->id,
       registered.objectInstanceHandle,
-      *soda,
-      flavorOnly,
-      requestRegions));
+       *restartedSoda,
+       restartedFlavorOnly,
+       restartedRequestRegions));
   REQUIRE_FALSE(restarted.beginAttributeValueUpdateRegionalProvideRecipientFor(
       L"exercise",
       *mismatchedRequestId,
       restartedRequester.membership->id,
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *soda,
-      flavorOnly,
-      requestRegions));
+       *restartedSoda,
+       restartedFlavorOnly,
+       restartedRequestRegions));
 
   // Region identity is retained across save/restore, but its committed bounds
   // may change before the callback begins.  A now-disjoint request is
@@ -233,9 +245,9 @@ TEST_CASE(
       restartedRequester.membership->id,
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *soda,
-      flavorOnly,
-      requestRegions,
+       *restartedSoda,
+       restartedFlavorOnly,
+       restartedRequestRegions,
       requestTag);
   REQUIRE(staleRegionRequestId.has_value());
   auto departedRequesterRequestId =
@@ -244,16 +256,16 @@ TEST_CASE(
           restartedRequester.membership->id,
           restartedOwner.membership->id,
           registered.objectInstanceHandle,
-          *soda,
-          flavorOnly,
-          requestRegions,
+           *restartedSoda,
+           restartedFlavorOnly,
+           restartedRequestRegions,
           requestTag);
   REQUIRE(departedRequesterRequestId.has_value());
   REQUIRE(restarted.setRangeBounds(
       L"exercise",
       restartedRequester.membership->id,
       requesterRegion.regionHandle,
-      *dimension,
+      *restartedDimension,
       umbra::detail::RegionRangeBounds{3UL, 4UL}) ==
       umbra::detail::RegionServiceStatus::applied);
   REQUIRE(restarted.commitRegionModifications(
@@ -267,18 +279,18 @@ TEST_CASE(
       restartedRequester.membership->id,
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *soda,
-      flavorOnly,
-      requestRegions));
+       *restartedSoda,
+       restartedFlavorOnly,
+       restartedRequestRegions));
   REQUIRE_FALSE(restarted.beginAttributeValueUpdateRegionalProvideRecipientFor(
       L"exercise",
       *staleRegionRequestId,
       restartedRequester.membership->id,
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *soda,
-      flavorOnly,
-      requestRegions));
+       *restartedSoda,
+       restartedFlavorOnly,
+       restartedRequestRegions));
 
   // Provider departure is a separate lifecycle fence: an accepted request
   // must be retired when the providing joined federate resigns before the
@@ -287,7 +299,7 @@ TEST_CASE(
       L"exercise",
       restartedRequester.membership->id,
       requesterRegion.regionHandle,
-      *dimension,
+      *restartedDimension,
       umbra::detail::RegionRangeBounds{1UL, 3UL}) ==
       umbra::detail::RegionServiceStatus::applied);
   REQUIRE(restarted.commitRegionModifications(
@@ -301,9 +313,9 @@ TEST_CASE(
           restartedRequester.membership->id,
           restartedOwner.membership->id,
           registered.objectInstanceHandle,
-          *soda,
-          flavorOnly,
-          requestRegions,
+           *restartedSoda,
+           restartedFlavorOnly,
+           restartedRequestRegions,
           requestTag);
   REQUIRE(providerDepartureRequestId.has_value());
   REQUIRE(restarted.resign(
@@ -317,18 +329,18 @@ TEST_CASE(
       restartedRequester.membership->id,
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *soda,
-      flavorOnly,
-      requestRegions));
+       *restartedSoda,
+       restartedFlavorOnly,
+       restartedRequestRegions));
   REQUIRE_FALSE(restarted.beginAttributeValueUpdateRegionalProvideRecipientFor(
       L"exercise",
       *providerDepartureRequestId,
       restartedRequester.membership->id,
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *soda,
-      flavorOnly,
-      requestRegions));
+       *restartedSoda,
+       restartedFlavorOnly,
+       restartedRequestRegions));
 
   // A pending request cannot induce a callback after its requester resigns;
   // the request is consumed at the same callback boundary.
@@ -342,18 +354,18 @@ TEST_CASE(
       restartedRequester.membership->id,
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *soda,
-      flavorOnly,
-      requestRegions));
+       *restartedSoda,
+       restartedFlavorOnly,
+       restartedRequestRegions));
   REQUIRE_FALSE(restarted.beginAttributeValueUpdateRegionalProvideRecipientFor(
       L"exercise",
       *departedRequesterRequestId,
       restartedRequester.membership->id,
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *soda,
-      flavorOnly,
-      requestRegions));
+      *restartedSoda,
+      restartedFlavorOnly,
+      restartedRequestRegions));
 
   std::filesystem::remove_all(directory, ignored);
 }

@@ -3,6 +3,8 @@
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
 
+#include "fom_composer_test_support.hpp"
+
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -301,8 +303,11 @@ TEST_CASE(
   auto const senderStatus = sender.get();
   auto const receiverStatus = receiver.get();
   auto const serverStatus = server.get();
+  INFO("sender child: " + marker(directory / "sender.error"));
   REQUIRE(senderStatus == 0);
+  INFO("receiver child: " + marker(directory / "receiver.error"));
   REQUIRE(receiverStatus == 0);
+  INFO("server child: " + marker(directory / "server.error"));
   REQUIRE(serverStatus == 0);
   REQUIRE(marker(directory / "sender.ok") == "ok\n");
   REQUIRE(marker(directory / "receiver.ok") == "callback-ok\n");
@@ -351,9 +356,8 @@ TEST_CASE(
   REQUIRE(connectionResult.addressUsed);
 
   auto const federationName = L"independent-process-coordinator-smoke";
-  auto const fomPath = std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
-      "third_party" / "ieee1516.2-2025" / "resources" / "examples" /
-      "RestaurantFOMmodule-2025.xml";
+  auto const fomPath =
+      resourcePath("examples/RestaurantFOMmodule-2025.xml");
   try {
     rti->createFederationExecution(
         federationName,
@@ -438,9 +442,8 @@ TEST_CASE(
   REQUIRE(connectionResult.addressUsed);
 
   auto const federationName = L"coordinator-authority-stop-smoke";
-  auto const fomPath = std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
-      "third_party" / "ieee1516.2-2025" / "resources" / "examples" /
-      "RestaurantFOMmodule-2025.xml";
+  auto const fomPath =
+      resourcePath("examples/RestaurantFOMmodule-2025.xml");
   rti->createFederationExecution(
       federationName,
       fomPath.wstring(),

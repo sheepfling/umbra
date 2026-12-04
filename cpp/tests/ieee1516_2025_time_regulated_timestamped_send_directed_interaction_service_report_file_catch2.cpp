@@ -136,9 +136,9 @@ TEST_CASE(
   REQUIRE(close > open + 1U);
   auto const messageId = retractionValue.substr(open + 1U, close - open - 1U);
   auto const expectedRecord = std::string{
-      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":33,"HLAargumentName":"Message retraction designator","HLAargumentValue":"MessageRetractionHandle<)" +
+      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":62,"HLAargumentValue":{"retractionHandleIsValid":true,"handle":"MessageRetractionHandle<)" +
       messageId +
-      R"(>"}],"HLAservice":"SendDirectedInteraction","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class designator","HLAargumentValue":")" +
+      R"(>"}}],"HLAservice":"SendDirectedInteraction","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class designator","HLAargumentValue":")" +
       interactionValue +
       R"("},{"HLAargumentType":37,"HLAargumentName":"Object instance designator","HLAargumentValue":")" +
       targetValue +

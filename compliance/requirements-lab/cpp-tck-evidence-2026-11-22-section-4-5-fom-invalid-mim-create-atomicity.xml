@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.fom-invalid-mim-create-atomicity/evoked" time="0.167">
+  </testcase>
+  <testcase name="cpp-tck.fom-invalid-mim-create-atomicity/immediate" time="0.229">
+  </testcase>
+</testsuite>

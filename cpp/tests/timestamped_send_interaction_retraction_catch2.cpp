@@ -242,7 +242,7 @@ TEST_CASE(
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(7)));
   REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(2)));
+      rti1516_2025::HLAinteger64Time(3)));
   drainCallbacks(*publisher);
   drainCallbacks(*receiver);
   REQUIRE(receiverReports.timeAdvanceGrantCount == 2U);
@@ -276,7 +276,7 @@ TEST_CASE(
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(8)));
   REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(3)));
+      rti1516_2025::HLAinteger64Time(4)));
   drainCallbacks(*publisher);
   drainCallbacks(*receiver);
   REQUIRE(receiverReports.timestampedInteractionReports.size() == 2U);
@@ -290,13 +290,13 @@ TEST_CASE(
       interactionClass,
       parameterValues,
       tag,
-      rti1516_2025::HLAinteger64Time(9));
+      rti1516_2025::HLAinteger64Time(10));
   REQUIRE(thirdHandle.isValid());
   REQUIRE_NOTHROW(receiver->flushQueueRequest(
-      rti1516_2025::HLAinteger64Time(9)));
+      rti1516_2025::HLAinteger64Time(10)));
   drainCallbacks(*receiver);
   REQUIRE(receiverReports.timestampedInteractionReports.size() == 3U);
-  REQUIRE(receiverReports.timestampedInteractionReports.back().timeValue == L"9");
+  REQUIRE(receiverReports.timestampedInteractionReports.back().timeValue == L"10");
   REQUIRE(receiverReports.timestampedInteractionReports.back().retractionValid);
   REQUIRE(receiverReports.flushQueueGrantCount == 1U);
 

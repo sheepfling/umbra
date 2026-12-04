@@ -41,6 +41,7 @@
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
 #include "process_service_report_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -333,6 +334,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -389,6 +394,25 @@ FederationDefinition composedProcessDefinition(
       std::move(result.catalog),
       std::move(result.fdd),
   };
+}
+
+ProcessFederationServiceOptions processServiceOptions() {
+  ProcessFederationServiceOptions options;
+  options.createFomPreparation = [](
+      std::vector<std::wstring> const& fomModules,
+      std::optional<std::wstring> const&,
+      std::wstring const& logicalTimeImplementationName)
+      -> std::optional<FederationDefinition> {
+    if (fomModules.size() != 1U ||
+        fomModules.front().find(L"server-owned-fom.xml") ==
+            std::wstring::npos ||
+        (!logicalTimeImplementationName.empty() &&
+         logicalTimeImplementationName != L"HLAinteger64Time")) {
+      return std::nullopt;
+    }
+    return composedProcessDefinition();
+  };
+  return options;
 }
 
 FederationDefinition composedDirectedProcessDefinition() {
@@ -577,14 +601,21 @@ TEST_CASE(
   std::exception_ptr serverError;
   std::thread server([&] {
     try {
+      std::fflush(stderr);
       EmbeddedFederationRegistry registry;
+      std::fflush(stderr);
+      auto definition = composedProcessDefinition();
+      std::fflush(stderr);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), processServiceOptions());
+      std::fflush(stderr);
+      std::fflush(stderr);
       auto senderConnection = listener->accept(
           nullptr,
           {"process-tso-interaction-fanout-server", 0x9420U},
           [](std::wstring) {},
           [](std::wstring) { return false; });
+      std::fflush(stderr);
       serverSenderConnection = senderConnection;
       ProcessTransportSession sender(senderConnection);
       auto const senderHandler = service.handlerFor(sender);
@@ -592,8 +623,10 @@ TEST_CASE(
                                auto const& handler,
                                TransportServiceOperation operation,
                                char const* description) {
+        std::fflush(stderr);
         umbra::test::serveExpectedPrimaryProcessRequest(
             session, handler, operation, description);
+        std::fflush(stderr);
       };
 
       serveExpected(
@@ -666,15 +699,30 @@ TEST_CASE(
           TransportServiceOperation::get_parameter_handle,
           "The timestamped fanout process server lost sender parameter lookup.");
       serveExpected(
+          sender,
+          senderHandler,
+          TransportServiceOperation::report_successful_service_invocation,
+          "The timestamped fanout process server lost sender parameter-lookup report.");
+      serveExpected(
           receiverOne,
           receiverOneHandler,
           TransportServiceOperation::get_parameter_handle,
           "The timestamped fanout process server lost receiver-one parameter lookup.");
       serveExpected(
+          receiverOne,
+          receiverOneHandler,
+          TransportServiceOperation::report_successful_service_invocation,
+          "The timestamped fanout process server lost receiver-one parameter-lookup report.");
+      serveExpected(
           receiverTwo,
           receiverTwoHandler,
           TransportServiceOperation::get_parameter_handle,
           "The timestamped fanout process server lost receiver-two parameter lookup.");
+      serveExpected(
+          receiverTwo,
+          receiverTwoHandler,
+          TransportServiceOperation::report_successful_service_invocation,
+          "The timestamped fanout process server lost receiver-two parameter-lookup report.");
       serveExpected(
           sender,
           senderHandler,
@@ -827,6 +875,15 @@ TEST_CASE(
           receiverTwoHandler,
           TransportServiceOperation::resign_federation_execution,
           "The timestamped fanout process server lost receiver-two Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The timestamped fanout process server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiverOne, receiverOneHandler,
+          "The timestamped fanout process server lost receiver-one session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiverTwo, receiverTwoHandler,
+          "The timestamped fanout process server lost receiver-two session termination.");
       service.detach(sender);
       service.detach(receiverOne);
       service.detach(receiverTwo);
@@ -860,11 +917,13 @@ TEST_CASE(
   bool receiverOneJoined = false;
   bool receiverTwoJoined = false;
   try {
+    std::fflush(stderr);
     REQUIRE(senderRti->connect(
                 senderFederate,
                 HLA_EVOKED,
                 configurationFor(L"process-timestamped-interaction-fanout-sender-client"))
                 .addressUsed);
+    std::fflush(stderr);
     REQUIRE_NOTHROW(senderRti->createFederationExecution(
         federationName, L"server-owned-fom.xml"));
     auto const senderHandle = senderRti->joinFederationExecution(

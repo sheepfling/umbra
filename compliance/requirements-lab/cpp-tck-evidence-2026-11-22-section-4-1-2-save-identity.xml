@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.federate-application-save-identity/evoked" time="0.842">
+  </testcase>
+  <testcase name="cpp-tck.federate-application-save-identity/immediate" time="0.74">
+  </testcase>
+</testsuite>

@@ -2,6 +2,7 @@
 
 #include "hla_test_names.hpp"
 #include "ieee1516_2025_attribute_ownership_test_support.hpp"
+#include "process_public_service_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -190,9 +191,12 @@ TEST_CASE(
     std::shared_ptr<umbra::detail::ProcessTransportConnection> requesterConnection;
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry, composedProcessOwnershipDefinition(),
-          ProcessFederationServiceOptions{true});
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{true});
       ownerConnection = listener->accept(
           nullptr, {"process-idle-immediate-ownership-cancellation", 0xA70DU},
           [](std::wstring) {}, [](std::wstring) { return false; });
@@ -278,6 +282,14 @@ TEST_CASE(
       if (ownerWorkerError) {
         std::rethrow_exception(ownerWorkerError);
       }
+      umbra::test::serveProcessSessionTermination(
+          ownerSession,
+          ownerHandler,
+          "The HLA_IMMEDIATE cancellation server lost owner termination.");
+      umbra::test::serveProcessSessionTermination(
+          requesterSession,
+          requesterHandler,
+          "The HLA_IMMEDIATE cancellation server lost requester termination.");
       service.detach(ownerSession);
       service.detach(requesterSession);
       ownerConnection->close();
@@ -449,9 +461,12 @@ TEST_CASE(
     std::shared_ptr<umbra::detail::ProcessTransportConnection> requesterConnection;
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry, composedProcessOwnershipDefinition(),
-          ProcessFederationServiceOptions{true});
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{true});
       ownerConnection = listener->accept(
           nullptr, {"process-buffered-owner-release", 0xA70FU},
           [](std::wstring) {}, [](std::wstring) { return false; });
@@ -561,6 +576,14 @@ TEST_CASE(
       if (ownerWorkerError) {
         std::rethrow_exception(ownerWorkerError);
       }
+      umbra::test::serveProcessSessionTermination(
+          ownerSession,
+          ownerHandler,
+          "The HLA_IMMEDIATE ownership server lost owner termination.");
+      umbra::test::serveProcessSessionTermination(
+          requesterSession,
+          requesterHandler,
+          "The HLA_IMMEDIATE ownership server lost requester termination.");
       service.detach(ownerSession);
       service.detach(requesterSession);
       ownerConnection->close();

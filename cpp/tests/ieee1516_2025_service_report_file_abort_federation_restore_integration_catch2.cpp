@@ -74,9 +74,11 @@ TEST_CASE(
   REQUIRE_NOTHROW(rti->abortFederationRestore());
   auto const expectedAbort =
       R"({"HLAserialNumber":9,"HLAreturnedArgument":[null],"HLAservice":"AbortFederationRestore","HLAsuppliedArguments":[],"HLAsuccessIndicator":true,"HLAexception":null})";
+  auto const expectedRestoreResult =
+      R"({"HLAserialNumber":10,"HLAreturnedArgument":[null],"HLAservice":"FederationRestored","HLAsuppliedArguments":[{"HLAargumentType":6,"HLAargumentName":"Federation restore-success indicator","HLAargumentValue":false},{"HLAargumentType":45,"HLAargumentName":"Optional failure reason","HLAargumentValue":"RESTORE_ABORTED"}],"HLAsuccessIndicator":true,"HLAexception":null})";
   REQUIRE(readTextFile(reportFile) ==
           savedText + expectedRequest + expectedConfirmation + expectedRestoreBegun +
-              expectedInitiateRestore + expectedAbort);
+              expectedInitiateRestore + expectedAbort + expectedRestoreResult);
   REQUIRE(reports.federationNotRestoredReasons.empty());
   REQUIRE_FALSE(rti->evokeCallback(0.0));
   REQUIRE(reports.federationNotRestoredReasons ==

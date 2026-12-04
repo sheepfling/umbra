@@ -17,6 +17,9 @@ from pathlib import Path
 
 
 SCENARIO = "cpp-tck.one-transport-connection-per-federate-session"
+PUBLIC_TRANSPORT_NEW_SESSION_INTEROP_SCENARIO = (
+    "cpp-tck.transport-public-new-session-interoperability"
+)
 CALLBACK_DIRECTION_SCENARIO = (
     "cpp-tck.callback-controls-object-discovery-transport-direction"
 )
@@ -260,9 +263,13 @@ class _CountingTcpProxy(socketserver.ThreadingTCPServer):
                 self.errors.append("CTRL_HEARTBEAT traveled in the wrong direction")
             elif message_type == 5:
                 if direction != "federate-to-rti":
-                    self.errors.append("CTRL_CLOSE traveled in the wrong direction")
+                    self.errors.append(
+                        "CTRL_TERMINATE_SESSION traveled in the wrong direction"
+                    )
                 if len(frame) != 24:
-                    self.errors.append("CTRL_CLOSE must have an empty payload")
+                    self.errors.append(
+                        "CTRL_TERMINATE_SESSION must have an empty payload"
+                    )
                 self.record_termination_request(
                     connection_index,
                     session_id,
@@ -271,9 +278,13 @@ class _CountingTcpProxy(socketserver.ThreadingTCPServer):
                 )
             elif message_type == 6:
                 if direction != "rti-to-federate":
-                    self.errors.append("CTRL_CLOSE_ACK traveled in the wrong direction")
+                    self.errors.append(
+                        "CTRL_SESSION_TERMINATED traveled in the wrong direction"
+                    )
                 if len(frame) != 24:
-                    self.errors.append("CTRL_CLOSE_ACK must have an empty payload")
+                    self.errors.append(
+                        "CTRL_SESSION_TERMINATED must have an empty payload"
+                    )
             elif message_type == 23:
                 if direction != "federate-to-rti":
                     self.errors.append(
@@ -318,6 +329,48 @@ class _CountingTcpProxy(socketserver.ThreadingTCPServer):
                 temporary.replace(self.protocol_observation_path)
 
 
+def require_serial_callback_request_processing(
+    observations: list[str],
+) -> None:
+    pending_by_session: dict[tuple[str, str], list[str]] = {}
+    for observation in observations:
+        fields = observation.split()
+        if len(fields) != 8 or fields[0] != "frame":
+            continue
+
+        connection_index = fields[1]
+        direction = fields[2]
+        sequence_number = fields[3]
+        message_type = fields[5]
+        session_id = fields[6]
+        callback_request_sequence = fields[7]
+        session_key = (connection_index, session_id)
+
+        if message_type == "22" and direction == "rti-to-federate":
+            pending_by_session.setdefault(session_key, []).append(sequence_number)
+        elif message_type == "23" and direction == "federate-to-rti":
+            pending_sequences = pending_by_session.get(session_key)
+            if not pending_sequences:
+                raise RuntimeError(
+                    "The federate issued an HLA_CALLBACK_RESPONSE without one "
+                    "outstanding HLA_CALLBACK_REQUEST"
+                )
+            if callback_request_sequence != pending_sequences[0]:
+                raise RuntimeError(
+                    "The federate processed HLA_CALLBACK_REQUESTs out of order "
+                    "instead of one at a time"
+                )
+            pending_sequences.pop(0)
+            if not pending_sequences:
+                del pending_by_session[session_key]
+
+    if pending_by_session:
+        raise RuntimeError(
+            "The scenario ended before every HLA_CALLBACK_REQUEST "
+            "received its HLA_CALLBACK_RESPONSE"
+        )
+
+
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", default=SCENARIO)
@@ -326,6 +379,9 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--require-call-callback-directions", action="store_true")
     parser.add_argument(
         "--require-callback-response-correlation", action="store_true"
+    )
+    parser.add_argument(
+        "--require-serial-callback-request-processing", action="store_true"
     )
     parser.add_argument("--require-federate-heartbeat-response-pairing", action="store_true")
     parser.add_argument("--tck-executable", type=Path, required=True)
@@ -403,6 +459,7 @@ def run() -> int:
             if (
                 arguments.require_call_callback_directions
                 or arguments.require_callback_response_correlation
+                or arguments.scenario == PUBLIC_TRANSPORT_NEW_SESSION_INTEROP_SCENARIO
             ):
                 (directory / "federate-idle-heartbeat-ready.ok").write_text(
                     "ready\n", encoding="ascii"
@@ -521,6 +578,10 @@ def run() -> int:
                         f"missing responses={dict(missing_responses)}, "
                         f"unexpected responses={dict(unexpected_responses)}"
                     )
+            if arguments.require_serial_callback_request_processing:
+                require_serial_callback_request_processing(
+                    proxy.protocol_observations
+                )
             if arguments.require_federate_heartbeat_response_pairing:
                 heartbeat_frames = [
                     fields

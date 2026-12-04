@@ -4,6 +4,7 @@ namespace hla_rti_cpp_tck::detail {
 namespace {
 
 struct FederateSaveIdentity final {
+  std::wstring federationExecutionName;
   std::wstring federationSaveLabel;
   std::wstring federateType;
   rti::FederateHandle federateDesignator;
@@ -13,6 +14,9 @@ struct FederateSaveIdentityLess final {
   bool operator()(
       FederateSaveIdentity const& left,
       FederateSaveIdentity const& right) const {
+    if (left.federationExecutionName != right.federationExecutionName) {
+      return left.federationExecutionName < right.federationExecutionName;
+    }
     if (left.federationSaveLabel != right.federationSaveLabel) {
       return left.federationSaveLabel < right.federationSaveLabel;
     }
@@ -28,6 +32,7 @@ using ApplicationSaveStore =
 
 void persistInitiatedFederateState(
     Session const& federate,
+    std::wstring const& federationExecutionName,
     std::wstring const& federateType,
     std::wstring const& expectedLabel,
     std::wstring const& applicationState,
@@ -38,6 +43,7 @@ void persistInitiatedFederateState(
       "Federate save callback did not supply the requested federation save label");
 
   FederateSaveIdentity const identity{
+      federationExecutionName,
       initiatedSaves.back(),
       federateType,
       federate.federateHandle(),
@@ -52,12 +58,16 @@ void persistInitiatedFederateState(
 }
 
 std::wstring restoreApplicationState(
+    std::wstring const& federationExecutionName,
     std::wstring const& federationSaveLabel,
     std::wstring const& federateType,
     rti::FederateHandle const& federateDesignator,
     ApplicationSaveStore const& store) {
   auto const savedState = store.find(FederateSaveIdentity{
-      federationSaveLabel, federateType, federateDesignator});
+      federationExecutionName,
+      federationSaveLabel,
+      federateType,
+      federateDesignator});
   require(
       savedState != store.end(),
       "Application restore could not find state for the save label, federate type, and Join result");
@@ -67,6 +77,7 @@ std::wstring restoreApplicationState(
 void runApplicationSaveIdentityCycle(
     Session& owner,
     Session& peer,
+    std::wstring const& federationExecutionName,
     std::wstring const& ownerType,
     std::wstring const& peerType,
     std::wstring const& saveLabel,
@@ -89,9 +100,9 @@ void runApplicationSaveIdentityCycle(
   owner.rtiAmbassador().federateSaveBegun();
   peer.rtiAmbassador().federateSaveBegun();
   persistInitiatedFederateState(
-      owner, ownerType, saveLabel, ownerState, store);
+      owner, federationExecutionName, ownerType, saveLabel, ownerState, store);
   persistInitiatedFederateState(
-      peer, peerType, saveLabel, peerState, store);
+      peer, federationExecutionName, peerType, saveLabel, peerState, store);
 
   auto const ownerSavedBefore = owner.federationSavedCount();
   auto const peerSavedBefore = peer.federationSavedCount();
@@ -111,6 +122,95 @@ void runApplicationSaveIdentityCycle(
       "Application save-identity scenario received a failed-save callback");
 }
 
+void runApplicationRestoreIdentityCycle(
+    Session& owner,
+    Session& peer,
+    std::wstring const& federationExecutionName,
+    std::wstring const& ownerType,
+    std::wstring const& peerType,
+    rti::FederateHandle const& ownerJoinHandle,
+    rti::FederateHandle const& peerJoinHandle,
+    std::wstring const& saveLabel,
+    std::wstring const& expectedOwnerState,
+    std::wstring const& expectedPeerState,
+    ApplicationSaveStore const& store,
+    Options const& options) {
+  auto const ownerRestoreSuccessBefore =
+      owner.federationRestoreRequestsSucceeded().size();
+  auto const ownerRestoreBegunBefore = owner.federationRestoreBegunCount();
+  auto const peerRestoreBegunBefore = peer.federationRestoreBegunCount();
+  auto const ownerRestoreInitiationBefore =
+      owner.federateRestoreInitiations().size();
+  auto const peerRestoreInitiationBefore =
+      peer.federateRestoreInitiations().size();
+  owner.rtiAmbassador().requestFederationRestore(saveLabel);
+  waitForSessions(
+      {&owner, &peer},
+      [&] {
+        return owner.federationRestoreRequestsSucceeded().size() >
+                ownerRestoreSuccessBefore &&
+            owner.federationRestoreBegunCount() > ownerRestoreBegunBefore &&
+            peer.federationRestoreBegunCount() > peerRestoreBegunBefore &&
+            owner.federateRestoreInitiations().size() >
+                ownerRestoreInitiationBefore &&
+            peer.federateRestoreInitiations().size() >
+                peerRestoreInitiationBefore;
+      },
+      options,
+      "application save-identity restore initiation callbacks");
+
+  require(
+      owner.federationRestoreRequestsSucceeded().back() == saveLabel,
+      "Application restore request acknowledged the wrong save label");
+  auto const ownerRestore = owner.federateRestoreInitiations().back();
+  auto const peerRestore = peer.federateRestoreInitiations().back();
+  require(
+      ownerRestore.label == saveLabel && peerRestore.label == saveLabel &&
+          ownerRestore.federateName == options.ownerFederateName &&
+          peerRestore.federateName == options.memberFederateName &&
+          ownerRestore.postRestoreFederateHandle.isValid() &&
+          peerRestore.postRestoreFederateHandle.isValid(),
+      "Application restore initiation returned the wrong save/category participants");
+  require(
+      owner.federationRestoreRequestsFailed().empty() &&
+          peer.federationRestoreRequestsFailed().empty(),
+      "Application save-identity restore request failed");
+
+  auto const restoredOwnerState = restoreApplicationState(
+      federationExecutionName,
+      ownerRestore.label,
+      ownerType,
+      ownerJoinHandle,
+      store);
+  auto const restoredPeerState = restoreApplicationState(
+      federationExecutionName,
+      peerRestore.label,
+      peerType,
+      peerJoinHandle,
+      store);
+  require(
+      restoredOwnerState == expectedOwnerState &&
+          restoredPeerState == expectedPeerState && ownerType != peerType,
+      "Application identity tuple selected the wrong saved federate state");
+
+  auto const ownerRestoredBefore = owner.federationRestoredCount();
+  auto const peerRestoredBefore = peer.federationRestoredCount();
+  owner.rtiAmbassador().federateRestoreComplete();
+  peer.rtiAmbassador().federateRestoreComplete();
+  waitForSessions(
+      {&owner, &peer},
+      [&] {
+        return owner.federationRestoredCount() > ownerRestoredBefore &&
+            peer.federationRestoredCount() > peerRestoredBefore;
+      },
+      options,
+      "application save-identity restore completion callbacks");
+  require(
+      owner.federationNotRestoredReasons().empty() &&
+          peer.federationNotRestoredReasons().empty(),
+      "Application save-identity restore did not complete successfully");
+}
+
 }  // namespace
 
 void scenarioFederateSaveIdentity(
@@ -124,6 +224,11 @@ void scenarioFederateSaveIdentity(
   Session peer(options, model, "application-save-identity-peer");
   auto const federation =
       federationName(options, "federate-application-save-identity");
+  auto const secondFederation =
+      federationName(options, "federate-application-save-identity-second");
+  require(
+      federation != secondFederation,
+      "The save-identity test did not choose distinct Federation Execution names");
   owner.connect();
   peer.connect();
   owner.rtiAmbassador().createFederationExecution(
@@ -152,6 +257,7 @@ void scenarioFederateSaveIdentity(
   runApplicationSaveIdentityCycle(
       owner,
       peer,
+      federation,
       ownerType,
       peerType,
       firstLabel,
@@ -162,6 +268,7 @@ void scenarioFederateSaveIdentity(
   runApplicationSaveIdentityCycle(
       owner,
       peer,
+      federation,
       ownerType,
       peerType,
       secondLabel,
@@ -172,89 +279,90 @@ void scenarioFederateSaveIdentity(
 
   require(
       applicationState.size() == 4U,
-      "Save label, federate type, and designator did not distinguish the four application-state records");
+      "Federation Execution name, save label, federate type, and designator "
+      "did not distinguish the four application-state records");
   require(
       applicationState.at(FederateSaveIdentity{
-          firstLabel, ownerType, ownerJoinHandle}) == L"owner-state-first" &&
+          federation, firstLabel, ownerType, ownerJoinHandle}) ==
+              L"owner-state-first" &&
           applicationState.at(FederateSaveIdentity{
-              firstLabel, peerType, peerJoinHandle}) == L"peer-state-first" &&
+              federation, firstLabel, peerType, peerJoinHandle}) ==
+              L"peer-state-first" &&
           applicationState.at(FederateSaveIdentity{
-              secondLabel, ownerType, ownerJoinHandle}) == L"owner-state-second" &&
+              federation, secondLabel, ownerType, ownerJoinHandle}) ==
+              L"owner-state-second" &&
           applicationState.at(FederateSaveIdentity{
-              secondLabel, peerType, peerJoinHandle}) == L"peer-state-second",
+              federation, secondLabel, peerType, peerJoinHandle}) ==
+              L"peer-state-second",
       "Application save identity selected the wrong saved federate state");
 
-  auto const ownerRestoreSuccessBefore =
-      owner.federationRestoreRequestsSucceeded().size();
-  auto const ownerRestoreBegunBefore = owner.federationRestoreBegunCount();
-  auto const peerRestoreBegunBefore = peer.federationRestoreBegunCount();
-  auto const ownerRestoreInitiationBefore =
-      owner.federateRestoreInitiations().size();
-  auto const peerRestoreInitiationBefore =
-      peer.federateRestoreInitiations().size();
-  owner.rtiAmbassador().requestFederationRestore(secondLabel);
-  waitForSessions(
-      {&owner, &peer},
-      [&] {
-        return owner.federationRestoreRequestsSucceeded().size() >
-                ownerRestoreSuccessBefore &&
-            owner.federationRestoreBegunCount() > ownerRestoreBegunBefore &&
-            peer.federationRestoreBegunCount() > peerRestoreBegunBefore &&
-            owner.federateRestoreInitiations().size() >
-                ownerRestoreInitiationBefore &&
-            peer.federateRestoreInitiations().size() >
-                peerRestoreInitiationBefore;
-      },
-      options,
-      "application save-identity restore initiation callbacks");
-
-  require(
-      owner.federationRestoreRequestsSucceeded().back() == secondLabel,
-      "Application restore request acknowledged the wrong save label");
-  auto const ownerRestore = owner.federateRestoreInitiations().back();
-  auto const peerRestore = peer.federateRestoreInitiations().back();
-  require(
-      ownerRestore.label == secondLabel && peerRestore.label == secondLabel &&
-          ownerRestore.federateName == options.ownerFederateName &&
-          peerRestore.federateName == options.memberFederateName &&
-          ownerRestore.postRestoreFederateHandle.isValid() &&
-          peerRestore.postRestoreFederateHandle.isValid(),
-      "Application restore initiation returned the wrong save/category participants");
-  require(
-      owner.federationRestoreRequestsFailed().empty() &&
-          peer.federationRestoreRequestsFailed().empty(),
-      "Application save-identity restore request failed");
-
-  auto const restoredOwnerState = restoreApplicationState(
-      ownerRestore.label, ownerType, ownerJoinHandle, applicationState);
-  auto const restoredPeerState = restoreApplicationState(
-      peerRestore.label, peerType, peerJoinHandle, applicationState);
-  require(
-      restoredOwnerState == L"owner-state-second" &&
-          restoredPeerState == L"peer-state-second" &&
-          ownerType != peerType,
-      "Federate type did not select the correct saved category during restore");
-
-  auto const ownerRestoredBefore = owner.federationRestoredCount();
-  auto const peerRestoredBefore = peer.federationRestoredCount();
-  owner.rtiAmbassador().federateRestoreComplete();
-  peer.rtiAmbassador().federateRestoreComplete();
-  waitForSessions(
-      {&owner, &peer},
-      [&] {
-        return owner.federationRestoredCount() > ownerRestoredBefore &&
-            peer.federationRestoredCount() > peerRestoredBefore;
-      },
-      options,
-      "application save-identity restore completion callbacks");
-  require(
-      owner.federationNotRestoredReasons().empty() &&
-          peer.federationNotRestoredReasons().empty(),
-      "Application save-identity restore did not complete successfully");
+  runApplicationRestoreIdentityCycle(
+      owner,
+      peer,
+      federation,
+      ownerType,
+      peerType,
+      ownerJoinHandle,
+      peerJoinHandle,
+      secondLabel,
+      L"owner-state-second",
+      L"peer-state-second",
+      applicationState,
+      options);
 
   owner.resign(rti::NO_ACTION);
   peer.resign(rti::NO_ACTION);
   owner.rtiAmbassador().destroyFederationExecution(federation);
+
+  owner.rtiAmbassador().createFederationExecution(
+      secondFederation,
+      options.fom.wstring(),
+      options.logicalTimeImplementationName);
+  owner.join(options.ownerFederateName, ownerType, secondFederation);
+  peer.join(options.memberFederateName, peerType, secondFederation);
+  auto const secondOwnerJoinHandle = owner.federateHandle();
+  auto const secondPeerJoinHandle = peer.federateHandle();
+
+  std::wstring const secondOwnerState = L"owner-state-second-federation";
+  std::wstring const secondPeerState = L"peer-state-second-federation";
+  runApplicationSaveIdentityCycle(
+      owner,
+      peer,
+      secondFederation,
+      ownerType,
+      peerType,
+      secondLabel,
+      secondOwnerState,
+      secondPeerState,
+      applicationState,
+      options);
+  require(
+      applicationState.size() == 6U &&
+          applicationState.at(FederateSaveIdentity{
+              secondFederation, secondLabel, ownerType, secondOwnerJoinHandle}) ==
+              secondOwnerState &&
+          applicationState.at(FederateSaveIdentity{
+              secondFederation, secondLabel, peerType, secondPeerJoinHandle}) ==
+              secondPeerState,
+      "Federation Execution name did not distinguish repeated save identities");
+
+  runApplicationRestoreIdentityCycle(
+      owner,
+      peer,
+      secondFederation,
+      ownerType,
+      peerType,
+      secondOwnerJoinHandle,
+      secondPeerJoinHandle,
+      secondLabel,
+      secondOwnerState,
+      secondPeerState,
+      applicationState,
+      options);
+
+  owner.resign(rti::NO_ACTION);
+  peer.resign(rti::NO_ACTION);
+  owner.rtiAmbassador().destroyFederationExecution(secondFederation);
   owner.disconnect();
   peer.disconnect();
 }

@@ -279,8 +279,8 @@ TEST_CASE(
           fixture_hla::fom::food_drink_soda);
       auto const freshFlavor = owner->getAttributeHandle(
           freshSoda, fixture_hla::fixture::flavor);
-      REQUIRE(freshSoda == sourceSoda);
-      REQUIRE(freshFlavor == sourceFlavor);
+      REQUIRE(freshSoda.isValid());
+      REQUIRE(freshFlavor.isValid());
       AttributeHandleSet const freshFlavorOnly{freshFlavor};
       REQUIRE_NOTHROW(owner->publishObjectClassAttributes(
           freshSoda, freshFlavorOnly));

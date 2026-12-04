@@ -426,17 +426,17 @@ def run_lane_search(inputs: LaneSearchInputs) -> int:
 
     # Custom transportation delivery is a deliberate traceability boundary:
     # Eight implemented delivery forms have an explicit no-standalone-Lab
-    # disposition, while three focused cases map initial regional reflection
+    # disposition, while four focused cases map initial regional reflection
     # and transportation controls. Keep that distinction queryable by one
     # exact taxonomy tag and keep the aggregate execution result separate from
     # the focused custom-transportation-type-control mappings.
     custom_rows = [
         test for test in tests if "custom-transportation" in test.get("tags", [])
     ]
-    if len(custom_rows) != 11:
+    if len(custom_rows) != 12:
         raise AssertionError(
             "custom-transportation taxonomy row count drifted: "
-            f"expected 11, observed {len(custom_rows)}"
+            f"expected 12, observed {len(custom_rows)}"
         )
     explicit_custom = [
         test
@@ -454,7 +454,7 @@ def run_lane_search(inputs: LaneSearchInputs) -> int:
     if (
         len(explicit_custom) != 8
         or len(unclassified_custom) != 0
-        or len(mapped_custom) != 3
+        or len(mapped_custom) != 4
     ):
         raise AssertionError(
             "custom-transportation disposition split drifted: "
@@ -468,7 +468,7 @@ def run_lane_search(inputs: LaneSearchInputs) -> int:
         raise AssertionError(
             "custom-transportation lane should be complete after aggregate repair"
         )
-    if custom_focus.get("mapped_test_count") != 3:
+    if custom_focus.get("mapped_test_count") != 4:
         raise AssertionError("focus lost custom-transportation mapped count")
     if custom_focus.get("explicit_disposition_count") != 8:
         raise AssertionError(
@@ -517,7 +517,7 @@ def run_lane_search(inputs: LaneSearchInputs) -> int:
         raise AssertionError("region-lifecycle lane was absent from family inventory")
     # Two exact §9.1.1 region-specification requirements now map to the
     # standalone two-dimension/range-set case.
-    if region_lane.get("resolved_requirement_section_pair_count") != 40:
+    if region_lane.get("resolved_requirement_section_pair_count") != 42:
         raise AssertionError("region-lifecycle direct mapping count drifted")
     region_handles = region_focus.get("lane_handles")
     if (
@@ -1739,9 +1739,9 @@ def run_lane_search(inputs: LaneSearchInputs) -> int:
     directed_focus = query_rti_work.focused_lane_result(
         index, tests, "directed", limit=0
     )
-    if directed_focus.get("test_count") != 51:
+    if directed_focus.get("test_count") != 52:
         raise AssertionError("directed lane plan count drifted")
-    if directed_focus.get("mapped_test_count") != 48:
+    if directed_focus.get("mapped_test_count") != 49:
         raise AssertionError("directed lane mapped count drifted")
     directed_handles = directed_focus.get("lane_handles")
     if (

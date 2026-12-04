@@ -80,6 +80,14 @@ class ReportingFederateAmbassador final
     std::wstring value;
   };
 
+  struct ReceiveOrderReflectionReport final {
+    ObjectInstanceHandle objectInstance;
+    AttributeHandleValueMap attributeValues;
+    VariableLengthData userSuppliedTag;
+    TransportationTypeHandle transportationType;
+    FederateHandle producingFederate;
+  };
+
   void discoverObjectInstance(
       ObjectInstanceHandle const& objectInstance,
       ObjectClassHandle const&,
@@ -120,6 +128,23 @@ class ReportingFederateAmbassador final
     callbackOrder.push_back("reflect");
   }
 
+  void reflectAttributeValues(
+      ObjectInstanceHandle const& objectInstance,
+      AttributeHandleValueMap const& attributeValues,
+      VariableLengthData const& userSuppliedTag,
+      TransportationTypeHandle const& transportationType,
+      FederateHandle const& producingFederate,
+      rti1516_2025::RegionHandleSet const*) override {
+    receiveOrderReflectionReports.push_back({
+        objectInstance,
+        attributeValues,
+        userSuppliedTag,
+        transportationType,
+        producingFederate,
+    });
+    callbackOrder.push_back("reflect-receive-order");
+  }
+
   void timeAdvanceGrant(rti1516_2025::LogicalTime const& time) override {
     timeAdvanceGrantReports.push_back({time.implementationName(), time.toString()});
     callbackOrder.push_back("grant");
@@ -128,6 +153,7 @@ class ReportingFederateAmbassador final
   std::vector<ObjectInstanceHandle> discoveredObjectInstances;
   std::vector<TimeAdvanceGrantReport> timeConstrainedEnabledReports;
   std::vector<ReflectionReport> attributeReflectionReports;
+  std::vector<ReceiveOrderReflectionReport> receiveOrderReflectionReports;
   std::vector<TimeAdvanceGrantReport> timeAdvanceGrantReports;
   std::vector<std::string> callbackOrder;
 };
@@ -148,9 +174,9 @@ void drainCallbacks(RTIambassador& rti) {
 }  // namespace
 
 TEST_CASE(
-    "Embedded ordinary timestamped attribute update survives time-constrained re-enable",
+    "Disabling time constrained delivers the queued timestamped update as receive order",
     "[integration][development-profile][object-management][time-management]"
-    "[timestamped-attribute-update][tso][re-enable]"
+    "[timestamped-attribute-update][tso][time-constrained-disable-tso-to-ro]"
     "[rti.service.update-attribute-values][rti.service.subscribe-object-class-attributes]"
     "[rti.service.enable-time-regulation][rti.service.enable-time-constrained]"
     "[rti.service.disable-time-constrained][rti.service.time-advance-request]"
@@ -219,12 +245,16 @@ TEST_CASE(
   REQUIRE(retraction.isValid());
   REQUIRE(receiverReports.attributeReflectionReports.empty());
 
-  // The queued passel belongs to the joined-federate lifetime, not one
-  // particular Time Constrained enablement. Disabling and callback-gated
-  // re-enabling must not drop or duplicate it.
+  // IEEE 1516.1-2025 §8.7 transitions pending TSO messages to receive order
+  // when Time Constrained is disabled. Re-enabling must not replay the update
+  // as TSO after its receive-order callback has completed.
   REQUIRE_NOTHROW(receiver->disableTimeConstrained());
   drainCallbacks(*receiver);
   REQUIRE(receiverReports.attributeReflectionReports.empty());
+  REQUIRE(receiverReports.receiveOrderReflectionReports.size() == 1U);
+  REQUIRE(receiverReports.timeAdvanceGrantReports.empty());
+  REQUIRE(receiverReports.callbackOrder ==
+          std::vector<std::string>{"reflect-receive-order"});
   REQUIRE_NOTHROW(receiver->enableTimeConstrained());
   drainCallbacks(*receiver);
   REQUIRE(receiverReports.timeConstrainedEnabledReports.size() == 2U);
@@ -232,14 +262,16 @@ TEST_CASE(
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(5)));
   REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(4)));
+      rti1516_2025::HLAinteger64Time(5)));
   drainCallbacks(*publisher);
   drainCallbacks(*receiver);
-  REQUIRE(receiverReports.attributeReflectionReports.size() == 1U);
+  REQUIRE(receiverReports.attributeReflectionReports.empty());
+  REQUIRE(receiverReports.receiveOrderReflectionReports.size() == 1U);
   REQUIRE(receiverReports.timeAdvanceGrantReports.size() == 1U);
-  REQUIRE(receiverReports.callbackOrder == std::vector<std::string>{"reflect", "grant"});
+  REQUIRE(receiverReports.callbackOrder ==
+          std::vector<std::string>{"reflect-receive-order", "grant"});
 
-  auto const& report = receiverReports.attributeReflectionReports.front();
+  auto const& report = receiverReports.receiveOrderReflectionReports.front();
   REQUIRE(report.objectInstance == objectInstance);
   REQUIRE(report.attributeValues.size() == 1U);
   REQUIRE(report.attributeValues.contains(attribute));
@@ -248,13 +280,6 @@ TEST_CASE(
   REQUIRE(variableLengthDataBytes(report.userSuppliedTag) ==
           std::vector<unsigned char>(tagBytes, tagBytes + sizeof(tagBytes)));
   REQUIRE(report.producingFederate == publisherHandle);
-  REQUIRE_FALSE(report.sentRegionsSupplied);
-  REQUIRE(report.timeImplementationName == standard_hla::mom::integer64_time);
-  REQUIRE(report.timeValue == L"5");
-  REQUIRE(report.sentOrderType == rti1516_2025::TIMESTAMP);
-  REQUIRE(report.receivedOrderType == rti1516_2025::TIMESTAMP);
-  REQUIRE(report.retractionSupplied);
-  REQUIRE(report.retractionValid);
   REQUIRE_THROWS_AS(
       publisher->retract(retraction),
       rti1516_2025::MessageCanNoLongerBeRetracted);

@@ -115,27 +115,30 @@ TEST_CASE(
   REQUIRE_NOTHROW(observer->federateRestoreComplete());
   while (subject->evokeCallback(0.0)) {
   }
+  REQUIRE(observerReports.interactionReports.size() == 16U);
+  verifyReport(15U, L"FederationRestored", 15, 0);
 
   // The remaining accepted restore controls share the same public
   // federation-management interaction route and must be visible before their
   // status/failure callbacks are delivered.
   REQUIRE_NOTHROW(subject->requestFederationRestore(restoreLabel));
-  REQUIRE(observerReports.interactionReports.size() == 19U);
-  verifyReport(15U, L"RequestFederationRestore", 15, 0);
-  verifyReport(16U, L"ConfirmFederationRestorationRequest", 16, 0);
-  verifyReport(17U, L"FederationRestoreBegun", 17, 0);
-  verifyReport(18U, L"InitiateFederateRestore", 18, 0);
+  REQUIRE(observerReports.interactionReports.size() == 20U);
+  verifyReport(16U, L"RequestFederationRestore", 16, 0);
+  verifyReport(17U, L"ConfirmFederationRestorationRequest", 17, 0);
+  verifyReport(18U, L"FederationRestoreBegun", 18, 0);
+  verifyReport(19U, L"InitiateFederateRestore", 19, 0);
   while (subject->evokeCallback(0.0)) {
   }
   REQUIRE_NOTHROW(subject->queryFederationRestoreStatus());
-  REQUIRE(observerReports.interactionReports.size() == 21U);
-  verifyReport(19U, L"QueryFederationRestoreStatus", 19, 0);
-  verifyReport(20U, L"FederationRestoreStatusResponse", 20, 0);
+  REQUIRE(observerReports.interactionReports.size() == 22U);
+  verifyReport(20U, L"QueryFederationRestoreStatus", 20, 0);
+  verifyReport(21U, L"FederationRestoreStatusResponse", 21, 0);
   while (subject->evokeCallback(0.0)) {
   }
   REQUIRE_NOTHROW(subject->abortFederationRestore());
-  REQUIRE(observerReports.interactionReports.size() == 22U);
-  verifyReport(21U, L"AbortFederationRestore", 21, 0);
+  REQUIRE(observerReports.interactionReports.size() == 24U);
+  verifyReport(22U, L"AbortFederationRestore", 22, 0);
+  verifyReport(23U, L"FederationRestored", 23, 0);
   while (subject->evokeCallback(0.0)) {
   }
 

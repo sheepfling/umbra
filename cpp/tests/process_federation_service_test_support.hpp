@@ -5,6 +5,7 @@
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <cstdint>
 #include <filesystem>
@@ -38,9 +39,14 @@ inline PrevalidatedFomModule validatedModule(
     std::filesystem::path const& source,
     FomModuleKind kind,
     std::wstring designator) {
+  auto validationSource = source;
+  if (source ==
+      resourcePath("examples/RestaurantFOMmodule-2025.xml")) {
+    validationSource = fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   LibXml2FomValidator validator;
   auto result = validator.validate({
-      source,
+      validationSource,
       resourcePath("schemas/IEEE1516-DIF-2025.xsd"),
       kind,
       std::move(designator),

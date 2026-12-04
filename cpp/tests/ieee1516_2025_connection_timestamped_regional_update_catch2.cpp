@@ -50,6 +50,7 @@
 #include "internal/handles/parameter_handle.hpp"
 #include "internal/handles/region_handle.hpp"
 #include "internal/handles/transportation_type_handle.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 namespace {
 
 using rti1516_2025::CallbackModel;
@@ -330,6 +331,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -598,10 +603,15 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto federationDefinition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions{
+          callbackModel == HLA_IMMEDIATE};
+      umbra::test::configureProcessFomPreparation(
+          serviceOptions, federationDefinition);
       ProcessFederationService service(
           registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{callbackModel == HLA_IMMEDIATE});
+          std::move(federationDefinition),
+          std::move(serviceOptions));
       auto senderConnection = listener->accept(
           nullptr,
           {"public-process-timestamped-regional-server", 0x9D01U},
@@ -770,6 +780,14 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The public timestamped regional server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender,
+          senderRecordingHandler,
+          "The public timestamped regional server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver,
+          receiverHandler,
+          "The public timestamped regional server lost receiver session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

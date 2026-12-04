@@ -442,6 +442,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="limit to one pinned corpus coverage kind",
     )
     tck_gaps.add_argument(
+        "--source-order",
+        action="store_true",
+        help=(
+            "sort gap records and subsection previews by canonical document, "
+            "source page, and source line instead of clause-group size"
+        ),
+    )
+    tck_gaps.add_argument(
         "--limit",
         type=int,
         default=20,
@@ -451,6 +459,25 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     add_output_flags(tck_gaps)
+    coverage_projection = subcommands.add_parser(
+        "coverage-projection",
+        help=(
+            "summarize 2025 portable C++ TCK requirement mappings, dispositions, "
+            "Catch2 traceability, and the separate deferred-work handoff"
+        ),
+    )
+    coverage_projection.add_argument(
+        "--catalog",
+        type=Path,
+        default=DEFAULT_CPP_TCK_CATALOG,
+        help="portable C++ TCK scenario catalog to inspect",
+    )
+    coverage_projection.add_argument(
+        "--json",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help="emit machine-readable JSON",
+    )
     contract_drift = subcommands.add_parser(
         "contract-drift",
         help=(

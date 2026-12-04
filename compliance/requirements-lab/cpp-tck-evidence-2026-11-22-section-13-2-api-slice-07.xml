@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.directed-interaction-mixed-subscription-fanout/evoked" time="0.22">
+  </testcase>
+  <testcase name="cpp-tck.directed-interaction-mixed-subscription-fanout/immediate" time="0.325">
+  </testcase>
+</testsuite>

@@ -73,26 +73,26 @@ TEST_CASE(
   auto const regionValue = asAscii(region.toString());
   auto const expectedRecords =
       std::string{
-          R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":11,"HLAargumentName":"A set of dimension handles","HLAargumentValue":[")" +
+          R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":11,"HLAargumentValue":[")" +
       barQuantityValue +
       R"("]}],"HLAservice":"GetAvailableDimensionsForObjectClass","HLAsuppliedArguments":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
       drinkValue +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":11,"HLAargumentName":"A set of dimension handles","HLAargumentValue":[")" +
+      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":11,"HLAargumentValue":[")" +
       serverIdValue +
       R"("]}],"HLAservice":"GetAvailableDimensionsForInteractionClass","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class handle","HLAargumentValue":")" +
       mainCourseServedValue +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":10,"HLAargumentValue":")" +
       barQuantityValue +
       R"("}],"HLAservice":"GetDimensionHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Dimension name","HLAargumentValue":"BarQuantity"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Dimension name","HLAargumentValue":"BarQuantity"}],"HLAservice":"GetDimensionName","HLAsuppliedArguments":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"BarQuantity"}],"HLAservice":"GetDimensionName","HLAsuppliedArguments":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
       barQuantityValue +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":4,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentName":"Dimension upper bound","HLAargumentValue":25}],"HLAservice":"GetDimensionUpperBound","HLAsuppliedArguments":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":4,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentValue":25}],"HLAservice":"GetDimensionUpperBound","HLAsuppliedArguments":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
       barQuantityValue +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":5,"HLAreturnedArgument":[{"HLAargumentType":11,"HLAargumentName":"A set of dimensions","HLAargumentValue":[")" +
+      R"({"HLAserialNumber":5,"HLAreturnedArgument":[{"HLAargumentType":11,"HLAargumentValue":[")" +
       barQuantityValue +
       R"("]}],"HLAservice":"GetDimensionHandleSet","HLAsuppliedArguments":[{"HLAargumentType":42,"HLAargumentName":"Region handle","HLAargumentValue":")" +
       regionValue +

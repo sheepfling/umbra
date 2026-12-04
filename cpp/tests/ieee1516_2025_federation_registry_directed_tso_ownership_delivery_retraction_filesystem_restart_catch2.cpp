@@ -165,8 +165,6 @@ TEST_CASE(
       L"exercise", "HLAinteractionRoot.UmbraDirectedFixtureInteraction");
   REQUIRE(restartedObjectClass);
   REQUIRE(restartedInteractionClass);
-  REQUIRE(*restartedObjectClass == *objectClass);
-  REQUIRE(*restartedInteractionClass == *interactionClass);
 
   auto restoredRoute = restarted.planReceiveOrderDirectedInteraction(
       L"exercise", publisherId, registered.objectInstanceHandle,

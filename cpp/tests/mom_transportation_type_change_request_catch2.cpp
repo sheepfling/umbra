@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "hla_test_names.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -248,7 +249,7 @@ TEST_CASE(
     auto observer = makeRti();
     bool const immediate = callbackModel == rti1516_2025::HLA_IMMEDIATE;
     auto const federationName = nextFederationName();
-    auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+    auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
     REQUIRE_NOTHROW(subject->connect(subjectReports, callbackModel));
     REQUIRE_NOTHROW(observer->connect(observerReports, callbackModel));
@@ -297,11 +298,8 @@ TEST_CASE(
     REQUIRE(takeOrder.isValid());
     REQUIRE(observerTakeOrder.isValid());
     REQUIRE(reliable.isValid());
-    auto const reliableValue =
-        rti1516_2025::umbra_binding_detail::transportationTypeHandleValue(
-            reliable);
-    REQUIRE(reliableValue.has_value());
-    REQUIRE(*reliableValue != 1U);
+    REQUIRE(subject->getTransportationTypeName(reliable) ==
+            standard_hla::mom::reliable);
     REQUIRE(bestEffort.isValid());
     REQUIRE_NOTHROW(subject->publishObjectClassAttributes(
         serverClass,

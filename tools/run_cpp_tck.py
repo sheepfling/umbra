@@ -56,6 +56,9 @@ ADAPTER = ROOT / "packages" / "hla-rti-cpp-tck" / "adapters" / "current-package"
 AUTHORIZER_CONNECT_DECISION_SCENARIO = (
     "cpp-tck.authorizer-connect-service-decision"
 )
+AUTHORIZER_FACTORY_FACTORY_RUNTIME_SELECTION_SCENARIO = (
+    "cpp-tck.authorizer-factory-factory-runtime-selection"
+)
 AUTHORIZER_UNRECOGNIZED_CREDENTIALS_SCENARIO = (
     "cpp-tck.authorizer-unrecognized-credentials-unauthorized"
 )
@@ -1643,6 +1646,18 @@ def resolve_inputs(arguments: argparse.Namespace) -> ResolvedInputs:
             + str(
                 default_path(
                     "packages/hla-rti-cpp-tck/fom/array-element-invalid-name-tck.xml"
+                )
+            ),
+            "array-element-type-valid="
+            + str(
+                default_path(
+                    "packages/hla-rti-cpp-tck/fom/array-element-type-valid-tck.xml"
+                )
+            ),
+            "array-element-type-invalid="
+            + str(
+                default_path(
+                    "packages/hla-rti-cpp-tck/fom/array-element-type-invalid-tck.xml"
                 )
             ),
             "record-member-valid="
@@ -3252,6 +3267,9 @@ FEDERATE_IDLE_HEARTBEAT_SCENARIO = (
 FEDERATE_SESSION_CARDINALITY_SCENARIO = (
     "cpp-tck.one-transport-connection-per-federate-session"
 )
+PUBLIC_TRANSPORT_NEW_SESSION_INTEROP_SCENARIO = (
+    "cpp-tck.transport-public-new-session-interoperability"
+)
 FEDERATE_CALLBACK_DIRECTION_SCENARIO = (
     "cpp-tck.callback-controls-object-discovery-transport-direction"
 )
@@ -3286,6 +3304,7 @@ MESSAGE_HISTORY_RECOVERY_SCENARIOS = (
     "cpp-tck.connection-fault-join-response-replay",
     "cpp-tck.connection-fault-federate-request-replay",
     "cpp-tck.connection-fault-rti-closed-resume-fails",
+    "cpp-tck.connection-fault-resume-history-boundary-fails",
     "cpp-tck.connection-fault-registration-response-replay",
     "cpp-tck.connection-fault-create-federation-response-replay",
     "cpp-tck.connection-fault-reservation-response-replay",
@@ -3680,6 +3699,7 @@ def is_federate_process_fixture_scenario(scenario_id: str) -> bool:
         FEDERATE_MISSING_RTI_MESSAGE_TIMEOUT_SCENARIO,
         FEDERATE_IDLE_HEARTBEAT_SCENARIO,
         FEDERATE_SESSION_CARDINALITY_SCENARIO,
+        PUBLIC_TRANSPORT_NEW_SESSION_INTEROP_SCENARIO,
         FEDERATE_CALLBACK_DIRECTION_SCENARIO,
         INVALID_TRANSPORT_SESSION_METADATA_SCENARIO,
         WEBSOCKET_TRANSPORT_SCENARIO,
@@ -4173,6 +4193,7 @@ def run_transport_session_cardinality_adapter(
     require_callback_response_correlation: bool = False,
     expected_connections: int = 2,
     minimum_callback_request_count: int = 1,
+    require_serial_callback_request_processing: bool = False,
 ) -> None:
     command = [
         sys.executable,
@@ -4210,6 +4231,8 @@ def run_transport_session_cardinality_adapter(
         command.append("--require-federate-heartbeat-response-pairing")
     if require_callback_response_correlation:
         command.append("--require-callback-response-correlation")
+    if require_serial_callback_request_processing:
+        command.append("--require-serial-callback-request-processing")
     run_command(command, cwd=ROOT, env=direct_run_environment(inputs))
 
 
@@ -4454,6 +4477,18 @@ def run_federate_process_fixture_check(
                         junit,
                         require_federate_heartbeat_response_pairing=True,
                     )
+                elif scenario_id == PUBLIC_TRANSPORT_NEW_SESSION_INTEROP_SCENARIO:
+                    run_transport_session_cardinality_adapter(
+                        arguments,
+                        inputs,
+                        executable,
+                        callback_model,
+                        results,
+                        junit,
+                        scenario_id,
+                        expected_connections=1,
+                        require_federate_heartbeat_response_pairing=True,
+                    )
                 elif scenario_id == FEDERATE_CALLBACK_DIRECTION_SCENARIO:
                     run_transport_session_cardinality_adapter(
                         arguments,
@@ -4478,6 +4513,7 @@ def run_federate_process_fixture_check(
                         require_callback_response_correlation=True,
                         expected_connections=1,
                         minimum_callback_request_count=2,
+                        require_serial_callback_request_processing=True,
                     )
                 elif scenario_id == INVALID_TRANSPORT_SESSION_METADATA_SCENARIO:
                     run_invalid_transport_session_metadata_adapter(
@@ -4832,6 +4868,7 @@ def run_portable_dispatch_direct(
         )
         prepend_runtime_library_directory(child_environment, provider_library.parent)
     if scenario["id"] in {
+        AUTHORIZER_FACTORY_FACTORY_RUNTIME_SELECTION_SCENARIO,
         AUTHORIZER_FEDERATION_DECISION_SCENARIO,
         AUTHORIZER_DESTROY_DECISION_SCENARIO,
         AUTHORIZER_JOIN_DECISION_SCENARIO,
@@ -4866,6 +4903,7 @@ def run_portable_dispatch_direct(
             if scenario["id"] in {
                 AUTHORIZER_CONNECT_DECISION_SCENARIO,
                 AUTHORIZER_UNRECOGNIZED_CREDENTIALS_SCENARIO,
+                AUTHORIZER_FACTORY_FACTORY_RUNTIME_SELECTION_SCENARIO,
             }:
                 command = [
                     sys.executable,
@@ -5643,6 +5681,18 @@ def run_direct(
                             heartbeat_junit,
                             require_federate_heartbeat_response_pairing=True,
                         )
+                    elif scenario["id"] == PUBLIC_TRANSPORT_NEW_SESSION_INTEROP_SCENARIO:
+                        run_transport_session_cardinality_adapter(
+                            arguments,
+                            inputs,
+                            executable,
+                            callback_model,
+                            heartbeat_results,
+                            heartbeat_junit,
+                            scenario["id"],
+                            expected_connections=1,
+                            require_federate_heartbeat_response_pairing=True,
+                        )
                     elif scenario["id"] == FEDERATE_CALLBACK_DIRECTION_SCENARIO:
                         run_transport_session_cardinality_adapter(
                             arguments,
@@ -5667,6 +5717,7 @@ def run_direct(
                             require_callback_response_correlation=True,
                             expected_connections=1,
                             minimum_callback_request_count=2,
+                            require_serial_callback_request_processing=True,
                         )
                     elif scenario["id"] == INVALID_TRANSPORT_SESSION_METADATA_SCENARIO:
                         run_invalid_transport_session_metadata_adapter(

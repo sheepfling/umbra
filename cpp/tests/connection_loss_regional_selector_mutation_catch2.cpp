@@ -2,6 +2,7 @@
 
 #include "internal/federation/embedded_transport.hpp"
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "hla_test_names.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -175,10 +176,8 @@ TEST_CASE(
   auto surviving = makeRti();
   auto const federationName =
       std::wstring{L"connection-loss-regional-selector-mutation"};
-  auto const fomModule = (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
-                          "third_party" / "ieee1516.2-2025" / "resources" /
-                          "examples" / "RestaurantFOMmodule-2025.xml")
-                             .wstring();
+  auto const fomModule =
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const valueBytes[] = {0x52, 0x45, 0x47, 0x2D, 0x54, 0x53, 0x4F};
   unsigned char const tagBytes[] = {0x52, 0x45, 0x47, 0x2D, 0x54, 0x53, 0x4F};
   VariableLengthData const value(valueBytes, sizeof(valueBytes));

@@ -76,7 +76,7 @@ inline void serveExpectedPrimaryProcessRequest(
     bool expectedServed = false;
     if (!detail::ProcessTransportServiceDispatcher::serveOne(
             session, [&](detail::TransportServiceMessage const& request) {
-              bool const isServiceReport =
+              bool const isServiceSideband =
                   request.operation ==
                       detail::TransportServiceOperation::report_service_exception ||
                   request.operation ==
@@ -91,7 +91,10 @@ inline void serveExpectedPrimaryProcessRequest(
                       detail::TransportServiceOperation::acknowledge_tso_delivery ||
                   request.operation ==
                       detail::TransportServiceOperation::acknowledge_push_attribute_update;
-              if (isServiceReport && request.operation != expectedOperation) {
+              if ((isServiceSideband ||
+                   request.operation ==
+                       detail::TransportServiceOperation::receive_interaction) &&
+                  request.operation != expectedOperation) {
                 auto response = serviceHandler(request);
                 if (response.status != detail::TransportServiceStatus::ok) {
                   throw std::runtime_error(
@@ -130,6 +133,45 @@ inline void serveExpectedPrimaryProcessRequest(
       expectedOperation,
       description,
       [](detail::TransportServiceMessage const&) {});
+}
+
+template <typename Session, typename Handler, typename PrimaryHandler>
+inline bool servePrimaryProcessRequestWithServiceReports(
+    Session& session,
+    Handler const& serviceHandler,
+    PrimaryHandler&& primaryHandler) {
+  for (;;) {
+    bool primaryServed = false;
+    if (!detail::ProcessTransportServiceDispatcher::serveOne(
+            session, [&](detail::TransportServiceMessage const& request) {
+              bool const isServiceReport =
+                  request.operation ==
+                      detail::TransportServiceOperation::report_service_exception ||
+                  request.operation ==
+                      detail::TransportServiceOperation::report_failed_service_invocation ||
+                  request.operation ==
+                      detail::TransportServiceOperation::report_successful_service_invocation ||
+                  request.operation ==
+                      detail::TransportServiceOperation::report_successful_void_service_invocation ||
+                  request.operation ==
+                      detail::TransportServiceOperation::recheck_exception_report;
+              if (isServiceReport) {
+                auto response = serviceHandler(request);
+                if (response.status != detail::TransportServiceStatus::ok) {
+                  throw std::runtime_error(
+                      "The process-service fixture rejected a report sideband.");
+                }
+                return response;
+              }
+              primaryServed = true;
+              return primaryHandler(request);
+            })) {
+      return false;
+    }
+    if (primaryServed) {
+      return true;
+    }
+  }
 }
 
 }  // namespace umbra::test

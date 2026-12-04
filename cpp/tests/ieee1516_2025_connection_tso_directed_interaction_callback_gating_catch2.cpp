@@ -39,6 +39,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -362,7 +363,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -684,8 +685,12 @@ void verifyProcessDirectedTsoPendingNextMessageAdvance(
              std::optional<std::wstring> const& mimModule,
              std::wstring const& logicalTimeImplementationName)
           -> std::optional<umbra::detail::FederationDefinition> {
-        if (fomModules != std::vector<std::wstring>{
-                              L"server-owned-directed-callback-fom.xml"} ||
+        bool const inputsMatch =
+            fomModules.size() == 1U &&
+            fomModules.front().find(
+                L"server-owned-directed-callback-fom.xml") !=
+                std::wstring::npos;
+        if (!inputsMatch ||
             mimModule || (!logicalTimeImplementationName.empty() &&
                           logicalTimeImplementationName !=
                               L"HLAinteger64Time")) {
@@ -1130,12 +1135,19 @@ void verifyProcessDirectedTsoPendingNextMessageAdvance(
       if (senderResignError) {
         std::rethrow_exception(senderResignError);
       }
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The directed callback-gating server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The directed callback-gating server lost receiver session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();
       receiverConnection->close();
     } catch (...) {
       serverError = std::current_exception();
+      listener->close();
       if (serverSenderConnection) {
         serverSenderConnection->close();
       }

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="2" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.restore-mixed-tso-four-member/evoked" time="0.429">
+  </testcase>
+<testcase name="cpp-tck.restore-mixed-tso-four-member-contract/evoked" time="0.425">
+  </testcase>
+</testsuite>

@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "restaurant_fom_test_fixture.hpp"
+
 #include "internal/federation/federation_registry.hpp"
 #include "internal/fom/hla_names.hpp"
 #include "internal/handles/object_class_handle.hpp"
@@ -83,9 +85,7 @@ std::wstring nextFederationName() {
 }
 
 std::filesystem::path restaurantFom() {
-  return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-      "ieee1516.2-2025" / "resources" / "examples" /
-      "RestaurantFOMmodule-2025.xml";
+  return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
 }
 
 std::unique_ptr<RTIambassador> makeRti() {

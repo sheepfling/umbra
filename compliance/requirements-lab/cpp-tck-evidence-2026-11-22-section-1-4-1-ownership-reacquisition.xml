@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="4" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.ownership-reacquisition-query/evoked" time="0.195">
+  </testcase>
+  <testcase name="cpp-tck.ownership-reacquisition-query/immediate" time="0.215">
+  </testcase>
+<testcase name="cpp-tck.ownership-reacquisition-query-contract/evoked" time="0.19">
+  </testcase>
+  <testcase name="cpp-tck.ownership-reacquisition-query-contract/immediate" time="0.219">
+  </testcase>
+</testsuite>

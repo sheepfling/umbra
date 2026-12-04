@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "hla_test_names.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -165,7 +166,7 @@ TEST_CASE(
   auto tara = makeRti();
   auto nmra = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml");
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
   unsigned char const earlyValueBytes[] = {0x41, 0x56, 0x2D, 0x35};
   unsigned char const equalValueBytes[] = {0x41, 0x56, 0x2D, 0x35, 0x45};
   unsigned char const lateValueBytes[] = {0x41, 0x56, 0x2D, 0x37};
@@ -280,7 +281,7 @@ TEST_CASE(
   REQUIRE_NOTHROW(nmra->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(5)));
   REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(4)));
+      rti1516_2025::HLAinteger64Time(5)));
   drainCallbacks(*publisher);
   drainCallbacks(*tara);
   drainCallbacks(*nmra);
@@ -342,7 +343,7 @@ TEST_CASE(
   REQUIRE_NOTHROW(nmra->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(7)));
   REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(6)));
+      rti1516_2025::HLAinteger64Time(7)));
   drainCallbacks(*publisher);
   drainMultipleCallbacks(*tara);
   drainMultipleCallbacks(*nmra);

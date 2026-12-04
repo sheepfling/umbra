@@ -65,7 +65,7 @@ class ScopedEnvironmentVariable final {
 
 TEST_CASE(
     "RTIambassador Connect uses the configured TLS 1.3 process endpoint",
-    "[integration][connection][transport][process-boundary][tls][2025][rtiambassador.connect]") {
+    "[integration][foundation][connection][transport][process-boundary][tls][2025][rtiambassador.connect]") {
   using namespace rti1516_2025;
   using namespace umbra::detail;
   using namespace umbra::detail::platform;
@@ -136,7 +136,7 @@ TEST_CASE(
 
 TEST_CASE(
     "RTIambassador Connect rejects an untrusted TLS peer and remains reusable",
-    "[integration][connection][transport][process-boundary][tls][2025][rtiambassador.connect][tls-peer-validation]") {
+    "[integration][foundation][connection][transport][process-boundary][tls][2025][rtiambassador.connect][tls-peer-validation]") {
   using namespace rti1516_2025;
   using namespace umbra::detail;
   using namespace umbra::detail::platform;
@@ -206,7 +206,7 @@ TEST_CASE(
 
 TEST_CASE(
     "RTIambassador Connect rejects a trusted TLS peer with a hostname mismatch and remains reusable",
-    "[integration][connection][transport][process-boundary][tls][2025][rtiambassador.connect][tls-peer-validation]") {
+    "[integration][foundation][connection][transport][process-boundary][tls][2025][rtiambassador.connect][tls-peer-validation]") {
   using namespace rti1516_2025;
   using namespace umbra::detail;
   using namespace umbra::detail::platform;
@@ -275,7 +275,7 @@ TEST_CASE(
 
 TEST_CASE(
     "RTIambassador Connect supports TLS encryption-only mode without certificate validation",
-    "[integration][connection][transport][process-boundary][tls][2025][rtiambassador.connect][tls-encryption-only]") {
+    "[integration][foundation][connection][transport][process-boundary][tls][2025][rtiambassador.connect][tls-encryption-only]") {
   using namespace rti1516_2025;
   using namespace umbra::detail;
   using namespace umbra::detail::platform;
@@ -352,7 +352,7 @@ TEST_CASE(
 
 TEST_CASE(
     "RTIambassador Connect uses the normative default TLS 1.3 port",
-    "[integration][connection][transport][process-boundary][tls][2025][rtiambassador.connect][tls-default-port]") {
+    "[integration][foundation][connection][transport][process-boundary][tls][2025][rtiambassador.connect][tls-default-port]") {
   using namespace rti1516_2025;
   using namespace umbra::detail;
   using namespace umbra::detail::platform;

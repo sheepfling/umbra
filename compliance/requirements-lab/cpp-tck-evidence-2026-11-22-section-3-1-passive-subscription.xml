@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="4" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.interaction-active-and-passive-subscription-modes/evoked" time="20.221">
+  </testcase>
+  <testcase name="cpp-tck.interaction-active-and-passive-subscription-modes/immediate" time="20.255">
+  </testcase>
+<testcase name="cpp-tck.passive-subscription-no-start-registration/evoked" time="10.174">
+  </testcase>
+  <testcase name="cpp-tck.passive-subscription-no-start-registration/immediate" time="10.246">
+  </testcase>
+</testsuite>

@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.fom-transportation-handle-stability/evoked" time="0.361">
+  </testcase>
+  <testcase name="cpp-tck.fom-transportation-handle-stability/immediate" time="0.419">
+  </testcase>
+</testsuite>

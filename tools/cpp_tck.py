@@ -21,6 +21,20 @@ CPP_TCK_STANDARD = "IEEE 1516.1-2025"
 CPP_API_LANGUAGE = "C++"
 CPP_API_PROFILE = "IEEE 1516.1-2025 C++ API"
 CPP_API_METHOD_MAPPING_SOURCE = "catalog-declared-mapping-not-call-trace"
+CPP_API_HEADERS = {
+    "RTIambassador": ROOT
+    / "third_party"
+    / "ieee1516.1-2025"
+    / "include"
+    / "RTI"
+    / "RTIambassador.h",
+    "FederateAmbassador": ROOT
+    / "third_party"
+    / "ieee1516.1-2025"
+    / "include"
+    / "RTI"
+    / "FederateAmbassador.h",
+}
 EXPECTED_ADAPTER_MANAGED_SKIPS = {
     (
         "cpp-tck.connection-loss-cleanup",
@@ -362,6 +376,7 @@ class CppTckValidationSummary(TypedDict):
     scenario_inventory_count: int
     promotion_counts: PromotionCounts
     source_boundary: str
+    api_surface_catalog_mapping: dict[str, Any]
 
 
 def load_json(path: Path) -> Any:
@@ -441,8 +456,8 @@ def load_catalog(path: Path) -> CppTckCatalog:
             raise TypeError("C++ TCK requirement dispositions must be objects")
         requirement_id = disposition.get("requirement_id")
         standard_section = disposition.get("standard_section")
-        is_framework_summary_rule = (
-            is_hla_framework_summary_requirement_identifier(requirement_id)
+        is_framework_summary_rule = is_hla_framework_summary_requirement_identifier(
+            requirement_id
         )
         is_detailed_rule = is_hla_detailed_rule_identifier(requirement_id)
         if (
@@ -454,7 +469,9 @@ def load_catalog(path: Path) -> CppTckCatalog:
                 "C++ TCK disposition needs a stable Lab or canonical HLA rule ID"
             )
         if requirement_id in disposition_ids:
-            raise ValueError(f"duplicate C++ TCK requirement disposition {requirement_id}")
+            raise ValueError(
+                f"duplicate C++ TCK requirement disposition {requirement_id}"
+            )
         disposition_ids.add(requirement_id)
         if requirement_id in directly_mapped_requirement_ids:
             raise ValueError(
@@ -736,9 +753,7 @@ def scenario_inventory() -> list[str]:
     scenario_id_pattern = re.compile(
         r'constexpr\s+char\s+\w+\[\]\s*=\s*"(cpp-tck\.[^"]+)"'
     )
-    routed_id_pattern = re.compile(
-        r'\bif\s*\(\s*id\s*==\s*"(cpp-tck\.[^"]+)"\s*\)'
-    )
+    routed_id_pattern = re.compile(r'\bif\s*\(\s*id\s*==\s*"(cpp-tck\.[^"]+)"\s*\)')
     for path in sorted(source_root.rglob("*.cpp")):
         if path == main_path:
             continue
@@ -787,10 +802,72 @@ def validate_scenario_inventory(catalog: CppTckCatalog) -> list[str]:
     return findings
 
 
+def validate_api_surface_catalog_mapping(
+    catalog: CppTckCatalog,
+) -> tuple[dict[str, Any], list[str]]:
+    """Check metadata inventory only; this does not trace or prove API calls."""
+    findings: list[str] = []
+    surface: dict[str, Any] = {
+        "source": CPP_API_METHOD_MAPPING_SOURCE,
+        "scope": "method-name-only; overload signatures and runtime calls are not verified",
+        "interfaces": {},
+    }
+    for interface_name, header_path in CPP_API_HEADERS.items():
+        if not header_path.is_file():
+            findings.append(f"official C++ API header is absent: {header_path}")
+            surface["interfaces"][interface_name] = {
+                "official_virtual_method_declarations": 0,
+                "official_virtual_method_names": 0,
+                "catalog_represented_method_names": 0,
+                "missing_method_names": [],
+            }
+            continue
+        header_text = header_path.read_text(encoding="utf-8")
+        header_text = re.sub(r"/\*.*?\*/|//[^\r\n]*", "", header_text, flags=re.DOTALL)
+        official_method_declarations = [
+            match.group("method")
+            for match in re.finditer(
+                r"\bvirtual\b(?P<signature>[^;{}]*?)(?P<method>~?[A-Za-z_]\w*)\s*\(",
+                header_text,
+                flags=re.DOTALL,
+            )
+            if not match.group("method").startswith("~")
+        ]
+        official_methods = set(official_method_declarations)
+        catalog_methods: set[str] = set()
+        api_method_pattern = re.compile(
+            rf"^{re.escape(interface_name)}\.([A-Za-z_]\w*)"
+        )
+        for scenario in catalog["scenarios"]:
+            for api_method in scenario.get("api_methods", []):
+                if not isinstance(api_method, str):
+                    continue
+                match = api_method_pattern.match(api_method)
+                if match is not None:
+                    catalog_methods.add(match.group(1))
+        missing_methods = sorted(official_methods - catalog_methods)
+        surface["interfaces"][interface_name] = {
+            "official_virtual_method_declarations": len(official_method_declarations),
+            "official_virtual_method_names": len(official_methods),
+            "catalog_represented_method_names": len(official_methods & catalog_methods),
+            "missing_method_names": missing_methods,
+        }
+        if missing_methods:
+            findings.append(
+                f"C++ TCK catalog api_methods metadata omits {interface_name} methods: "
+                + ", ".join(missing_methods)
+            )
+    return surface, findings
+
+
 def validate(catalog_path: Path = DEFAULT_CATALOG) -> CppTckValidationSummary:
     catalog = load_catalog(catalog_path)
     findings = validate_sources()
     findings.extend(validate_scenario_inventory(catalog))
+    api_surface_catalog_mapping, api_surface_findings = (
+        validate_api_surface_catalog_mapping(catalog)
+    )
+    findings.extend(api_surface_findings)
     inventory_count = len(scenario_inventory())
     promotion_counts: PromotionCounts = {
         "promoted": sum(
@@ -807,6 +884,7 @@ def validate(catalog_path: Path = DEFAULT_CATALOG) -> CppTckValidationSummary:
         "scenario_inventory_count": inventory_count,
         "promotion_counts": promotion_counts,
         "source_boundary": catalog["source_boundary"],
+        "api_surface_catalog_mapping": api_surface_catalog_mapping,
     }
 
 
@@ -891,7 +969,9 @@ def validate_results(
     expected = set(scenario_by_runner)
     scenario_api_methods = data.get("scenario_api_methods")
     if not isinstance(scenario_api_methods, dict):
-        findings.append("evidence must include scenario_api_methods from the C++ TCK catalog")
+        findings.append(
+            "evidence must include scenario_api_methods from the C++ TCK catalog"
+        )
     else:
         missing_api_scenarios = sorted(expected - set(scenario_api_methods))
         unexpected_api_scenarios = sorted(set(scenario_api_methods) - expected)
@@ -918,9 +998,7 @@ def validate_results(
             if not isinstance(expected_methods, Sequence) or isinstance(
                 expected_methods, (str, bytes)
             ):
-                findings.append(
-                    f"catalog API mapping for {scenario_id} is missing"
-                )
+                findings.append(f"catalog API mapping for {scenario_id} is missing")
                 continue
             if len(actual_methods) != len(set(actual_methods)) or set(
                 actual_methods

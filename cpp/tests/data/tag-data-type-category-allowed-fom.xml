@@ -12,6 +12,7 @@
         <synchronizationPoint>
             <label>UmbraTagFixtureSynchronization</label>
             <dataType>HLAinteger64Time</dataType>
+            <capability>NA</capability>
             <semantics>Fixture synchronization tag.</semantics>
         </synchronizationPoint>
     </synchronizations>

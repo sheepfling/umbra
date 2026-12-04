@@ -1477,13 +1477,12 @@ def requirement_gap_inventory(
     def matches(requirement: JsonObject) -> bool:
         document_id = str(requirement.get("document_id") or "")
         clause_id = str(requirement.get("clause_id") or "")
+        standard_section = (
+            f"{document_id}:{clause_id}" if document_id and clause_id else ""
+        )
         if document and document.casefold() not in document_id.casefold():
             return False
-        if (
-            clause
-            and clause.casefold() not in clause_id.casefold()
-            and clause.casefold() not in str(requirement.get("clause") or "").casefold()
-        ):
+        if clause and not trace_section_match(standard_section, clause):
             return False
         if (
             coverage_kind
@@ -1493,6 +1492,13 @@ def requirement_gap_inventory(
             return False
         if not query:
             return True
+        if re.fullmatch(
+            r"(?:(?:hla-[^:]+):)?(?:clause[-_ ]*)?"
+            r"[0-9]+(?:\.[0-9]+)*",
+            query.strip(),
+            flags=re.IGNORECASE,
+        ):
+            return trace_section_match(standard_section, query)
         source = requirement.get("source")
         values = (
             requirement.get("id"),
@@ -1664,6 +1670,36 @@ def requirement_gap_inventory(
     }
 
 
+def cpp_tck_requirement_source_order_key(
+    requirement: JsonObject,
+) -> tuple[str, int, int, str, int, str]:
+    """Sort a TCK gap by pinned document, numeric source page, and line."""
+
+    document_id = str(requirement.get("document_id") or "").casefold()
+    source = requirement.get("source")
+    source_record = source if isinstance(source, dict) else {}
+    source_path = str(source_record.get("path") or "")
+    page_match = re.search(r"page[-_](\d+)", source_path, flags=re.IGNORECASE)
+    page = int(page_match.group(1)) if page_match else 2**31 - 1
+    line = source_record.get("line")
+    source_line = line if isinstance(line, int) else 2**31 - 1
+    raw_ordinal = requirement.get("ordinal")
+    if raw_ordinal is None:
+        ordinal = 0
+    elif isinstance(raw_ordinal, (str, int, float, bool)):
+        ordinal = int(raw_ordinal)
+    else:
+        raise TypeError("requirement ordinal must be a number or numeric string")
+    return (
+        document_id,
+        page,
+        source_line,
+        source_path.casefold(),
+        ordinal,
+        str(requirement.get("id") or ""),
+    )
+
+
 def cpp_tck_requirement_gap_inventory(
     standard_requirements: Mapping[str, JsonObject],
     catalog: JsonObject,
@@ -1674,6 +1710,7 @@ def cpp_tck_requirement_gap_inventory(
     clause: str | None = None,
     coverage_kind: str | None = None,
     limit: int = 20,
+    source_order: bool = False,
 ) -> JsonObject:
     """Find pinned requirements absent from direct C++ TCK catalog mappings.
 
@@ -1941,14 +1978,17 @@ def cpp_tck_requirement_gap_inventory(
         for requirement in filtered
         if (requirement_id := requirement_identifier(requirement)) is not None
     }
-    filtered.sort(
-        key=lambda requirement: (
-            str(requirement.get("document_id") or ""),
-            str(requirement.get("clause_id") or ""),
-            requirement_ordinal(requirement),
-            str(requirement.get("id") or ""),
+    if source_order:
+        filtered.sort(key=cpp_tck_requirement_source_order_key)
+    else:
+        filtered.sort(
+            key=lambda requirement: (
+                str(requirement.get("document_id") or ""),
+                str(requirement.get("clause_id") or ""),
+                requirement_ordinal(requirement),
+                str(requirement.get("id") or ""),
+            )
         )
-    )
     mapped_ids = mapped_promoted | mapped_candidate | mapped_other
     uncovered = [
         requirement
@@ -1964,6 +2004,16 @@ def cpp_tck_requirement_gap_inventory(
         valid_dispositions[requirement_id]
         for requirement_id in sorted(dispositioned_requirement_ids)
     ]
+    if source_order:
+        gap_order = {
+            requirement_identifier(requirement): index
+            for index, requirement in enumerate(uncovered)
+        }
+        disposition_records.sort(
+            key=lambda disposition: gap_order.get(
+                str(disposition.get("requirement_id") or ""), 2**31 - 1
+            )
+        )
 
     catch2_cases: defaultdict[str, list[JsonObject]] = defaultdict(list)
     for test in tests:
@@ -1992,6 +2042,7 @@ def cpp_tck_requirement_gap_inventory(
             "uncovered_requirement_ids": [],
         }
     )
+    group_source_order: dict[str, tuple[str, int, int, str, int, str]] = {}
     for requirement in filtered:
         document_id = requirement.get("document_id")
         clause_id = requirement.get("clause_id")
@@ -2006,6 +2057,10 @@ def cpp_tck_requirement_gap_inventory(
             group["mapped_requirement_count"] += 1
         else:
             group["uncovered_requirement_count"] += 1
+            if source_order and section not in group_source_order:
+                group_source_order[section] = cpp_tck_requirement_source_order_key(
+                    requirement
+                )
             if requirement_id in dispositioned_requirement_ids:
                 group["dispositioned_requirement_count"] += 1
             else:
@@ -2019,13 +2074,25 @@ def cpp_tck_requirement_gap_inventory(
             group["promoted_requirement_count"] += 1
         elif requirement_id is not None and requirement_id in mapped_candidate:
             group["candidate_only_requirement_count"] += 1
-    shown_groups = sorted(
-        (group for group in groups.values() if group["uncovered_requirement_count"]),
-        key=lambda group: (
-            -group["uncovered_requirement_count"],
-            str(group.get("standard_section") or ""),
-        ),
+    groups_with_gaps = (
+        group for group in groups.values() if group["uncovered_requirement_count"]
     )
+    if source_order:
+        shown_groups = sorted(
+            groups_with_gaps,
+            key=lambda group: group_source_order.get(
+                str(group.get("standard_section") or ""),
+                ("", 2**31 - 1, 2**31 - 1, "", 2**31 - 1, ""),
+            ),
+        )
+    else:
+        shown_groups = sorted(
+            groups_with_gaps,
+            key=lambda group: (
+                -group["uncovered_requirement_count"],
+                str(group.get("standard_section") or ""),
+            ),
+        )
     requested_limit = max(limit, 0)
     shown_requirements = (
         uncovered if requested_limit == 0 else uncovered[:requested_limit]
@@ -2080,6 +2147,7 @@ def cpp_tck_requirement_gap_inventory(
         "document": document,
         "clause": clause,
         "coverage_kind": coverage_kind,
+        "source_order": source_order,
         "coverage_scope": "cpp-tck-direct-requirement-mappings",
         "scenario_count": len(scenarios),
         "direct_mapping_count": direct_mapping_count,
@@ -3492,12 +3560,7 @@ def live_item_focus(
         not test.get("source_locations") and not is_planned_test(test)
         for test in matching
     )
-    candidates = sum(
-        bool(test.get("source_locations"))
-        and not str(test.get("status") or "").startswith(("implemented", "verified"))
-        and not is_non_executable_source_status(test)
-        for test in matching
-    )
+    candidates = sum(is_executable_implementation_candidate(test) for test in matching)
     return (
         f"Live index: {len(matching)} tagged Catch2 cases; {mapped} mapped, "
         f"{explicit} explicit dispositions, {unclassified} unclassified, "
@@ -3572,12 +3635,7 @@ def live_item_mapping_counts(
         not test.get("source_locations") and not is_planned_test(test)
         for test in matching
     )
-    candidates = sum(
-        bool(test.get("source_locations"))
-        and not str(test.get("status") or "").startswith(("implemented", "verified"))
-        and not is_non_executable_source_status(test)
-        for test in matching
-    )
+    candidates = sum(is_executable_implementation_candidate(test) for test in matching)
     sorted_requirement_ids = sorted(
         value for value in requirement_ids if isinstance(value, str)
     )
@@ -4541,6 +4599,22 @@ def traceability_state(test: JsonObject) -> str:
     if isinstance(disposition, str) and disposition.strip():
         return "explicit-disposition"
     return "unclassified"
+
+
+def is_executable_implementation_candidate(test: JsonObject) -> bool:
+    """Return whether a source-backed plan row is an implementation candidate.
+
+    Rows with an explicit no-standalone-surface disposition are useful review
+    handles, but they must not make a completed lane or roadmap family appear
+    to have pending implementation work.
+    """
+
+    return (
+        bool(test.get("source_locations"))
+        and not str(test.get("status") or "").startswith(("implemented", "verified"))
+        and not is_non_executable_source_status(test)
+        and traceability_state(test) != "explicit-disposition"
+    )
 
 
 def indexed_work_slice(
@@ -5680,9 +5754,7 @@ def focused_lane_result(
     executable_candidates = [
         test
         for test in selected
-        if not str(test.get("status") or "").startswith(("implemented", "verified"))
-        and not is_non_executable_source_status(test)
-        and test.get("source_locations")
+        if is_executable_implementation_candidate(test)
     ]
     # A planned row is intentionally source-unlocated; keep it in the
     # planned queue rather than classifying it as source drift.
@@ -6002,12 +6074,7 @@ def lane_inventory(
             for test in lane_tests
         )
         candidate_count = sum(
-            bool(test.get("source_locations"))
-            and not str(test.get("status") or "").startswith(
-                ("implemented", "verified")
-            )
-            and not is_non_executable_source_status(test)
-            for test in lane_tests
+            is_executable_implementation_candidate(test) for test in lane_tests
         )
         if unmapped_only or disposition != "all":
             if disposition == "explicit":
@@ -6108,11 +6175,7 @@ def lane_inventory(
             next_tests = [
                 test
                 for test in lane_tests
-                if test.get("source_locations")
-                and not str(test.get("status") or "").startswith(
-                    ("implemented", "verified")
-                )
-                and not is_non_executable_source_status(test)
+                if is_executable_implementation_candidate(test)
             ]
         elif explicit_count:
             state = "explicit-disposition"
@@ -6413,12 +6476,7 @@ def indexed_work_queue(
         family_mapping_counts = live_item_mapping_counts(item, tests, index=index)
         unclassified_count = family_mapping_counts.get("unclassified_count", 0)
         candidate_count = sum(
-            bool(test.get("source_locations"))
-            and not str(test.get("status") or "").startswith(
-                ("implemented", "verified")
-            )
-            and not is_non_executable_source_status(test)
-            for test in selected
+            is_executable_implementation_candidate(test) for test in selected
         )
         lane = item.get("next_lane")
         lane_owner = lane_owners.get(lane) if isinstance(lane, str) else None

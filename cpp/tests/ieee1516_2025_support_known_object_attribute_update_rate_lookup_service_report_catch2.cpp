@@ -92,31 +92,31 @@ TEST_CASE(
   auto const attributeMaximumRateValue = asAscii(std::to_wstring(attributeMaximumRate));
   auto const expectedRecords =
       std::string{
-          R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
+          R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":36,"HLAargumentValue":")" +
       objectClassValue +
       R"("}],"HLAservice":"GetKnownObjectClassHandle","HLAsuppliedArguments":[{"HLAargumentType":37,"HLAargumentName":"Object instance handle","HLAargumentValue":")" +
       objectInstanceValue +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":37,"HLAargumentName":"Object instance handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":37,"HLAargumentValue":")" +
       objectInstanceValue +
       R"("}],"HLAservice":"GetObjectInstanceHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Object instance name","HLAargumentValue":"lookup-service-object"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Object instance name","HLAargumentValue":"lookup-service-object"}],"HLAservice":"GetObjectInstanceName","HLAsuppliedArguments":[{"HLAargumentType":37,"HLAargumentName":"Object instance handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"lookup-service-object"}],"HLAservice":"GetObjectInstanceName","HLAsuppliedArguments":[{"HLAargumentType":37,"HLAargumentName":"Object instance handle","HLAargumentValue":")" +
       objectInstanceValue +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":0,"HLAargumentName":"Class attribute handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":0,"HLAargumentValue":")" +
       attributeValue +
       R"("}],"HLAservice":"GetAttributeHandle","HLAsuppliedArguments":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
       objectClassValue +
       R"("},{"HLAargumentType":53,"HLAargumentName":"Class attribute name","HLAargumentValue":"Efficiency"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":4,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Class attribute name","HLAargumentValue":"Efficiency"}],"HLAservice":"GetAttributeName","HLAsuppliedArguments":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":4,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"Efficiency"}],"HLAservice":"GetAttributeName","HLAsuppliedArguments":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
       objectClassValue +
       R"("},{"HLAargumentType":0,"HLAargumentName":"Class attribute handle","HLAargumentValue":")" +
       attributeValue +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":5,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentName":"Maximum update rate value","HLAargumentValue":)" +
+      R"({"HLAserialNumber":5,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentValue":)" +
       maximumRateValue +
       R"(}],"HLAservice":"GetUpdateRateValue","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Update rate name","HLAargumentValue":"High"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":6,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentName":"Maximum update rate value","HLAargumentValue":)" +
+      R"({"HLAserialNumber":6,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentValue":)" +
       attributeMaximumRateValue +
       R"(}],"HLAservice":"GetUpdateRateValueForAttribute","HLAsuppliedArguments":[{"HLAargumentType":37,"HLAargumentName":"Object instance handle","HLAargumentValue":")" +
       objectInstanceValue +

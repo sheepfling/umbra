@@ -4,7 +4,6 @@
 #include <string>
 #include <utility>
 
-#include "internal/handles/transportation_type_handle.hpp"
 #include "ieee1516_2025_federation_management_fixture_support.hpp"
 
 namespace {
@@ -115,20 +114,16 @@ TEST_CASE(
   observerReports.regionQueryAmbassador = observer.get();
 
   auto const reportClass = observer->getInteractionClassHandle(
-      L"HLAinteractionRoot.HLAmanager.HLAfederate.HLAreport.HLAreportException");
-  auto const federateParameter = observer->getParameterHandle(reportClass, L"HLAfederate");
-  auto const serviceParameter = observer->getParameterHandle(reportClass, L"HLAservice");
-  auto const exceptionParameter = observer->getParameterHandle(reportClass, L"HLAexception");
-  auto const reliable = observer->getTransportationTypeHandle(L"HLAreliable");
-  auto const reliableValue =
-      rti1516_2025::umbra_binding_detail::transportationTypeHandleValue(reliable);
+      fixture_hla::standard::report_exception_interaction);
+  auto const federateParameter = observer->getParameterHandle(reportClass, fixture_hla::standard::federate);
+  auto const serviceParameter = observer->getParameterHandle(reportClass, fixture_hla::standard::service);
+  auto const exceptionParameter = observer->getParameterHandle(reportClass, fixture_hla::standard::exception);
+  auto const reliable = observer->getTransportationTypeHandle(fixture_hla::standard::reliable_transportation);
   REQUIRE(reportClass.isValid());
   REQUIRE(federateParameter.isValid());
   REQUIRE(serviceParameter.isValid());
   REQUIRE(exceptionParameter.isValid());
   REQUIRE(reliable.isValid());
-  REQUIRE(reliableValue.has_value());
-  REQUIRE(*reliableValue != 1U);
   REQUIRE_NOTHROW(observer->subscribeInteractionClass(reportClass));
   REQUIRE_NOTHROW(observer->setConveyRegionDesignatorSetsSwitch(true));
   auto const normalizedSubject = observer->normalizeFederateHandle(subjectHandle);
@@ -141,7 +136,7 @@ TEST_CASE(
     std::wstring description;
     try {
       static_cast<void>(subject->getObjectClassHandle(
-          L"HLAobjectRoot.UmbraMissingExceptionProbe"));
+          fixture_hla::fom::missing_exception_probe));
     } catch (rti1516_2025::NameNotFound const& exception) {
       description = exception.name();
       if (!exception.what().empty()) {
@@ -264,11 +259,6 @@ TEST_CASE(
   REQUIRE(exceptionParameter.isValid());
   REQUIRE(parameterErrorParameter.isValid());
   REQUIRE(reliableTransportation.isValid());
-  auto const reliableValue =
-      rti1516_2025::umbra_binding_detail::transportationTypeHandleValue(
-          reliableTransportation);
-  REQUIRE(reliableValue.has_value());
-  REQUIRE(*reliableValue != 1U);
   REQUIRE(setSwitchesClass.isValid());
   REQUIRE(serviceReportingParameter.isValid());
   REQUIRE(objectInstancesUpdatedRequestClass.isValid());

@@ -1,0 +1,230 @@
+{
+  "additional_fom": [],
+  "api_language": "C++",
+  "api_profile": "IEEE 1516.1-2025 C++ API",
+  "auto_provide_fom": "",
+  "callback_model": "both",
+  "data_type_merge_conflicting_provider_fom": "",
+  "data_type_merge_consumer_fom": "",
+  "data_type_merge_provider_fom": "",
+  "ddm_dimensions": [
+    "TckDimensionX",
+    "TckDimensionY"
+  ],
+  "ddm_fom": "",
+  "fom": "C:\\Users\\peanu\\GIT\\sheepfling\\umbra\\packages\\hla-rti-cpp-tck\\fom\\p0-tck.xml",
+  "interaction_parameter_base_fom": "",
+  "interaction_parameter_conflict_fom": "",
+  "interaction_parameter_disjoint_fom": "",
+  "invalid_fom": [],
+  "kind": "hla-rti-cpp-tck-evidence",
+  "known_class_disabled_fom": "",
+  "known_class_fom": "",
+  "mim_fom": "C:\\Users\\peanu\\GIT\\sheepfling\\umbra\\third_party\\ieee1516.2-2025\\resources\\mim\\HLAstandardMIM-2025.xml",
+  "model_fom": "",
+  "multi_attribute_fom": "",
+  "object_attribute_base_fom": "",
+  "object_attribute_conflict_fom": "",
+  "object_attribute_disjoint_fom": "",
+  "ownership_added_attribute": "AddedAfterRegistration",
+  "ownership_extension_fom": "",
+  "provider_id": "installed-package",
+  "rate_fom": "",
+  "results": [
+    {
+      "callback_model": "evoked",
+      "duration_ms": 193,
+      "id": "cpp-tck.connection-fault-federate-request-replay",
+      "message": "",
+      "status": "passed"
+    },
+    {
+      "callback_model": "immediate",
+      "duration_ms": 248,
+      "id": "cpp-tck.connection-fault-federate-request-replay",
+      "message": "",
+      "status": "passed"
+    }
+  ],
+  "scenario_api_methods": {
+    "cpp-tck.connection-fault-federate-request-replay": [
+      "RTIambassador.connect",
+      "RTIambassador.createFederationExecutionWithMIM",
+      "RTIambassador.joinFederationExecution",
+      "RTIambassador.getFederateHandle",
+      "RTIambassador.resignFederationExecution",
+      "RTIambassador.disconnect"
+    ]
+  },
+  "scenario_api_methods_source": "catalog-declared-mapping-not-call-trace",
+  "scenario_foms": {},
+  "standard": "IEEE 1516.1-2025",
+  "standard_invalid_fom": [],
+  "switches_fom": "",
+  "three_dimensional_dimensions": [
+    "TckDimensionX",
+    "TckDimensionY",
+    "TckDimensionZ"
+  ],
+  "three_dimensional_fom": "",
+  "time_implementation": "HLAinteger64Time",
+  "transport_fault_evidence": {
+    "cpp-tck.connection-fault-federate-request-replay": {
+      "evoked": {
+        "bounded_server_sequence_uniqueness": {
+          "observed_distinct_server_messages_have_unique_sequences": true,
+          "only_reused_sequence_is_the_byte_identical_service_response_replay": {
+            "frame_kind": 21,
+            "sequence": 0,
+            "session_id": 2
+          },
+          "unexpected_sequence_collisions": 0
+        },
+        "dropped_before_rti_acceptance": true,
+        "federate_history_boundary": {
+          "last_received_federate_sequence_lrf": 4,
+          "lrf_not_older_than_oaf": true,
+          "oldest_available_federate_sequence_oaf": 4,
+          "same_session": true,
+          "withheld_public_service_request_replayed": true
+        },
+        "replayed_hla_service_response": {
+          "dropped_response_identity": [
+            0,
+            2,
+            3
+          ],
+          "followup_request_identity": [
+            4,
+            2,
+            3
+          ],
+          "replayed_response_identity": [
+            0,
+            2,
+            3
+          ],
+          "response_identity_preserved": true,
+          "service_response_replayed_after_second_resume": true,
+          "successful_status_preserved": true
+        },
+        "request_id": 2,
+        "resent_same_sequence_session_request": true,
+        "resume_control_direction": {
+          "federate_originated_resume_request_count": 2,
+          "one_later_resume_status_per_request_same_session": true,
+          "rti_originated_resume_status_count": 2,
+          "wrong_direction_frames_absent": true
+        },
+        "sequence": 1,
+        "server_sequence_wrap_recovery": {
+          "dropped_response_sequence_after_rollover": 0,
+          "replay_suffix_order_valid_across_rollover": true,
+          "resume_request_lrr_before_dropped_response": 2147483647,
+          "same_session_response_replayed": true,
+          "wrap_transition": {
+            "from_sequence": 2147483647,
+            "session_id": 2,
+            "to_sequence": 0
+          }
+        },
+        "session_id": 2,
+        "withheld_request_control_fault": {
+          "dropped_control_response_not_replayed_after_resume": true,
+          "dropped_rti_heartbeat_response_identity": [
+            2147483645,
+            2,
+            2
+          ],
+          "forwarded_heartbeat_sequence": 2,
+          "heartbeat_session_id": 2,
+          "response_to_matches_forwarded_heartbeat": true,
+          "withheld_service_request_identity": [
+            1,
+            2,
+            2
+          ]
+        }
+      },
+      "immediate": {
+        "bounded_server_sequence_uniqueness": {
+          "observed_distinct_server_messages_have_unique_sequences": true,
+          "only_reused_sequence_is_the_byte_identical_service_response_replay": {
+            "frame_kind": 21,
+            "sequence": 0,
+            "session_id": 2
+          },
+          "unexpected_sequence_collisions": 0
+        },
+        "dropped_before_rti_acceptance": true,
+        "federate_history_boundary": {
+          "last_received_federate_sequence_lrf": 4,
+          "lrf_not_older_than_oaf": true,
+          "oldest_available_federate_sequence_oaf": 4,
+          "same_session": true,
+          "withheld_public_service_request_replayed": true
+        },
+        "replayed_hla_service_response": {
+          "dropped_response_identity": [
+            0,
+            2,
+            3
+          ],
+          "followup_request_identity": [
+            4,
+            2,
+            3
+          ],
+          "replayed_response_identity": [
+            0,
+            2,
+            3
+          ],
+          "response_identity_preserved": true,
+          "service_response_replayed_after_second_resume": true,
+          "successful_status_preserved": true
+        },
+        "request_id": 2,
+        "resent_same_sequence_session_request": true,
+        "resume_control_direction": {
+          "federate_originated_resume_request_count": 2,
+          "one_later_resume_status_per_request_same_session": true,
+          "rti_originated_resume_status_count": 2,
+          "wrong_direction_frames_absent": true
+        },
+        "sequence": 1,
+        "server_sequence_wrap_recovery": {
+          "dropped_response_sequence_after_rollover": 0,
+          "replay_suffix_order_valid_across_rollover": true,
+          "resume_request_lrr_before_dropped_response": 2147483647,
+          "same_session_response_replayed": true,
+          "wrap_transition": {
+            "from_sequence": 2147483647,
+            "session_id": 2,
+            "to_sequence": 0
+          }
+        },
+        "session_id": 2,
+        "withheld_request_control_fault": {
+          "dropped_control_response_not_replayed_after_resume": true,
+          "dropped_rti_heartbeat_response_identity": [
+            2147483645,
+            2,
+            2
+          ],
+          "forwarded_heartbeat_sequence": 2,
+          "heartbeat_session_id": 2,
+          "response_to_matches_forwarded_heartbeat": true,
+          "withheld_service_request_identity": [
+            1,
+            2,
+            2
+          ]
+        }
+      }
+    }
+  },
+  "variant_alternative_base_fom": "",
+  "variant_alternative_disjoint_fom": "",
+  "variant_alternative_overlap_fom": ""
+}

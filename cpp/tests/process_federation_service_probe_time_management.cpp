@@ -1,4 +1,5 @@
 #include "process_federation_service_probe_time_management.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -25,8 +26,16 @@ using rti1516_2025::RTIambassadorFactory;
 using rti1516_2025::RtiConfiguration;
 
 std::filesystem::path resourcePath(std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
+}
+
+std::filesystem::path portableTckFomPath() {
+  return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "packages" /
+      "hla-rti-cpp-tck" / "fom" / "p0-tck.xml";
 }
 
 void writeText(
@@ -236,7 +245,7 @@ int runRegulatingClient(std::filesystem::path const& directory) {
   }
   rti->createFederationExecution(
       federationName,
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring(),
+      portableTckFomPath().wstring(),
       L"HLAinteger64Time");
   auto const handle = rti->joinFederationExecution(
       federateName, federateType, federationName);

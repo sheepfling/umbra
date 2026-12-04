@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="6" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.attribute-interaction-contract/evoked" time="0.315">
+  </testcase>
+  <testcase name="cpp-tck.attribute-interaction-contract/immediate" time="0.502">
+  </testcase>
+<testcase name="cpp-tck.object-removal-order-classification/evoked" time="0.254">
+  </testcase>
+  <testcase name="cpp-tck.object-removal-order-classification/immediate" time="0.22">
+  </testcase>
+<testcase name="cpp-tck.timestamped-directed-interactions/evoked" time="0.207">
+  </testcase>
+  <testcase name="cpp-tck.timestamped-directed-interactions/immediate" time="0.282">
+  </testcase>
+</testsuite>

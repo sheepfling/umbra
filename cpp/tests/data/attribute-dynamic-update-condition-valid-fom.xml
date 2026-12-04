@@ -12,6 +12,7 @@
                 <updateCondition>At caller request</updateCondition>
                 <transportation>HLAreliable</transportation>
                 <order>Receive</order>
+                <semantics>Test fixture for a valid conditional update condition.</semantics>
             </attribute>
             <attribute>
                 <name>UmbraPeriodicCondition</name>
@@ -20,6 +21,7 @@
                 <updateCondition>10 updates/minute</updateCondition>
                 <transportation>HLAreliable</transportation>
                 <order>Receive</order>
+                <semantics>Test fixture for a valid periodic update condition.</semantics>
             </attribute>
             <attribute>
                 <name>UmbraPartialConditionalCondition</name>
@@ -27,6 +29,7 @@
                 <updateType>Conditional</updateType>
                 <transportation>HLAreliable</transportation>
                 <order>Receive</order>
+                <semantics>Test fixture for a missing conditional update condition.</semantics>
             </attribute>
             <attribute>
                 <name>UmbraStaticOnChange</name>
@@ -35,6 +38,7 @@
                 <updateCondition>On change</updateCondition>
                 <transportation>HLAreliable</transportation>
                 <order>Receive</order>
+                <semantics>Test fixture for update-condition scope.</semantics>
             </attribute>
         </objectClass>
     </objects>

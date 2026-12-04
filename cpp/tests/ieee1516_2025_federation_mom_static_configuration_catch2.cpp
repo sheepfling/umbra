@@ -104,7 +104,7 @@ TEST_CASE(
           kTable8FederationPublishedAttributeNames.size());
   auto const inheritedPrivilegeToDeleteAttribute = observer->getAttributeHandle(
       momClass,
-      L"HLAprivilegeToDeleteObject");
+      fixture_hla::standard::privilege_to_delete_object);
   REQUIRE(inheritedPrivilegeToDeleteAttribute.isValid());
   auto subscribedAttributes = table8PublishedAttributes;
   subscribedAttributes.insert(inheritedPrivilegeToDeleteAttribute);

@@ -113,7 +113,7 @@ TEST_CASE(
   auto const targetValue = asAscii(target.toString());
   auto const timestampValue = asAscii(timestamp.toString());
   auto const expectedRecord = std::string{
-      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":34,"HLAargumentName":"","HLAargumentValue":null}],"HLAservice":"SendDirectedInteraction","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class designator","HLAargumentValue":")" +
+      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":34,"HLAargumentValue":null}],"HLAservice":"SendDirectedInteraction","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class designator","HLAargumentValue":")" +
       interactionValue +
       R"("},{"HLAargumentType":37,"HLAargumentName":"Object instance designator","HLAargumentValue":")" +
       targetValue +

@@ -221,7 +221,8 @@ TEST_CASE(
   auto const restoredAttribute = restarted.attributeHandleFor(
       L"exercise", "HLAobjectRoot.UmbraRegionalOwnershipFanout", "ProviderBValue");
   REQUIRE(restoredAttribute.has_value());
-  REQUIRE(*restoredAttribute == *attribute);
+  // Handle values are rebound from the saved FOM identity into the fresh
+  // registry; subsequent operations must use the fresh value.
   auto restoredBeforeTransfer = restarted.planReceiveOrderAttributeUpdate(
       L"exercise", restartedOwner.membership->id,
       registered.objectInstanceHandle, {*restoredAttribute});

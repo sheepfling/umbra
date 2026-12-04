@@ -111,8 +111,8 @@ TEST_CASE(
     auto const initialReportText = readTextFile(sourceReportFile);
 
     sourceObjectClass = owner->getObjectClassHandle(
-        L"HLAobjectRoot.UmbraAttributeFixtureBase.UmbraAttributeFixtureChild");
-    sourceAttribute = owner->getAttributeHandle(sourceObjectClass, L"ReliableBaseA");
+        fixture_hla::fom::attribute_fixture_child);
+    sourceAttribute = owner->getAttributeHandle(sourceObjectClass, fixture_hla::fixture::reliable_base_a);
     REQUIRE(sourceObjectClass.isValid());
     REQUIRE(sourceAttribute.isValid());
     AttributeHandleSet const attributes{sourceAttribute};
@@ -265,6 +265,12 @@ TEST_CASE(
         L"subscriber",
         federationName));
     REQUIRE(freshOwnerHandle == sourceOwnerHandle);
+    auto const freshOwnerObjectClass = owner->getObjectClassHandle(
+        fixture_hla::fom::attribute_fixture_child);
+    auto const freshOwnerAttribute = owner->getAttributeHandle(
+        freshOwnerObjectClass, fixture_hla::fixture::reliable_base_a);
+    REQUIRE(freshOwnerObjectClass.isValid());
+    REQUIRE(freshOwnerAttribute.isValid());
     suppressDeclarationRelevanceAdvisories(*owner);
     suppressDeclarationRelevanceAdvisories(*requester);
 
@@ -315,7 +321,7 @@ TEST_CASE(
         ownerReports.divestitureConfirmationReports.front();
     REQUIRE(restoredConfirmation.objectInstance == sourceObjectInstance);
     REQUIRE(restoredConfirmation.attributes ==
-            AttributeHandleSet{sourceAttribute});
+            AttributeHandleSet{freshOwnerAttribute});
     REQUIRE(variableLengthDataBytes(restoredConfirmation.userSuppliedTag) ==
             acquisitionTagBytes);
     REQUIRE(requesterReports.attributeOwnershipAcquisitionReports.empty());

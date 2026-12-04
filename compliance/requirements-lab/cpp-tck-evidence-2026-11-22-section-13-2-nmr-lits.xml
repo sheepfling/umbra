@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.nmr-lits-below-galt-immediate-grant/evoked" time="0.742">
+  </testcase>
+  <testcase name="cpp-tck.nmr-lits-below-galt-immediate-grant/immediate" time="0.88">
+  </testcase>
+</testsuite>

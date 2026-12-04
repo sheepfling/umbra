@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/federation/embedded_transport.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/hla_names.hpp"
 #include "hla_test_names.hpp"
 
@@ -108,7 +109,7 @@ TEST_CASE(
   auto lost = makeRti();
   auto survivor = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
   REQUIRE_NOTHROW(lost->connect(lostCallbacks, HLA_EVOKED));
   REQUIRE_NOTHROW(survivor->connect(survivorCallbacks, HLA_EVOKED));
@@ -204,7 +205,7 @@ TEST_CASE(
   auto lost = makeRti();
   auto survivor = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
   REQUIRE_NOTHROW(lost->connect(lostCallbacks, HLA_IMMEDIATE));
   REQUIRE_NOTHROW(survivor->connect(survivorCallbacks, HLA_IMMEDIATE));

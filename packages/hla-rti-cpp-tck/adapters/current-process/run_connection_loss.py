@@ -35,7 +35,7 @@ DEFAULT_FOM = (
     / "examples"
     / "RestaurantFOMmodule-2025.xml"
 )
-DEFAULT_FEDERATE_LOST_MOM_REPORT_FOM = (
+DEFAULT_P0_FOM = (
     Path(__file__).resolve().parents[2] / "fom" / "p0-tck.xml"
 )
 DEFAULT_MIM = (
@@ -50,6 +50,12 @@ FEDERATE_LOST_MOM_REPORT_SCENARIOS = frozenset(
     {
         "cpp-tck.federate-lost-mom-report",
         "cpp-tck.federate-lost-mom-report-contract",
+    }
+)
+SAVE_FAILURE_CONNECTION_LOSS_SCENARIOS = frozenset(
+    {
+        "cpp-tck.connection-loss-cleanup",
+        "cpp-tck.connection-loss-cleanup-contract",
     }
 )
 
@@ -104,10 +110,7 @@ def parse_arguments() -> argparse.Namespace:
         type=Path,
         help="Preserve adapter marker files and fixture diagnostics in this directory",
     )
-    parser.add_argument(
-        "--interaction-class",
-        default="HLAinteractionRoot.CustomerTransactions.FoodServed.MainCourseServed",
-    )
+    parser.add_argument("--interaction-class")
     parser.add_argument(
         "--cutoff-interaction-class",
         help="Application interaction used by the lost-federate TSO-cutoff case",
@@ -121,9 +124,20 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--junit", type=Path)
     arguments = parser.parse_args()
     lost_mom_report = arguments.scenario in FEDERATE_LOST_MOM_REPORT_SCENARIOS
+    save_failure_connection_loss = (
+        arguments.scenario in SAVE_FAILURE_CONNECTION_LOSS_SCENARIOS
+    )
     if arguments.fom_path is None:
         arguments.fom_path = (
-            DEFAULT_FEDERATE_LOST_MOM_REPORT_FOM if lost_mom_report else DEFAULT_FOM
+            DEFAULT_P0_FOM
+            if lost_mom_report or save_failure_connection_loss
+            else DEFAULT_FOM
+        )
+    if arguments.interaction_class is None:
+        arguments.interaction_class = (
+            "HLAinteractionRoot.TckInteraction"
+            if save_failure_connection_loss
+            else "HLAinteractionRoot.CustomerTransactions.FoodServed.MainCourseServed"
         )
     if arguments.cutoff_interaction_class is None:
         arguments.cutoff_interaction_class = (
@@ -338,9 +352,23 @@ def run_one(
                     junit,
                 ),
                 check=False,
+                capture_output=True,
+                text=True,
+                errors="replace",
                 timeout=arguments.scenario_timeout_s,
             )
         except subprocess.TimeoutExpired as error:
+            for label, output in (("stdout", error.stdout), ("stderr", error.stderr)):
+                if output:
+                    decoded = (
+                        output.decode("utf-8", errors="replace")
+                        if isinstance(output, bytes)
+                        else output
+                    )
+                    print(
+                        f"portable TCK {label} before timeout:\n{decoded.rstrip()}",
+                        file=sys.stderr,
+                    )
             fixture_error = marker_directory / "public-server-loss.error"
             receiver_closed = marker_directory / "receiver-closed.ok"
             fixture_status = fixture.poll()
@@ -369,6 +397,21 @@ def run_one(
             ET.parse(junit).getroot() if junit.is_file() else ET.Element("testsuite")
         )
         if tck_result.returncode != 0:
+            print(
+                "portable TCK exited with code "
+                f"{tck_result.returncode}; results_written={results.is_file()}, "
+                f"junit_written={junit.is_file()}",
+                file=sys.stderr,
+            )
+            for label, output in (
+                ("stdout", tck_result.stdout),
+                ("stderr", tck_result.stderr),
+            ):
+                if output:
+                    print(
+                        f"portable TCK {label}:\n{output.rstrip()}",
+                        file=sys.stderr,
+                    )
             fixture_error = marker_directory / "public-server-loss.error"
             receiver_closed = marker_directory / "receiver-closed.ok"
             allocated_reports = marker_directory / "service-report-files.txt"

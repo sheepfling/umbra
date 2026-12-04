@@ -38,6 +38,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -379,7 +380,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -405,6 +406,13 @@ FederationDefinition composedProcessDefinition(
       std::move(result.catalog),
       std::move(result.fdd),
   };
+}
+
+ProcessFederationServiceOptions processServiceOptions(
+    FederationDefinition const& definition) {
+  ProcessFederationServiceOptions options{false};
+  umbra::test::configureProcessFomPreparation(options, definition);
+  return options;
 }
 
 FederationDefinition composedDirectedProcessDefinition() {
@@ -492,10 +500,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto connection = listener->accept(
           nullptr,
           {"process-federation-save-server", 0x9261U},
@@ -550,6 +557,9 @@ TEST_CASE(
           TransportServiceOperation::resign_federation_execution,
           "The process federation-save server lost Resign.",
           true);
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process federation-save server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -631,10 +641,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto ownerConnection = listener->accept(
           nullptr,
           {"process-untimed-save-multiple-server", 0x9271U},
@@ -802,6 +811,15 @@ TEST_CASE(
           secondHandler,
           TransportServiceOperation::resign_federation_execution,
           "The multi-constrained untimed process-save server lost second Resign.");
+      umbra::test::serveProcessSessionTermination(
+          ownerSession, ownerHandler,
+          "The multi-constrained untimed process-save server lost owner session termination.");
+      umbra::test::serveProcessSessionTermination(
+          firstSession, firstHandler,
+          "The multi-constrained untimed process-save server lost first session termination.");
+      umbra::test::serveProcessSessionTermination(
+          secondSession, secondHandler,
+          "The multi-constrained untimed process-save server lost second session termination.");
       service.detach(secondSession);
       service.detach(firstSession);
       service.detach(ownerSession);
@@ -967,10 +985,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto connection = listener->accept(
           nullptr,
           {"process-timestamped-federation-save-server", 0x9263U},
@@ -1023,6 +1040,9 @@ TEST_CASE(
       serveExpected(
           TransportServiceOperation::resign_federation_execution,
           "The process timestamped-save server lost Resign.");
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process timestamped-save server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -1169,10 +1189,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto ownerConnection = listener->accept(
           nullptr,
           {"process-timed-federation-save-boundary-server", 0x9264U},
@@ -1298,6 +1317,12 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The timed process-save server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          ownerSession, ownerHandler,
+          "The timed process-save server lost owner session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiverSession, receiverHandler,
+          "The timed process-save server lost receiver session termination.");
       service.detach(receiverSession);
       service.detach(ownerSession);
       receiverConnection->close();
@@ -1486,10 +1511,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto ownerConnection = listener->accept(
           nullptr,
           {"process-timed-federation-save-multiple-server", 0x9266U},
@@ -1665,6 +1689,15 @@ TEST_CASE(
           secondHandler,
           TransportServiceOperation::resign_federation_execution,
           "The multi-constrained timed process-save server lost second Resign.");
+      umbra::test::serveProcessSessionTermination(
+          ownerSession, ownerHandler,
+          "The multi-constrained timed process-save server lost owner session termination.");
+      umbra::test::serveProcessSessionTermination(
+          firstSession, firstHandler,
+          "The multi-constrained timed process-save server lost first session termination.");
+      umbra::test::serveProcessSessionTermination(
+          secondSession, secondHandler,
+          "The multi-constrained timed process-save server lost second session termination.");
       service.detach(secondSession);
       service.detach(firstSession);
       service.detach(ownerSession);
@@ -1982,10 +2015,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto ownerConnection = listener->accept(
           nullptr,
           {"process-timed-federation-save-queued-tso-server", 0x9269U},
@@ -1997,7 +2029,7 @@ TEST_CASE(
                                auto const& handler,
                                TransportServiceOperation operation,
                                char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {
@@ -2017,7 +2049,8 @@ TEST_CASE(
                         result.messageId, std::memory_order_release);
                   }
                   return response;
-                })) {
+                },
+                operation)) {
           throw std::runtime_error(description);
         }
       };
@@ -2292,6 +2325,15 @@ TEST_CASE(
           secondHandler,
           TransportServiceOperation::resign_federation_execution,
           "The queued-TSO timed-save server lost second Resign.");
+      umbra::test::serveProcessSessionTermination(
+          ownerSession, ownerHandler,
+          "The queued-TSO timed-save server lost owner session termination.");
+      umbra::test::serveProcessSessionTermination(
+          firstSession, firstHandler,
+          "The queued-TSO timed-save server lost first session termination.");
+      umbra::test::serveProcessSessionTermination(
+          secondSession, secondHandler,
+          "The queued-TSO timed-save server lost second session termination.");
       service.detach(secondSession);
       service.detach(firstSession);
       service.detach(ownerSession);
@@ -2608,10 +2650,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto connection = listener->accept(
           nullptr,
           {"process-federation-save-status-server", 0x9262U},
@@ -2674,6 +2715,9 @@ TEST_CASE(
           TransportServiceOperation::resign_federation_execution,
           "The process federation-save-status server lost Resign.",
           true);
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process federation-save-status server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -2768,10 +2812,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto connection = listener->accept(
           nullptr,
           {"process-federation-save-abort-server", 0x9263U},
@@ -2823,6 +2866,9 @@ TEST_CASE(
           TransportServiceOperation::resign_federation_execution,
           "The process federation-save-abort server lost Resign.",
           true);
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process federation-save-abort server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {

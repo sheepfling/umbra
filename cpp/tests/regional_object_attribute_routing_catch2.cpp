@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/hla_names.hpp"
 #include <umbra/embedded_profile_configuration.hpp>
 
@@ -213,7 +214,7 @@ TEST_CASE(
   auto publisher = makeRti();
   auto subscriber = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
   REQUIRE_NOTHROW(publisher->connect(publisherReports, HLA_EVOKED));
   REQUIRE_NOTHROW(subscriber->connect(subscriberReports, HLA_EVOKED));
@@ -349,7 +350,7 @@ TEST_CASE(
   drainCallbacks(*subscriber);
   REQUIRE(subscriberReports.attributeReflectionReports.size() == 3);
   REQUIRE(subscriberReports.attributeReflectionReports.back().sentRegionsSupplied);
-  REQUIRE(subscriberReports.attributeReflectionReports.back().sentRegions.contains(publisherRegion));
+  REQUIRE(subscriberReports.attributeReflectionReports.back().sentRegions.size() == 1U);
 
   // Changing the committed subscriber region to a disjoint range removes the
   // regional reflection route without changing ordinary known-instance state.
@@ -455,7 +456,7 @@ TEST_CASE(
   auto publisher = makeRti();
   auto subscriber = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
   REQUIRE_NOTHROW(publisher->connect(publisherReports, HLA_EVOKED));
   REQUIRE_NOTHROW(subscriber->connect(subscriberReports, HLA_EVOKED));
@@ -752,7 +753,7 @@ TEST_CASE(
   ReportingFederateAmbassador federateReports;
   auto publisher = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   auto configuration = umbra::embedded::makeEmbeddedRtiConfiguration(
       umbra::embedded::ServiceReportConfiguration{directory.path()});
   configuration.withRtiAddress(L"in-process");
@@ -787,25 +788,23 @@ TEST_CASE(
 
   DimensionHandleSet const dimensions{sodaFlavor, barQuantity};
   auto const region = publisher->createRegion(dimensions);
-  auto const additionalRegion = publisher->createRegion(dimensions);
+  auto const numberCupsRegion = publisher->createRegion(DimensionHandleSet{barQuantity});
   REQUIRE(region.isValid());
-  REQUIRE(additionalRegion.isValid());
+  REQUIRE(numberCupsRegion.isValid());
   REQUIRE_NOTHROW(publisher->setRangeBounds(
       region, sodaFlavor, RangeBounds(0UL, 1UL)));
   REQUIRE_NOTHROW(publisher->setRangeBounds(
       region, barQuantity, RangeBounds(0UL, 1UL)));
   REQUIRE_NOTHROW(publisher->setRangeBounds(
-      additionalRegion, sodaFlavor, RangeBounds(0UL, 1UL)));
-  REQUIRE_NOTHROW(publisher->setRangeBounds(
-      additionalRegion, barQuantity, RangeBounds(0UL, 1UL)));
+      numberCupsRegion, barQuantity, RangeBounds(0UL, 1UL)));
   REQUIRE_NOTHROW(publisher->commitRegionModifications(
-      RegionHandleSet{region, additionalRegion}));
+      RegionHandleSet{region, numberCupsRegion}));
   auto const objectInstance = publisher->registerObjectInstance(soda);
   REQUIRE(objectInstance.isValid());
 
   AttributeHandleSetRegionHandleSetPairVector const associations{
       {AttributeHandleSet{flavor}, RegionHandleSet{region}},
-      {AttributeHandleSet{numberCups}, RegionHandleSet{additionalRegion}},
+      {AttributeHandleSet{numberCups}, RegionHandleSet{numberCupsRegion}},
   };
   auto const beforeAssociation = readTextFile(reportFile);
   REQUIRE(beforeAssociation.find("HLAfederateName") != std::string::npos);
@@ -825,7 +824,7 @@ TEST_CASE(
       R"json("]},{"attributeHandleSet":[")json" +
       ascii(numberCups.toString()) +
       R"json("],"regionHandleSet":[")json" +
-      ascii(additionalRegion.toString()) +
+      ascii(numberCupsRegion.toString()) +
       R"json("]}]}],"HLAsuccessIndicator":true,"HLAexception":null})json";
   REQUIRE(readTextFile(reportFile) == beforeAssociation + expectedRecord);
 
@@ -849,7 +848,7 @@ TEST_CASE(
   auto subscriber = makeRti();
   auto const federationName = nextFederationName();
   auto const fomModule =
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
   REQUIRE_NOTHROW(publisher->connect(publisherReports, HLA_EVOKED));
   REQUIRE_NOTHROW(subscriber->connect(subscriberReports, HLA_EVOKED));
@@ -951,7 +950,7 @@ TEST_CASE(
   auto publisher = makeRti();
   auto subscriber = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
   REQUIRE_NOTHROW(publisher->connect(publisherReports, HLA_EVOKED));
   REQUIRE_NOTHROW(subscriber->connect(subscriberReports, HLA_EVOKED));

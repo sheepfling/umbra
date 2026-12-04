@@ -184,36 +184,85 @@ class SegmentConnectionLossAmbassador final : public NullFederateAmbassador {
 
 TEST_CASE(
     "Process federation service host serves multiple public RTI clients",
-    "[integration][foundation][transport][process-service-host]"
+    "[integration][internal][foundation][transport][process-service-host]"
     "[public-endpoint][2025]") {
   EmbeddedFederationRegistry registry;
+  std::promise<void> pendingSocketAccepted;
+  auto pendingSocketAcceptedFuture = pendingSocketAccepted.get_future();
+  std::atomic_bool firstPendingSocketAccepted{false};
+  umbra::detail::ProcessFederationServiceHostOptions hostOptions;
+  hostOptions.onPendingSocketAcceptedForTesting = [&] {
+    if (!firstPendingSocketAccepted.exchange(true, std::memory_order_acq_rel)) {
+      pendingSocketAccepted.set_value();
+    }
+  };
   ProcessFederationServiceHost host(
       registry,
       FederationDefinition{},
       {"127.0.0.1", 0U},
-      {"umbra-process-federation-service-host-test", 0xB810U});
+      {"umbra-process-federation-service-host-test", 0xB810U},
+      umbra::detail::ProcessFederationServiceOptions{},
+      std::move(hostOptions));
   REQUIRE(host.address().port != 0U);
 
   host.start();
+  auto const stalledPeer =
+      platform::connectSocket("127.0.0.1", host.address().port);
+  auto const stalledSocketAccepted = pendingSocketAcceptedFuture.wait_for(
+      std::chrono::seconds(2)) == std::future_status::ready;
+  if (!stalledSocketAccepted) {
+    platform::closeSocket(stalledPeer);
+    host.stop();
+  }
+  REQUIRE(stalledSocketAccepted);
+
   NullFederateAmbassador firstFederate;
   NullFederateAmbassador secondFederate;
   auto firstRti = makeRti();
   auto secondRti = makeRti();
-  auto const firstConnection = firstRti->connect(
-      firstFederate,
-      HLA_EVOKED,
-      configurationFor(host.address().port, L"process-host-first-client"));
+  std::promise<std::exception_ptr> firstConnectCompletion;
+  auto firstConnectCompletionFuture = firstConnectCompletion.get_future();
+  std::atomic_bool firstConnectionAddressUsed{false};
+  std::thread firstConnectThread([&] {
+    try {
+      auto const connection = firstRti->connect(
+          firstFederate,
+          HLA_EVOKED,
+          configurationFor(host.address().port, L"process-host-first-client"));
+      firstConnectionAddressUsed.store(
+          connection.addressUsed,
+          std::memory_order_release);
+      firstConnectCompletion.set_value(nullptr);
+    } catch (...) {
+      firstConnectCompletion.set_value(std::current_exception());
+    }
+  });
+  auto const firstConnectedBeforeReleasingStalledPeer =
+      firstConnectCompletionFuture.wait_for(std::chrono::seconds(2)) ==
+      std::future_status::ready;
+  platform::closeSocket(stalledPeer);
+  if (!firstConnectedBeforeReleasingStalledPeer &&
+      firstConnectCompletionFuture.wait_for(std::chrono::seconds(2)) !=
+          std::future_status::ready) {
+    host.stop();
+  }
+  auto const firstConnectFailure = firstConnectCompletionFuture.get();
+  firstConnectThread.join();
+  REQUIRE((firstConnectedBeforeReleasingStalledPeer && firstConnectFailure == nullptr));
+
   auto const secondConnection = secondRti->connect(
       secondFederate,
       HLA_EVOKED,
       configurationFor(host.address().port, L"process-host-second-client"));
 
-  REQUIRE(firstConnection.addressUsed);
-  REQUIRE(secondConnection.addressUsed);
+  REQUIRE((firstConnectionAddressUsed.load(std::memory_order_acquire) &&
+           secondConnection.addressUsed));
   REQUIRE_THROWS(firstRti->destroyFederationExecution(L"process-host-absent"));
   REQUIRE_THROWS(secondRti->destroyFederationExecution(L"process-host-absent"));
-  REQUIRE_NOTHROW(firstRti->disconnect());
-  REQUIRE_NOTHROW(secondRti->disconnect());
+  REQUIRE_NOTHROW([&] {
+    firstRti->disconnect();
+    secondRti->disconnect();
+  }());
 
   host.stop();
   REQUIRE_FALSE(host.running());
@@ -222,7 +271,7 @@ TEST_CASE(
 
 TEST_CASE(
     "Process federation service host aborts a session on a foreign-session heartbeat",
-    "[integration][internal][transport][process-service-host]"
+    "[integration][internal][foundation][transport][process-service-host]"
     "[process-session-protocol-abort][invalid-session-id]") {
   EmbeddedFederationRegistry registry;
   ProcessFederationServiceHost host(
@@ -256,7 +305,7 @@ TEST_CASE(
 
 TEST_CASE(
     "Process federation service host aborts a session on an invalid sequence number",
-    "[integration][internal][transport][process-service-host]"
+    "[integration][internal][foundation][transport][process-service-host]"
     "[process-session-protocol-abort][invalid-sequence-number]") {
   EmbeddedFederationRegistry registry;
   ProcessFederationServiceHost host(
@@ -299,7 +348,7 @@ TEST_CASE(
 
 TEST_CASE(
     "Process federation client aborts its session on an invalid inbound sequence number",
-    "[integration][internal][transport][process-session-protocol-abort]"
+    "[integration][internal][foundation][transport][process-session-protocol-abort]"
     "[invalid-sequence-number][federate-side]") {
   platform::initializeSocketRuntime();
   std::uint16_t port = 0U;
@@ -393,7 +442,7 @@ TEST_CASE(
 
 TEST_CASE(
     "Public C++ clients on one partition lose access while the shared coordinator continues",
-    "[integration][internal][2025][connection][process-service-host]"
+    "[integration][internal][foundation][2025][connection][process-service-host]"
     "[authoritative-coordinator-ingress-partition]") {
   EmbeddedFederationRegistry registry;
   umbra::detail::ProcessFederationServiceOptions serviceOptions;
@@ -680,7 +729,7 @@ TEST_CASE(
 
 TEST_CASE(
     "Process federation service host consumes RID timeout settings without injected options",
-    "[integration][internal][transport][process-service-host]"
+    "[integration][internal][foundation][transport][process-service-host]"
     "[table31-timeout-settings-rid][no-normative-mapping]") {
   TemporaryRidFiles files;
   auto const ridFile = files.writePrivateFile(
@@ -837,7 +886,7 @@ TEST_CASE(
 
 TEST_CASE(
     "Public C++ FED_INT_HEART configuration keeps an idle process session active",
-    "[integration][internal][connection][configuration][process-service-host]"
+    "[integration][internal][foundation][connection][configuration][process-service-host]"
     "[federate-heartbeat][federate-heartbeat-configuration]") {
   EmbeddedFederationRegistry registry;
   ProcessFederationServiceHost host(
@@ -872,7 +921,7 @@ TEST_CASE(
 
 TEST_CASE(
     "Public C++ FED_TIMEOUT_RECONNECT configuration sets the process recovery window",
-    "[integration][internal][connection][configuration][process-service-host]"
+    "[integration][internal][foundation][connection][configuration][process-service-host]"
     "[federate-reconnect-timeout][federate-reconnect-timeout-configuration]") {
   bool defaultsApplied = false;
   bool defaultsFailedToParse = false;
@@ -946,7 +995,7 @@ TEST_CASE(
 
 TEST_CASE(
     "Process federation client reports failure after FED_TIMEOUT_RECONNECT expires",
-    "[integration][internal][connection][configuration][process-service-host]"
+    "[integration][internal][foundation][connection][configuration][process-service-host]"
     "[federate-reconnect-timeout][federate-reconnect-timeout-effect]") {
   auto listener = ProcessTransportListener::listen({"127.0.0.1", 0U});
   REQUIRE(listener != nullptr);
@@ -1017,7 +1066,7 @@ TEST_CASE(
 
 TEST_CASE(
     "Public C++ FED_TIMEOUT_HEART starts recovery when RTI heartbeat replies stop",
-    "[integration][internal][connection][configuration][process-service-host]"
+    "[integration][internal][foundation][connection][configuration][process-service-host]"
     "[federate-heartbeat-timeout][federate-heartbeat-timeout-effect]") {
   bool defaultsApplied = false;
   bool defaultsFailedToParse = false;
@@ -1197,11 +1246,18 @@ TEST_CASE(
       if (!replacementSession.receiveResumeRequest(resumeRequest)) {
         throw std::runtime_error("client did not send a Resume Request");
       }
+      // New Session Status consumes sequence zero, so the first service reply
+      // is sequence one and is the last RTI sequence received before recovery.
       if (resumeRequest.sessionId != replacementConnection->sessionId() ||
-          resumeRequest.lastReceivedRtiSequenceNumber != 0U ||
+          resumeRequest.lastReceivedRtiSequenceNumber != 1U ||
           resumeRequest.oldestAvailableFederateSequenceNumber != 1U) {
         throw std::runtime_error(
-            "client Resume Request did not describe its retained request suffix");
+            "client Resume Request did not describe its retained request suffix: "
+            "session=" + std::to_string(resumeRequest.sessionId) + "/" +
+            std::to_string(replacementConnection->sessionId()) + ", last-received=" +
+            std::to_string(resumeRequest.lastReceivedRtiSequenceNumber) +
+            ", oldest-available=" +
+            std::to_string(resumeRequest.oldestAvailableFederateSequenceNumber));
       }
 
       reportedLrfBeforeRetainedHistory = true;
@@ -1249,6 +1305,21 @@ TEST_CASE(
     } catch (...) {
     }
   }
+
+  std::string serverFailureMessage;
+  if (serverFailure) {
+    try {
+      std::rethrow_exception(serverFailure);
+    } catch (std::exception const& error) {
+      serverFailureMessage = error.what();
+    }
+  }
+  INFO("Resume-history server stages: first-request="
+       << receivedAndAcknowledgedFirstRequest << ", pending-request="
+       << receivedPendingRequest << ", reported-insufficient-history="
+       << reportedLrfBeforeRetainedHistory << ", server-failed="
+       << static_cast<bool>(serverFailure) << ", server-error="
+       << serverFailureMessage);
 
   REQUIRE(requestStatus == std::future_status::ready);
   REQUIRE_FALSE(serverFailure);

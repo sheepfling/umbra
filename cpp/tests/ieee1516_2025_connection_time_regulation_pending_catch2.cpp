@@ -40,6 +40,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -387,6 +388,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -435,7 +440,8 @@ FederationDefinition composedProcessDefinition(
   auto result = composer.compose(modules);
   if (result.status != FomCompositionStatus::valid || !result.catalog ||
       !result.fdd) {
-    throw std::runtime_error("The public process FOM did not compose.");
+    throw std::runtime_error(
+        "The public process FOM did not compose: " + result.diagnostics);
   }
   return {
       std::move(result.modules),
@@ -525,17 +531,33 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions;
+      umbra::test::configureProcessFomPreparation(serviceOptions, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), std::move(serviceOptions));
       auto connection = listener->accept(
           nullptr,
           {"process-time-advance-time-regulation-pending-server", 0x9207U},
           [](std::wstring) {},
           [](std::wstring) { return false; });
+      std::atomic_bool serverTimedOut = false;
+      std::jthread timeoutGuard([connection, &serverTimedOut](
+                                    std::stop_token stop) {
+        std::mutex waitMutex;
+        std::condition_variable_any waitCondition;
+        std::unique_lock waitLock(waitMutex);
+        waitCondition.wait_for(
+            waitLock, stop, std::chrono::seconds(10), [] { return false; });
+        if (!stop.stop_requested()) {
+          serverTimedOut = true;
+          connection->close();
+        }
+      });
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serveExpected = [&](TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
+        return umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
             session, handler,
             [&](TransportServiceMessage const& request) {
               if (request.operation != operation) {
@@ -543,7 +565,8 @@ TEST_CASE(
                     "The process time-regulation-pending server received an unexpected operation.");
               }
               return handler(request);
-            });
+            },
+            operation);
       };
       if (!serveExpected(TransportServiceOperation::create_federation_execution) ||
           !serveExpected(TransportServiceOperation::join_federation_execution) ||
@@ -552,6 +575,14 @@ TEST_CASE(
           !serveExpected(TransportServiceOperation::resign_federation_execution)) {
         throw std::runtime_error(
             "The process time-regulation-pending server lost a temporal request.");
+      }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process time-regulation-pending server lost session termination.");
+      timeoutGuard.request_stop();
+      if (serverTimedOut) {
+        throw std::runtime_error(
+            "The process time-regulation-pending server timed out before Resign.");
       }
       service.detach(session);
       connection->close();
@@ -618,11 +649,15 @@ TEST_CASE(
       L"HLAinteractionRoot.CustomerTransactions.FoodServed.MainCourseServed";
 
   EmbeddedFederationRegistry registry;
+  auto definition = composedProcessDefinition();
+  ProcessFederationServiceOptions serviceOptions;
+  umbra::test::configureProcessFomPreparation(serviceOptions, definition);
   ProcessFederationServiceHost authority(
       registry,
-      composedProcessDefinition(),
+      definition,
       {"127.0.0.1", 0U},
-      {"process-time-regulation-implicit-advance-authority", 0x9237U});
+      {"process-time-regulation-implicit-advance-authority", 0x9237U},
+      serviceOptions);
   authority.start();
   REQUIRE(authority.address().port != 0U);
 

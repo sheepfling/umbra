@@ -364,9 +364,9 @@ MessageRetractionHandle UmbraRtiAmbassador::sendInteraction(
       umbra::detail::formatMomNull()};
   if (messageId != 0U) {
     returnedArgument = {
-        umbra::detail::MomArgumentType::message_retraction_handle,
+        umbra::detail::MomArgumentType::message_retraction_return,
         L"Message retraction designator",
-        umbra::detail::formatMomMessageRetractionHandle(messageId)};
+        umbra::detail::formatMomMessageRetractionReturn(true, messageId)};
   }
   // TSO admission is the accepted service boundary. Route the report through
   // the shared file-or-interaction selector only after the C++ registry has

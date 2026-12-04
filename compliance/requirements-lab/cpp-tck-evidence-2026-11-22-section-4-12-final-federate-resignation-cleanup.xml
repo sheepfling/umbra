@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.final-federate-resignation-cleanup/evoked" time="0.162">
+  </testcase>
+  <testcase name="cpp-tck.final-federate-resignation-cleanup/immediate" time="0.181">
+  </testcase>
+</testsuite>

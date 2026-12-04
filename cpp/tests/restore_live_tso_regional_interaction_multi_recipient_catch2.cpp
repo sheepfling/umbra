@@ -2,6 +2,7 @@
 
 #include "internal/fom/hla_names.hpp"
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -195,7 +196,7 @@ TEST_CASE(
   auto secondReceiver = makeRti();
   auto const federationName = nextFederationName();
   auto const fomModule =
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const parameterBytes[] = {0x4D, 0x55, 0x4C, 0x54, 0x49};
   unsigned char const tagBytes[] = {0x52, 0x45, 0x53, 0x54, 0x4F, 0x52, 0x45};
   ParameterHandleValueMap parameterValues;

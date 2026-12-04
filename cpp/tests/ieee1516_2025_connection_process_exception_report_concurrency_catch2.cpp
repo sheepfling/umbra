@@ -40,6 +40,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -332,6 +333,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -534,8 +539,11 @@ TEST_CASE(
     std::thread server([&] {
       try {
         EmbeddedFederationRegistry registry;
+        auto definition = composedProcessDefinition();
+        ProcessFederationServiceOptions serviceOptions{pushEvents};
+        umbra::test::configureProcessFomPreparation(serviceOptions, definition);
         ProcessFederationService service(
-            registry, composedProcessDefinition(), ProcessFederationServiceOptions{pushEvents});
+            registry, definition, serviceOptions);
         auto connection = listener->accept(
             nullptr, {"exception-report-concurrency-server", 0x9E25U},
             [](std::wstring) {}, [](std::wstring) { return false; });
@@ -545,6 +553,7 @@ TEST_CASE(
         }
         ProcessTransportSession session(connection);
         auto handler = service.handlerFor(session);
+        bool terminationReceived = false;
         while (ProcessTransportServiceDispatcher::serveOne(
             session, [&](TransportServiceMessage const& request) {
               requestIds.push_back(request.requestId);
@@ -561,7 +570,13 @@ TEST_CASE(
                 secondReportProcessed.open();
               }
               return response;
-            })) {}
+            },
+            &terminationReceived)) {
+        }
+        if (!terminationReceived || !session.sendCloseAcknowledgement()) {
+          throw std::runtime_error(
+              "The exception-report concurrency server did not acknowledge Terminate Session.");
+        }
         service.detach(session);
         connection->close();
       } catch (...) {

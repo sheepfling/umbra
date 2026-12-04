@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include "internal/fom/hla_names.hpp"
 
@@ -78,7 +79,7 @@ TEST_CASE(
   auto rti = makeRti();
   auto const federationName = nextFederationName();
   auto const fomModule =
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
   REQUIRE_NOTHROW(rti->connect(callbacks, HLA_EVOKED));
   REQUIRE_NOTHROW(rti->createFederationExecution(
@@ -208,8 +209,25 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const federationDefinition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions;
+      serviceOptions.createFomPreparation = [federationDefinition](
+          std::vector<std::wstring> const& fomModules,
+          std::optional<std::wstring> const& mimModule,
+          std::wstring const& logicalTimeImplementationName)
+          -> std::optional<umbra::detail::FederationDefinition> {
+        if (fomModules.size() != 1U ||
+            !fomModules.front().ends_with(L"server-owned-fom.xml") ||
+            mimModule ||
+            (!logicalTimeImplementationName.empty() &&
+             logicalTimeImplementationName !=
+                 federationDefinition.logicalTimeImplementationName)) {
+          return std::nullopt;
+        }
+        return federationDefinition;
+      };
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, federationDefinition, std::move(serviceOptions));
       auto connection = listener->accept(
           nullptr,
           {"process-mom-service-reporting-interlock-server", 0x9E51U},
@@ -256,6 +274,13 @@ TEST_CASE(
       serveExpected(
           TransportServiceOperation::resign_federation_execution,
           "The process MOM service-reporting fixture lost Resign.");
+      TransportResumeRequest terminationRequest;
+      if (session.receiveInitialFrame(terminationRequest) !=
+              ProcessTransportSession::InitialFrame::terminate_session ||
+          !session.sendCloseAcknowledgement()) {
+        throw std::runtime_error(
+            "The process MOM service-reporting fixture did not complete session termination.");
+      }
       service.detach(session);
       connection->close();
     } catch (...) {

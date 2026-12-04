@@ -4,6 +4,7 @@
 #include "internal/observability/pending_service_report_file_cleanup.hpp"
 #include "internal/observability/runtime_instrumentation.hpp"
 #include "internal/observability/service_report_store.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -129,9 +130,7 @@ TEST_CASE(
   std::error_code staleDirectory;
   std::filesystem::remove_all(directory, staleDirectory);
   auto const fomModule =
-      std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
-      "third_party" / "ieee1516.2-2025" / "resources" /
-      "examples" / "RestaurantFOMmodule-2025.xml";
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
   auto configuration = umbra::embedded::makeEmbeddedRtiConfiguration(
       umbra::embedded::ServiceReportConfiguration{directory});
   configuration.withRtiAddress(L"in-process");
@@ -209,9 +208,7 @@ TEST_CASE(
   std::error_code cleanupError;
   std::filesystem::remove_all(directory, cleanupError);
   auto const fomModule =
-      std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
-      "third_party" / "ieee1516.2-2025" / "resources" /
-      "examples" / "RestaurantFOMmodule-2025.xml";
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
   auto configuration = umbra::embedded::makeEmbeddedRtiConfiguration(
       umbra::embedded::ServiceReportConfiguration{directory});
   configuration.withRtiAddress(L"in-process");

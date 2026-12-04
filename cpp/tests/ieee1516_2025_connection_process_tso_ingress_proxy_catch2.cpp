@@ -33,6 +33,8 @@
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
+#include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 namespace {
 
@@ -56,6 +58,9 @@ using umbra::detail::ProcessTransportAddress;
 using umbra::detail::ProcessTransportProxyHost;
 
 std::filesystem::path resourcePath(std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -840,17 +845,16 @@ TEST_CASE(
          std::wstring const& logicalTimeImplementationName)
       -> std::optional<umbra::detail::FederationDefinition> {
     if (fomModules.size() != 1U ||
-        fomModules.front().find(L"RestaurantFOMmodule-2025.xml") ==
-            std::wstring::npos ||
+        fomModules.front().find(L"p0-tck.xml") == std::wstring::npos ||
         mimModule || (!logicalTimeImplementationName.empty() &&
                       logicalTimeImplementationName != L"HLAinteger64Time")) {
       return std::nullopt;
     }
-    return composedDefinition();
+    return composedDefinition(true);
   };
   ProcessFederationServiceHost authority(
       registry,
-      composedDefinition(),
+      composedDefinition(true),
       {"127.0.0.1", 0U},
       {"process-tso-ingress-proxy-authority", 0xB820U},
       std::move(serviceOptions));
@@ -872,13 +876,19 @@ TEST_CASE(
         senderIngress.address(),
         receiverIngress.address(),
         L"in-process-nmr",
-        false);
+        false,
+        std::nullopt,
+        HLA_IMMEDIATE,
+        true);
   }
   SECTION("NMRA through separate ingress endpoints") {
     verifyPublicArrivalScenario(
         senderIngress.address(),
         receiverIngress.address(),
         L"in-process-nmra",
+        true,
+        std::nullopt,
+        HLA_IMMEDIATE,
         true);
   }
 
@@ -1373,16 +1383,23 @@ TEST_CASE(
     "[federate.callback.receive-interaction][federate.callback.time-advance-grant]"
     "[2025]") {
   EmbeddedFederationRegistry registry;
+  auto const definition = composedDefinition();
+  umbra::detail::ProcessFederationServiceOptions firstOptions;
+  umbra::detail::ProcessFederationServiceOptions secondOptions;
+  umbra::test::configureProcessFomPreparation(firstOptions, definition);
+  umbra::test::configureProcessFomPreparation(secondOptions, definition);
   ProcessFederationServiceHost firstEndpoint(
       registry,
-      composedDefinition(),
+      definition,
       {"127.0.0.1", 0U},
-      {"process-tso-shared-registry-first-endpoint", 0xB823U});
+      {"process-tso-shared-registry-first-endpoint", 0xB823U},
+      std::move(firstOptions));
   ProcessFederationServiceHost secondEndpoint(
       registry,
-      composedDefinition(),
+      definition,
       {"127.0.0.1", 0U},
-      {"process-tso-shared-registry-second-endpoint", 0xB824U});
+      {"process-tso-shared-registry-second-endpoint", 0xB824U},
+      std::move(secondOptions));
   firstEndpoint.start();
   secondEndpoint.start();
 

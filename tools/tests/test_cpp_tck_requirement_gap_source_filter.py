@@ -8,6 +8,52 @@ from tools.query_rti_work import cpp_tck_requirement_gap_inventory
 
 
 class CppTckRequirementGapSourceFilterTests(unittest.TestCase):
+    def test_source_order_uses_numeric_page_and_line_before_clause_order(self) -> None:
+        source_rows = (
+            ("later-page", 45, 6, 1, "clause-4"),
+            ("early-later-line", 35, 64, 2, "clause-9"),
+            ("early-first-line", 35, 30, 3, "clause-8"),
+        )
+        requirements = {
+            requirement_id: {
+                "id": requirement_id,
+                "document_id": "hla-1516.2-2025",
+                "clause_id": clause_id,
+                "ordinal": ordinal,
+                "source": {
+                    "path": f"sections/semantic/clause-4/page-{page}.tex",
+                    "line": line,
+                },
+            }
+            for requirement_id, page, line, ordinal, clause_id in source_rows
+        }
+        catalog = {"kind": "portable-cpp-tck-catalog", "scenarios": []}
+
+        grouped = cpp_tck_requirement_gap_inventory(
+            requirements, catalog, [], limit=0
+        )
+        source_ordered = cpp_tck_requirement_gap_inventory(
+            requirements, catalog, [], limit=0, source_order=True
+        )
+
+        self.assertEqual(
+            [row["id"] for row in grouped["requirements"]],
+            ["later-page", "early-first-line", "early-later-line"],
+        )
+        self.assertEqual(
+            [row["id"] for row in source_ordered["requirements"]],
+            ["early-first-line", "early-later-line", "later-page"],
+        )
+        self.assertEqual(
+            [row["standard_section"] for row in source_ordered["groups"]],
+            [
+                "hla-1516.2-2025:clause-8",
+                "hla-1516.2-2025:clause-9",
+                "hla-1516.2-2025:clause-4",
+            ],
+        )
+        self.assertTrue(source_ordered["source_order"])
+
     def test_canonical_clause_filters_do_not_match_numeric_prefixes(self) -> None:
         first_id = "requirement-clause-12-1"
         prefix_collision_id = "requirement-clause-12-11"

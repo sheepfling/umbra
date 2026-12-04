@@ -184,6 +184,16 @@ TEST_CASE(
   REQUIRE(restored.status ==
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.ownershipAcquisitionWorkItems.size() == 1U);
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  auto const restartedCheerfulness = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Cheerfulness");
+  REQUIRE(restartedEfficiency.has_value());
+  REQUIRE(restartedCheerfulness.has_value());
+  std::set<std::uint64_t> const restartedEfficiencyOnly{*restartedEfficiency};
+  std::set<std::uint64_t> const restartedCheerfulnessOnly{*restartedCheerfulness};
+  std::set<std::uint64_t> const restartedMixedAttributes{
+      *restartedEfficiency, *restartedCheerfulness};
   auto const restoredIfAvailableConfirmation = std::ranges::find_if(
       restored.ownershipAcquisitionWorkItems,
       [](umbra::detail::AttributeOwnershipAcquisitionWorkItem const& work) {
@@ -193,45 +203,45 @@ TEST_CASE(
   REQUIRE(restoredIfAvailableConfirmation->kind ==
       umbra::detail::AttributeOwnershipAcquisitionWorkKind::request_divestiture_confirmation);
   REQUIRE(restoredIfAvailableConfirmation->requestId == ifAvailable.requestId);
-  REQUIRE(restoredIfAvailableConfirmation->attributeHandles == cheerfulnessOnly);
+  REQUIRE(restoredIfAvailableConfirmation->attributeHandles == restartedCheerfulnessOnly);
   REQUIRE_FALSE(restarted.beginRequestDivestitureConfirmation(
       L"exercise", restartedOwner.membership->id,
       restartedRequester.membership->id, registered.objectInstanceHandle,
-      regularRequestId, false, efficiencyOnly));
+      regularRequestId, false, restartedEfficiencyOnly));
   REQUIRE(restarted.beginRequestDivestitureConfirmation(
       L"exercise", restartedOwner.membership->id,
       restartedRequester.membership->id, registered.objectInstanceHandle,
-      ifAvailable.requestId, true, cheerfulnessOnly));
+      ifAvailable.requestId, true, restartedCheerfulnessOnly));
   REQUIRE_FALSE(restarted.beginRequestDivestitureConfirmation(
       L"exercise", restartedOwner.membership->id,
       restartedRequester.membership->id, registered.objectInstanceHandle,
-      ifAvailable.requestId, true, cheerfulnessOnly));
+      ifAvailable.requestId, true, restartedCheerfulnessOnly));
   REQUIRE(restarted.attributeOwnedByFederate(
       L"exercise", restartedOwner.membership->id,
-      registered.objectInstanceHandle, *efficiency).ownedByRequestingFederate);
+      registered.objectInstanceHandle, *restartedEfficiency).ownedByRequestingFederate);
   REQUIRE(restarted.attributeOwnedByFederate(
       L"exercise", restartedOwner.membership->id,
-      registered.objectInstanceHandle, *cheerfulness).ownedByRequestingFederate);
+      registered.objectInstanceHandle, *restartedCheerfulness).ownedByRequestingFederate);
 
   auto confirmed = restarted.planConfirmDivestiture(
       L"exercise", restartedOwner.membership->id,
-      registered.objectInstanceHandle, mixedAttributes, divestitureTag);
+      registered.objectInstanceHandle, restartedMixedAttributes, divestitureTag);
   REQUIRE(confirmed.status == umbra::detail::ConfirmDivestitureStatus::applied);
   REQUIRE(confirmed.notifications.size() == 1U);
   auto const& notification = confirmed.notifications.front();
-  REQUIRE(notification.attributeHandles == mixedAttributes);
+  REQUIRE(notification.attributeHandles == restartedMixedAttributes);
   auto notificationDelivery = restarted.beginConfirmDivestitureNotification(
       L"exercise", restartedRequester.membership->id,
       registered.objectInstanceHandle, notification.notificationId,
       notification.attributeHandles);
   REQUIRE(notificationDelivery.has_value());
-  REQUIRE(notificationDelivery->securedAttributeHandles == mixedAttributes);
+  REQUIRE(notificationDelivery->securedAttributeHandles == restartedMixedAttributes);
   REQUIRE(restarted.attributeOwnedByFederate(
       L"exercise", restartedRequester.membership->id,
-      registered.objectInstanceHandle, *efficiency).ownedByRequestingFederate);
+      registered.objectInstanceHandle, *restartedEfficiency).ownedByRequestingFederate);
   REQUIRE(restarted.attributeOwnedByFederate(
       L"exercise", restartedRequester.membership->id,
-      registered.objectInstanceHandle, *cheerfulness).ownedByRequestingFederate);
+      registered.objectInstanceHandle, *restartedCheerfulness).ownedByRequestingFederate);
 
   std::filesystem::remove_all(directory, ignored);
 }

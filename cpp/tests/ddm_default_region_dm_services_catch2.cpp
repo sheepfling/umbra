@@ -375,21 +375,21 @@ TEST_CASE(
       L"ddm-triple-isolation-subscriber", L"subscriber", federationName));
 
   auto const publisherObjectClass = publisher->getObjectClassHandle(
-      L"HLAobjectRoot.UmbraTwoDimensionalRegionObjectPeer");
+      fixture_hla::fom::two_dimensional_regional_peer_object);
   auto const subscriberObjectClass = subscriber->getObjectClassHandle(
-      L"HLAobjectRoot.UmbraTwoDimensionalRegionObjectPeer");
+      fixture_hla::fom::two_dimensional_regional_peer_object);
   auto const publisherValue = publisher->getAttributeHandle(
-      publisherObjectClass, L"Value");
+      publisherObjectClass, fixture_hla::fixture::value);
   auto const publisherAuxiliaryValue = publisher->getAttributeHandle(
-      publisherObjectClass, L"AuxiliaryValue");
+      publisherObjectClass, fixture_hla::fixture::auxiliary_value);
   auto const subscriberValue = subscriber->getAttributeHandle(
-      subscriberObjectClass, L"Value");
+      subscriberObjectClass, fixture_hla::fixture::value);
   auto const subscriberAuxiliaryValue = subscriber->getAttributeHandle(
-      subscriberObjectClass, L"AuxiliaryValue");
-  auto const publisherX = publisher->getDimensionHandle(L"UmbraRegionX");
-  auto const publisherY = publisher->getDimensionHandle(L"UmbraRegionY");
-  auto const subscriberX = subscriber->getDimensionHandle(L"UmbraRegionX");
-  auto const subscriberY = subscriber->getDimensionHandle(L"UmbraRegionY");
+      subscriberObjectClass, fixture_hla::fixture::auxiliary_value);
+  auto const publisherX = publisher->getDimensionHandle(fixture_hla::fixture::umbra_region_x);
+  auto const publisherY = publisher->getDimensionHandle(fixture_hla::fixture::umbra_region_y);
+  auto const subscriberX = subscriber->getDimensionHandle(fixture_hla::fixture::umbra_region_x);
+  auto const subscriberY = subscriber->getDimensionHandle(fixture_hla::fixture::umbra_region_y);
   REQUIRE(publisherObjectClass.isValid());
   REQUIRE(subscriberObjectClass.isValid());
   REQUIRE(publisherValue.isValid());
@@ -549,25 +549,25 @@ TEST_CASE(
       L"ddm-class-isolation-subscriber", L"subscriber", federationName));
 
   auto const publisherDmClass = publisher->getObjectClassHandle(
-      L"HLAobjectRoot.UmbraTwoDimensionalRegionObject");
+      fixture_hla::fom::two_dimensional_regional_object);
   auto const publisherDdmClass = publisher->getObjectClassHandle(
-      L"HLAobjectRoot.UmbraTwoDimensionalRegionObjectPeer");
+      fixture_hla::fom::two_dimensional_regional_peer_object);
   auto const subscriberDmClass = subscriber->getObjectClassHandle(
-      L"HLAobjectRoot.UmbraTwoDimensionalRegionObject");
+      fixture_hla::fom::two_dimensional_regional_object);
   auto const subscriberDdmClass = subscriber->getObjectClassHandle(
-      L"HLAobjectRoot.UmbraTwoDimensionalRegionObjectPeer");
+      fixture_hla::fom::two_dimensional_regional_peer_object);
   auto const publisherDmAttribute = publisher->getAttributeHandle(
-      publisherDmClass, L"Value");
+      publisherDmClass, fixture_hla::fixture::value);
   auto const publisherDdmAttribute = publisher->getAttributeHandle(
-      publisherDdmClass, L"Value");
+      publisherDdmClass, fixture_hla::fixture::value);
   auto const subscriberDmAttribute = subscriber->getAttributeHandle(
-      subscriberDmClass, L"Value");
+      subscriberDmClass, fixture_hla::fixture::value);
   auto const subscriberDdmAttribute = subscriber->getAttributeHandle(
-      subscriberDdmClass, L"Value");
-  auto const publisherX = publisher->getDimensionHandle(L"UmbraRegionX");
-  auto const publisherY = publisher->getDimensionHandle(L"UmbraRegionY");
-  auto const subscriberX = subscriber->getDimensionHandle(L"UmbraRegionX");
-  auto const subscriberY = subscriber->getDimensionHandle(L"UmbraRegionY");
+      subscriberDdmClass, fixture_hla::fixture::value);
+  auto const publisherX = publisher->getDimensionHandle(fixture_hla::fixture::umbra_region_x);
+  auto const publisherY = publisher->getDimensionHandle(fixture_hla::fixture::umbra_region_y);
+  auto const subscriberX = subscriber->getDimensionHandle(fixture_hla::fixture::umbra_region_x);
+  auto const subscriberY = subscriber->getDimensionHandle(fixture_hla::fixture::umbra_region_y);
   REQUIRE(publisherDmClass.isValid());
   REQUIRE(publisherDdmClass.isValid());
   REQUIRE(subscriberDmClass.isValid());

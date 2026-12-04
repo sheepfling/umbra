@@ -228,10 +228,36 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      LibXml2FomValidator validator;
+      LibXml2FomModuleComposer composer(
+          process_fom::processResourcePath("schemas/IEEE1516-FDD-2025.xsd"));
+      ReferenceLogicalTimeSelector timeSelector;
+      FederationManagementCoordinator coordinator(
+          validator,
+          composer,
+          timeSelector,
+          FederationManagementResources{
+              process_fom::processResourcePath("mim/HLAstandardMIM-2025.xml"),
+              process_fom::processResourcePath("schemas/IEEE1516-DIF-2025.xsd"),
+              std::nullopt});
+      ProcessFederationServiceOptions serviceOptions;
+      serviceOptions.createFomPreparation = [&coordinator](
+          std::vector<std::wstring> const& fomModules,
+          std::optional<std::wstring> const& mimModule,
+          std::wstring const& logicalTimeImplementationName)
+          -> std::optional<FederationDefinition> {
+        auto prepared = coordinator.prepareCreate(
+            fomModules, mimModule, logicalTimeImplementationName);
+        if (prepared.status != FederationPreparationStatus::applied ||
+            !prepared.definition) {
+          return std::nullopt;
+        }
+        return std::move(prepared.definition);
+      };
       ProcessFederationService service(
           registry,
           regionalProcessDefinition(),
-          ProcessFederationServiceOptions{});
+          std::move(serviceOptions));
       auto senderConnection = listener->accept(
           nullptr,
           {"process-ddm-snapshot-server", 0xA930U},
@@ -248,9 +274,13 @@ TEST_CASE(
                   throw std::runtime_error(
                       "The process DDM snapshot server expected Create.");
                 }
-                return senderHandler(request);
-              }) ||
-          !umbra::test::servePrimaryProcessRequest(
+                auto const response = senderHandler(request);
+                return response;
+              })) {
+        throw std::runtime_error(
+            "The process DDM snapshot server lost sender Create.");
+      }
+      if (!umbra::test::servePrimaryProcessRequest(
               sender,
               senderHandler,
               [&](TransportServiceMessage const& request) {
@@ -259,7 +289,8 @@ TEST_CASE(
                   throw std::runtime_error(
                       "The process DDM snapshot server expected sender Join.");
                 }
-                return senderHandler(request);
+                auto const response = senderHandler(request);
+                return response;
               })) {
         throw std::runtime_error(
             "The process DDM snapshot server lost sender setup.");
@@ -290,7 +321,14 @@ TEST_CASE(
       auto serveUntilDisconnected = [&](ProcessTransportSession& session,
                                         auto const& handler) {
         try {
-          while (ProcessTransportServiceDispatcher::serveOne(session, handler)) {
+          bool terminateSessionReceived = false;
+          while (ProcessTransportServiceDispatcher::serveOne(
+              session, handler, &terminateSessionReceived)) {
+          }
+          if (terminateSessionReceived &&
+              !session.sendCloseAcknowledgement()) {
+            throw std::runtime_error(
+                "The process DDM snapshot server could not acknowledge session termination.");
           }
         } catch (...) {
           {

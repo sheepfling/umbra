@@ -1164,11 +1164,12 @@ bool EmbeddedFederationRegistry::canPurgeDeletedObjectInstance(
 
 bool EmbeddedFederationRegistry::canPurgeOrphanObjectInstance(
     Federation::ObjectInstance const& objectInstance) noexcept {
-  // An active ownership-assumption search can preserve future discovery only
-  // while the object is still known by a current federate. It must not keep
-  // the instance alive after the last known federate locally forgets it.
+  // An active ownership-assumption search must preserve the instance even
+  // after the last current federate that knows it resigns. A later join can
+  // subscribe, discover the retained object, and become an eligible owner.
   return !objectInstance.deleteAccepted &&
          objectInstance.attributeOwnersByHandle.empty() &&
+         objectInstance.ownershipAssumptionRecipientsByAttribute.empty() &&
          objectInstance.knownObjectClassHandlesByFederate.empty() &&
          objectInstance.pendingDiscoveryFederates.empty() &&
          objectInstance.pendingRemovalFederates.empty() &&

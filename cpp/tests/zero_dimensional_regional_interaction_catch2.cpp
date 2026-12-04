@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -68,9 +69,7 @@ std::unique_ptr<RTIambassador> makeRti() {
 }
 
 std::filesystem::path restaurantFom() {
-  return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-      "ieee1516.2-2025" / "resources" / "examples" /
-      "RestaurantFOMmodule-2025.xml";
+  return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
 }
 
 std::filesystem::path restrictedDefaultRangeFom() {
@@ -233,17 +232,17 @@ TEST_CASE(
       federationName));
 
   auto const publisherInteraction = publisher->getInteractionClassHandle(
-      L"HLAinteractionRoot.TckInteraction");
+      fixture_hla::fom::tck_nrg_interaction);
   auto const subscriberInteraction = subscriber->getInteractionClassHandle(
-      L"HLAinteractionRoot.TckInteraction");
+      fixture_hla::fom::tck_nrg_interaction);
   auto const publisherParameter = publisher->getParameterHandle(
       publisherInteraction,
-      L"Payload");
+      fixture_hla::fixture::payload);
   auto const subscriberParameter = subscriber->getParameterHandle(
       subscriberInteraction,
-      L"Payload");
-  auto const publisherY = publisher->getDimensionHandle(L"TckDimensionY");
-  auto const subscriberY = subscriber->getDimensionHandle(L"TckDimensionY");
+      fixture_hla::fixture::payload);
+  auto const publisherY = publisher->getDimensionHandle(fixture_hla::fixture::tck_dimension_y);
+  auto const subscriberY = subscriber->getDimensionHandle(fixture_hla::fixture::tck_dimension_y);
   REQUIRE(publisherInteraction.isValid());
   REQUIRE(subscriberInteraction.isValid());
   REQUIRE(publisherParameter.isValid());

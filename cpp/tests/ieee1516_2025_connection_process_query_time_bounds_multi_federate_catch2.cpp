@@ -7,6 +7,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstring>
+#include <cstdio>
 #include <exception>
 #include <filesystem>
 #include <fstream>
@@ -41,6 +42,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -363,6 +365,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -506,8 +512,10 @@ TEST_CASE(
       EmbeddedFederationRegistry registry;
       ProcessFederationServiceOptions serviceOptions{true};
       serviceOptions.serviceReportDirectory = serviceReportDirectory;
+      auto definition = composedProcessDefinition();
+      umbra::test::configureProcessFomPreparation(serviceOptions, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), std::move(serviceOptions));
+          registry, std::move(definition), std::move(serviceOptions));
       auto regulatorConnection = listener->accept(
           nullptr,
           {"process-time-bounds-multi-federate-server", 0x9213U},
@@ -519,16 +527,20 @@ TEST_CASE(
                                auto const& handler,
                                TransportServiceOperation operation,
                                char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        std::fprintf(stderr, "time-bounds: server waiting for %u\n",
+                     static_cast<unsigned int>(operation));
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {
                     throw std::runtime_error(description);
                   }
                   return handler(request);
-                })) {
+                }, operation)) {
           throw std::runtime_error(description);
         }
+        std::fprintf(stderr, "time-bounds: server served %u\n",
+                     static_cast<unsigned int>(operation));
       };
 
       serveExpected(
@@ -632,11 +644,17 @@ TEST_CASE(
           observerHandler,
           TransportServiceOperation::resign_federation_execution,
           "The multi-federate time-bounds server lost observer Resign.");
+      umbra::test::serveProcessSessionTermination(
+          observer, observerHandler,
+          "The multi-federate time-bounds observer did not acknowledge Terminate Session.");
       serveExpected(
           regulator,
           regulatorHandler,
           TransportServiceOperation::resign_federation_execution,
           "The multi-federate time-bounds server lost regulator Resign.");
+      umbra::test::serveProcessSessionTermination(
+          regulator, regulatorHandler,
+          "The multi-federate time-bounds regulator did not acknowledge Terminate Session.");
       service.detach(observer);
       service.detach(regulator);
       observerConnection->close();
@@ -869,8 +887,10 @@ TEST_CASE(
       EmbeddedFederationRegistry registry;
       ProcessFederationServiceOptions options{true};
       options.serviceReportDirectory = serviceReportDirectory;
+      auto const definition = composedProcessDefinition();
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), std::move(options));
+          registry, definition, std::move(options));
       std::array<umbra::detail::TransportEndpointIdentity, 2> identities{{
           {"process-time-constrained-galt-server", 0x9321U},
           {"process-time-constrained-galt-server", 0x9322U},
@@ -886,8 +906,8 @@ TEST_CASE(
         sessions.push_back(std::move(session));
         workers.emplace_back([&service, sessionPointer, handler, &serverError] {
           try {
-            while (umbra::test::servePrimaryProcessRequest(
-                *sessionPointer, handler)) {
+            while (umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
+                *sessionPointer, handler, handler)) {
             }
             service.detach(*sessionPointer);
           } catch (...) {

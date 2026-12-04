@@ -62,13 +62,13 @@ TEST_CASE(
   auto const existingRegionValue = asAscii(existingRegion.toString());
   auto const createdRegionValue = asAscii(createdRegion.toString());
   auto const createRegionRecord = std::string{
-      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":42,"HLAargumentName":"Region designator","HLAargumentValue":")" +
+      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":42,"HLAargumentValue":")" +
       createdRegionValue +
       R"("}],"HLAservice":"CreateRegion","HLAsuppliedArguments":[{"HLAargumentType":11,"HLAargumentName":"Set of dimension designators","HLAargumentValue":[")" +
       barQuantityValue +
       R"("]}],"HLAsuccessIndicator":true,"HLAexception":null})"};
   auto const getRangeBoundsRecord = std::string{
-      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":41,"HLAargumentName":"Range bounds","HLAargumentValue":{"lower":2,"upper":8}}],"HLAservice":"GetRangeBounds","HLAsuppliedArguments":[{"HLAargumentType":42,"HLAargumentName":"Region handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":41,"HLAargumentValue":{"lower":2,"upper":8}}],"HLAservice":"GetRangeBounds","HLAsuppliedArguments":[{"HLAargumentType":42,"HLAargumentName":"Region handle","HLAargumentValue":")" +
       existingRegionValue +
       R"("},{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
       barQuantityValue +

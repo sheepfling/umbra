@@ -382,15 +382,17 @@ PrevalidatedFomModule validatedProcessModule(
 
 FederationDefinition composedProcessDefinition(
     bool const allowRelaxedDdm = false) {
+  auto const tckFomPath = std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
+      "packages" / "hla-rti-cpp-tck" / "fom" / "p0-tck.xml";
   std::vector<PrevalidatedFomModule> modules{
       validatedProcessModule(
           processResourcePath("mim/HLAstandardMIM-2025.xml"),
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          tckFomPath,
           FomModuleKind::fom,
-          L"urn:umbra:test:public-process-restaurant"),
+          L"urn:umbra:test:public-process-time-scheduler"),
   };
   if (allowRelaxedDdm) {
     auto const relaxedDdmFom =
@@ -535,15 +537,32 @@ void verifyProcessTimeAdvanceFederationScheduler(
       auto serveExpected = [&](ProcessTransportSession& session,
                                auto const& handler,
                                TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
-            session, handler,
-            [&](TransportServiceMessage const& request) {
-              if (request.operation != operation) {
-                throw std::runtime_error(
-                    "The process time-advance scheduler server received an unexpected operation.");
-              }
-              return handler(request);
-            });
+        for (;;) {
+          bool expectedRequestServed = false;
+          if (!umbra::test::servePrimaryProcessRequest(
+                  session, handler,
+                  [&](TransportServiceMessage const& request) {
+                    if (request.operation ==
+                            TransportServiceOperation::receive_interaction &&
+                        operation !=
+                            TransportServiceOperation::receive_interaction) {
+                      // HLA_IMMEDIATE may poll for queued process callbacks
+                      // between the explicitly scripted service requests.
+                      return handler(request);
+                    }
+                    if (request.operation != operation) {
+                      throw std::runtime_error(
+                          "The process time-advance scheduler server received an unexpected operation.");
+                    }
+                    expectedRequestServed = true;
+                    return handler(request);
+                  })) {
+            return false;
+          }
+          if (expectedRequestServed) {
+            return true;
+          }
+        }
       };
       if (!serveExpected(
               regulatingSession,
@@ -671,6 +690,20 @@ void verifyProcessTimeAdvanceFederationScheduler(
         throw std::runtime_error(
             "The process time-advance scheduler server lost a temporal request.");
       }
+      auto acknowledgeTermination = [](
+          ProcessTransportSession& session,
+          auto const& handler) {
+        bool terminateSessionReceived = false;
+        while (ProcessTransportServiceDispatcher::serveOne(
+            session, handler, &terminateSessionReceived)) {
+        }
+        if (!terminateSessionReceived || !session.sendCloseAcknowledgement()) {
+          throw std::runtime_error(
+              "The process time-advance scheduler server did not complete session termination.");
+        }
+      };
+      acknowledgeTermination(regulatingSession, regulatingHandler);
+      acknowledgeTermination(constrainedSession, constrainedHandler);
       service.detach(regulatingSession);
       service.detach(constrainedSession);
       regulatingConnection->close();

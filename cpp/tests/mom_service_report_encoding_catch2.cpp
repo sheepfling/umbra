@@ -123,7 +123,7 @@ TEST_CASE(
   REQUIRE(formatMomNumber(L"-12.50") == L"-12.50");
   REQUIRE_THROWS(formatMomNumber(L"12."));
   REQUIRE_THROWS(formatMomNumber(L"one"));
-  REQUIRE(formatMomString(L"a'\"\\\n\r\t") == L"\"a\\'\\\"\\\\\\n\\r\\t\"");
+  REQUIRE(formatMomString(L"a'\"\\\n\r\t") == L"\"a'\\\"\\\\\\n\\r\\t\"");
   REQUIRE(formatMomStringSet({L"Object2", L"Object1"}) ==
       L"[\"Object1\",\"Object2\"]");
 }

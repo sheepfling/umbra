@@ -13,6 +13,7 @@
 #include <fstream>
 #include <future>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -454,6 +455,43 @@ void writeText(std::filesystem::path const& path, std::string const& text) {
   }
 }
 
+void writeStandardRestaurantFomTestCopy(
+    std::filesystem::path const& source,
+    std::filesystem::path const& destination) {
+  std::ifstream input(source, std::ios::binary);
+  if (!input) {
+    throw std::runtime_error(
+        "The package process smoke could not read its pinned Restaurant FOM.");
+  }
+  std::string fomText{
+      std::istreambuf_iterator<char>(input),
+      std::istreambuf_iterator<char>()};
+
+  auto replaceCapabilities = [&](std::string const& oldValue,
+                                 std::size_t expectedCount) {
+    constexpr char const* newValue = "<capability>NA</capability>";
+    std::size_t count = 0U;
+    std::size_t position = 0U;
+    while ((position = fomText.find(oldValue, position)) != std::string::npos) {
+      fomText.replace(position, oldValue.size(), newValue);
+      position += std::char_traits<char>::length(newValue);
+      ++count;
+    }
+    if (count != expectedCount) {
+      throw std::runtime_error(
+          "The pinned Restaurant FOM synchronization-capability fixture "
+          "changed unexpectedly.");
+    }
+  };
+
+  // RL-456: the pinned example's capability values conflict with the 2025
+  // standard. Normalize only this per-run test copy; keep the official file
+  // and the RTI's standards validator unchanged.
+  replaceCapabilities("<capability>Achieve</capability>", 3U);
+  replaceCapabilities("<capability>RegisterAchieve</capability>", 1U);
+  writeText(destination, fomText);
+}
+
 int run(
     bool timestamped,
     bool connectionLoss,
@@ -485,6 +523,12 @@ int run(
   if (!std::filesystem::is_regular_file(probe)) {
     throw std::runtime_error("The package process smoke probe is not a regular file.");
   }
+  auto const fomPath = directory / "RestaurantFOMmodule-2025.xml";
+  writeStandardRestaurantFomTestCopy(
+      std::filesystem::path{UMBRA_PACKAGE_RESTAURANT_FOM}, fomPath);
+  auto const recordPhase = [&](char const* phase) {
+    writeText(directory / "client-phase.txt", std::string{phase} + "\n");
+  };
 
   if (automaticDeleteObjects) {
     writeText(directory / "automatic-delete-objects.mode", "enabled\n");
@@ -537,6 +581,7 @@ int run(
   std::exception_ptr clientError;
   try {
     auto const port = readPort(directory / "port.txt");
+    recordPhase("process-server-ready");
     auto const address = L"tcp://127.0.0.1:" + std::to_wstring(port);
     auto senderConfiguration = RtiConfiguration::createConfiguration()
                                    .withConfigurationName(L"package-process-sender")
@@ -557,26 +602,31 @@ int run(
 
     auto const senderConnection =
         sender->connect(senderAmbassador, HLA_EVOKED, senderConfiguration);
+    recordPhase("sender-connected");
     if (!senderConnection.addressUsed) {
       throw std::runtime_error("The installed sender did not select the process endpoint.");
     }
     if (!saveRestore) {
       auto receiverConnection =
           receiver->connect(receiverAmbassador, HLA_EVOKED, receiverConfiguration);
+      recordPhase("receiver-connected");
       if (!receiverConnection.addressUsed) {
         throw std::runtime_error(
             "The installed receiver did not select the process endpoint.");
       }
     }
 
+    recordPhase("before-create-federation");
     sender->createFederationExecution(
         kFederationName,
-        std::filesystem::path{UMBRA_PACKAGE_RESTAURANT_FOM}.wstring(),
+        fomPath.wstring(),
         L"HLAinteger64Time");
+    recordPhase("federation-created");
     static_cast<void>(sender->joinFederationExecution(
         L"package-process-sender",
         L"package-process-type",
         kFederationName));
+    recordPhase("sender-joined");
     if (!saveRestore) {
       auto const receiverHandle = receiver->joinFederationExecution(
           L"package-process-receiver",
@@ -586,6 +636,7 @@ int run(
         throw std::runtime_error(
             "The installed receiver Join returned an invalid handle.");
       }
+      recordPhase("receiver-joined");
     }
 
     if (forcedResignation) {
@@ -774,6 +825,7 @@ int run(
       // only the private process service, while every lookup, declaration,
       // registration, timestamped directed send, and Retract crosses the
       // official RTIambassador API.
+      recordPhase("before-directed-object-class-lookup");
       auto const objectClass =
           sender->getObjectClassHandle(kDirectedObjectClassName);
       auto const interactionClass =
@@ -794,6 +846,7 @@ int run(
       sender->publishObjectClassDirectedInteractions(
           objectClass, directedInteractions);
       auto const objectInstance = sender->registerObjectInstance(objectClass);
+      recordPhase("directed-target-registered");
       if (!objectInstance.isValid()) {
         throw std::runtime_error(
             "The installed directed-retraction process smoke returned an invalid target object.");
@@ -832,12 +885,14 @@ int run(
         throw std::runtime_error(
             "The installed receiver did not discover the directed target before delivery.");
       }
+      recordPhase("directed-target-discovered");
 
       // Timestamped Retract is only legal while the producer is time
       // regulating. Establish that role after discovery has crossed its
       // HLA_EVOKED callback boundary.
       sender->enableTimeRegulation(rti1516_2025::HLAinteger64Interval(1));
       static_cast<void>(sender->evokeCallback(0.0));
+      recordPhase("time-regulation-enabled");
 
       auto timeFactory =
           rti1516_2025::HLAlogicalTimeFactoryFactory::makeLogicalTimeFactory(
@@ -867,6 +922,7 @@ int run(
       ParameterHandleValueMap parameters;
       auto const firstRetraction = sender->sendDirectedInteraction(
           interactionClass, objectInstance, parameters, tag, *timestamp);
+      recordPhase("first-directed-interaction-sent");
       if (!firstRetraction.isValid()) {
         throw std::runtime_error(
             "The installed directed-retraction process smoke did not return a retraction handle.");
@@ -874,6 +930,7 @@ int run(
       // First prove the positive path: the receiver crosses one Evoke boundary
       // before Retract and observes the official directed callback.
       static_cast<void>(receiver->evokeCallback(0.0));
+      recordPhase("positive-directed-callback-evoked");
       if (receiverAmbassador.directedReceivedCount != 1U ||
           !receiverAmbassador.directedTimestamped ||
           receiverAmbassador.directedInteractionClassHandle !=
@@ -894,6 +951,7 @@ int run(
         throw std::runtime_error(
             "The installed receiver did not preserve the positive directed callback envelope.");
       }
+      writeText(directory / "directed-positive-callback.ok", "ok\n");
       if (receiverAmbassador.requestRetractionCount != 0U) {
         throw std::runtime_error(
             "The installed receiver observed Request Retraction before Retract.");
@@ -901,11 +959,14 @@ int run(
 
       sender->retract(firstRetraction);
       static_cast<void>(receiver->evokeCallback(0.0));
+      recordPhase("request-retraction-evoked");
       if (receiverAmbassador.requestRetractionCount != 1U ||
           receiverAmbassador.requestRetractionHandle != firstRetraction) {
         throw std::runtime_error(
             "The installed receiver did not observe the post-delivery Request Retraction.");
       }
+      writeText(
+          directory / "directed-request-retraction-callback.ok", "ok\n");
 
       // Then prove the negative path with a fresh message: Retract before the
       // receiver crosses its boundary must suppress the directed callback and
@@ -917,17 +978,20 @@ int run(
       }
       auto const secondRetraction = sender->sendDirectedInteraction(
           interactionClass, objectInstance, parameters, tag, *secondTimestamp);
+      recordPhase("second-directed-interaction-sent");
       if (!secondRetraction.isValid()) {
         throw std::runtime_error(
             "The installed directed-retraction process smoke did not return its second retraction handle.");
       }
       sender->retract(secondRetraction);
       static_cast<void>(receiver->evokeCallback(0.0));
+      recordPhase("pre-delivery-retraction-evoked");
       if (receiverAmbassador.directedReceivedCount != 1U ||
           receiverAmbassador.requestRetractionCount != 1U) {
         throw std::runtime_error(
             "The installed receiver delivered a directed interaction after a pre-delivery Retract.");
       }
+      writeText(directory / "directed-suppressed-callback.ok", "ok\n");
 
       writeText(directory / "send.ok", "ok\n");
       sender->resignFederationExecution(DELETE_OBJECTS);
@@ -1139,12 +1203,14 @@ int run(
       }
 
       writeText(directory / "connection-loss-ready.ok", "ready\n");
+      recordPhase("automatic-delete-loss-ready");
       try {
         static_cast<void>(receiver->evokeMultipleCallbacks(0.0, 0.05));
       } catch (rti1516_2025::Exception const&) {
         // The transport failure is surfaced on the operation that detects it;
         // the official Connection Lost callback is delivered by the next drain.
       }
+      recordPhase("automatic-delete-loss-first-evoke-returned");
       auto const lossDeadline = std::chrono::steady_clock::now() +
           std::chrono::seconds(30);
       while (!receiverAmbassador.connectionLostCalled &&
@@ -1162,6 +1228,7 @@ int run(
         throw std::runtime_error(
             "The installed automatic-delete-objects process smoke did not receive Connection Lost.");
       }
+      recordPhase("automatic-delete-loss-callback-observed");
       writeText(directory / "receiver-loss.ok", "callback-ok\n");
 
       auto const removalDeadline = std::chrono::steady_clock::now() +
@@ -1200,12 +1267,14 @@ int run(
       // wait on one another and the package smoke could only terminate via
       // its timeout path.
       writeText(directory / "connection-loss-ready.ok", "ready\n");
+      recordPhase("connection-loss-ready");
       try {
         static_cast<void>(receiver->evokeMultipleCallbacks(0.0, 0.05));
       } catch (rti1516_2025::Exception const&) {
         // The transport failure is surfaced on the operation that detects it;
         // the normative callback is delivered on the following Evoke.
       }
+      recordPhase("connection-loss-first-evoke-returned");
       auto const lossDeadline = std::chrono::steady_clock::now() +
           std::chrono::seconds(30);
       while (!receiverAmbassador.connectionLostCalled &&
@@ -1225,12 +1294,15 @@ int run(
         throw std::runtime_error(
             "The installed receiver did not receive the process Connection Lost callback.");
       }
+      recordPhase("connection-loss-callback-observed");
       writeText(directory / "receiver-loss.ok", "callback-ok\n");
     }
 
     if (!automaticDeleteObjects) {
+    recordPhase("before-interaction-handle");
     auto const interactionClass =
         sender->getInteractionClassHandle(kInteractionClassName);
+    recordPhase("interaction-handle-resolved");
     if (!interactionClass.isValid()) {
       throw std::runtime_error("The installed sender lookup returned an invalid interaction handle.");
     }
@@ -1292,10 +1364,13 @@ int run(
             "The installed process timestamped smoke fabricated a retraction handle.");
       }
     } else {
+      recordPhase("before-send-interaction");
       sender->sendInteraction(interactionClass, parameterValues, tag);
+      recordPhase("interaction-sent");
     }
 
     if (!connectionLoss) {
+      recordPhase("before-receiver-delivery");
       auto const deadline = std::chrono::steady_clock::now() +
           std::chrono::seconds(30);
       while (!receiverAmbassador.received &&
@@ -1314,6 +1389,7 @@ int run(
               std::vector<std::uint8_t>(encodedTag.begin(), encodedTag.end())) {
         throw std::runtime_error("The installed receiver did not preserve the process interaction callback.");
       }
+      recordPhase("receiver-delivery-complete");
       if (parameterized &&
           (receiverAmbassador.parameterHandle != parameterHandle ||
            receiverAmbassador.parameterValue != expectedParameterValue)) {
@@ -1334,12 +1410,17 @@ int run(
           "The installed receiver received an interaction after Connection Lost.");
     }
 
+    recordPhase("before-sender-resign");
     sender->resignFederationExecution(NO_ACTION);
+    recordPhase("sender-resigned");
     if (!connectionLoss) {
+      recordPhase("before-receiver-resign");
       receiver->resignFederationExecution(NO_ACTION);
+      recordPhase("receiver-resigned");
       receiver->disconnect();
     }
     sender->disconnect();
+    recordPhase("clients-disconnected");
     }
     }
   } catch (...) {
@@ -1352,7 +1433,9 @@ int run(
     sender.reset();
   }
 
+  recordPhase("before-server-completion");
   auto const serverStatus = server.get();
+  recordPhase("server-completed");
   if (clientError) {
     std::rethrow_exception(clientError);
   }

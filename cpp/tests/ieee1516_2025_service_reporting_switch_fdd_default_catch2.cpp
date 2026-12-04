@@ -9,6 +9,7 @@
 #include <RTI/RTI1516.h>
 
 #include <umbra/embedded_profile_configuration.hpp>
+#include "restaurant_fom_test_fixture.hpp"
 
 #ifndef UMBRA_SOURCE_DIRECTORY
 #error "The service-reporting switch default test requires the Umbra source directory."
@@ -23,9 +24,7 @@ std::wstring nextFederationName() {
 }
 
 std::filesystem::path restaurantFomPath() {
-  return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-      "ieee1516.2-2025" / "resources" / "examples" /
-      "RestaurantFOMmodule-2025.xml";
+  return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
 }
 
 std::filesystem::path switchSupportFomPath() {

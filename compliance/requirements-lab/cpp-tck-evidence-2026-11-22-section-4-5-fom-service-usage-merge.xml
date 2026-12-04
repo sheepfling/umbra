@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.fom-service-usage-merge/evoked" time="0.81">
+  </testcase>
+  <testcase name="cpp-tck.fom-service-usage-merge/immediate" time="0.979">
+  </testcase>
+</testsuite>

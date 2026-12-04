@@ -5,6 +5,7 @@
 #include <RTI/RTI1516.h>
 
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <atomic>
 #include <filesystem>
@@ -26,6 +27,10 @@ std::unique_ptr<rti1516_2025::RTIambassador> makeRti() {
 }
 
 std::filesystem::path resourcePath(std::filesystem::path const& relativePath) {
+  if (relativePath ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
       "third_party" / "ieee1516.2-2025" / "resources" / relativePath;
 }
@@ -657,12 +662,12 @@ TEST_CASE(
   REQUIRE_NOTHROW(rti->joinFederationExecution(
       L"ddm-available-attribute-member", federationName));
 
-  auto const baseClass = rti->getObjectClassHandle(L"HLAobjectRoot.UmbraAvailableAttributeBase");
+  auto const baseClass = rti->getObjectClassHandle(fixture_hla::fom::available_attribute_base);
   auto const derivedClass = rti->getObjectClassHandle(
-      L"HLAobjectRoot.UmbraAvailableAttributeBase.UmbraAvailableAttributeDerived");
-  auto const baseAttribute = rti->getAttributeHandle(baseClass, L"BaseValue");
-  auto const derivedOnlyAttribute = rti->getAttributeHandle(derivedClass, L"DerivedOnlyValue");
-  auto const dimension = rti->getDimensionHandle(L"UmbraAvailableAttributeDimension");
+      fixture_hla::fom::available_attribute_derived);
+  auto const baseAttribute = rti->getAttributeHandle(baseClass, fixture_hla::fixture::base_value);
+  auto const derivedOnlyAttribute = rti->getAttributeHandle(derivedClass, fixture_hla::fixture::derived_only_value);
+  auto const dimension = rti->getDimensionHandle(fixture_hla::fom::available_attribute_dimension);
   REQUIRE(baseClass.isValid());
   REQUIRE(derivedClass.isValid());
   REQUIRE(baseAttribute.isValid());

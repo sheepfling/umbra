@@ -38,6 +38,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -360,7 +361,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -511,8 +512,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions options{};
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), std::move(options));
       auto senderConnection = listener->accept(
           nullptr,
           {"public-process-evoke-server", 0x9601U},
@@ -524,14 +528,15 @@ TEST_CASE(
                                auto const& handler,
                                TransportServiceOperation operation,
                                char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {
                     throw std::runtime_error(description);
                   }
                   return handler(request);
-                })) {
+                },
+                operation)) {
           throw std::runtime_error(description);
         }
       };
@@ -653,6 +658,13 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The public process evoke server lost receiver Resign.");
+
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The public process evoke server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The public process evoke server lost receiver session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

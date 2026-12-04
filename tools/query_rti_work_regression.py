@@ -2622,12 +2622,14 @@ def main() -> int:
     ):
         raise AssertionError("dashboard latest slice pointer drifted")
     if dashboard_latest.get("evidence_kind") == "portable-cpp-tck":
-        for latest_handle in (
-            "ctest_command",
+        latest_tck_commands = [
             "direct_command",
             "evidence_check_command",
             "requirement_check_command",
-        ):
+        ]
+        if dashboard_latest.get("ctest_cases", 0) > 0:
+            latest_tck_commands.append("ctest_command")
+        for latest_handle in latest_tck_commands:
             if not isinstance(dashboard_latest.get(latest_handle), str):
                 raise AssertionError(
                     f"dashboard latest C++ TCK slice omitted {latest_handle}"
@@ -3161,7 +3163,7 @@ def main() -> int:
         or tck_galt_summary.get("requirements") != []
     ):
         raise AssertionError("portable TCK gap summary expanded requirement records")
-    tck_external_requirement = query_rti_work.cpp_tck_requirement_gap_inventory(
+    tck_normalization_requirement = query_rti_work.cpp_tck_requirement_gap_inventory(
         standard_requirements,
         cpp_tck_catalog,
         tests,
@@ -3171,31 +3173,57 @@ def main() -> int:
         ),
         limit=0,
     )
-    external_dispositions = tck_external_requirement.get("dispositions", [])
+    normalization_mapping_evidence = (
+        query_rti_work.cpp_tck_requirement_mapping_evidence(
+            cpp_tck_catalog,
+            [
+                "requirement-candidate-content-clauses-09-data-distribution-management-"
+                "page-221-l89-28-normalization"
+            ],
+            limit=0,
+        )
+    )
+    normalization_scenarios = normalization_mapping_evidence.get("scenarios", [])
     if (
-        tck_external_requirement.get("total_requirement_count") != 1
-        or tck_external_requirement.get("mapped_requirement_count") != 0
-        or tck_external_requirement.get("uncovered_requirement_count") != 1
-        or tck_external_requirement.get("dispositioned_requirement_count") != 1
-        or tck_external_requirement.get("actionable_uncovered_requirement_count") != 0
-        or tck_external_requirement.get("coverage_percent") != 0.0
-        or len(external_dispositions) != 1
-        or external_dispositions[0].get("owner_role") != "federation-application"
-        or tck_external_requirement.get("invalid_disposition_count") != 0
+        tck_normalization_requirement.get("total_requirement_count") != 1
+        or tck_normalization_requirement.get("mapped_requirement_count") != 1
+        or tck_normalization_requirement.get("promoted_requirement_count") != 1
+        or tck_normalization_requirement.get("uncovered_requirement_count") != 0
+        or tck_normalization_requirement.get("dispositioned_requirement_count") != 0
+        or tck_normalization_requirement.get("actionable_uncovered_requirement_count")
+        != 0
+        or tck_normalization_requirement.get("coverage_percent") != 100.0
+        or tck_normalization_requirement.get("invalid_disposition_count") != 0
+        or tck_normalization_requirement.get("section_disagreement_count") != 0
+        or normalization_mapping_evidence.get("scenario_count") != 1
+        or normalization_mapping_evidence.get("mapping_count") != 1
+        or len(normalization_scenarios) != 1
+        or normalization_scenarios[0].get("id")
+        != "cpp-tck.regional-interaction-partial-default-range"
+        or normalization_scenarios[0].get("requirement_mappings")
+        != [
+            {
+                "requirement_id": (
+                    "requirement-candidate-content-clauses-09-data-distribution-management-"
+                    "page-221-l89-28-normalization"
+                ),
+                "standard_section": "hla-1516.1-2025:clause-9.1.4",
+            }
+        ]
     ):
         raise AssertionError(
-            "external federation-responsibility disposition changed direct TCK coverage"
+            "bounded DDM non-normalization TCK mapping drifted"
         )
-    tck_external_summary = query_rti_work.cpp_tck_requirement_gap_summary_data(
-        tck_external_requirement
+    tck_normalization_summary = query_rti_work.cpp_tck_requirement_gap_summary_data(
+        tck_normalization_requirement
     )
     if (
-        tck_external_summary.get("requirements") != []
-        or tck_external_summary.get("dispositioned_requirement_count") != 1
-        or len(tck_external_summary.get("dispositions", [])) != 1
+        tck_normalization_summary.get("requirements") != []
+        or tck_normalization_summary.get("dispositioned_requirement_count") != 0
+        or len(tck_normalization_summary.get("dispositions", [])) != 0
     ):
         raise AssertionError(
-            "portable TCK gap summary hid the bounded external-responsibility disposition"
+            "portable TCK gap summary expanded the bounded DDM normalization mapping"
         )
     optional_advisory_requirement = query_rti_work.cpp_tck_requirement_gap_inventory(
         standard_requirements,
@@ -3249,33 +3277,53 @@ def main() -> int:
             limit=0,
         )
         api_gap_dispositions = tck_api_gap_requirement.get("dispositions", [])
+        api_gap_mapping_evidence = (
+            query_rti_work.cpp_tck_requirement_mapping_evidence(
+                cpp_tck_catalog,
+                [api_gap_id],
+                limit=0,
+            )
+        )
+        api_gap_scenarios = api_gap_mapping_evidence.get("scenarios", [])
         if (
             tck_api_gap_requirement.get("total_requirement_count") != 1
-            or tck_api_gap_requirement.get("mapped_requirement_count") != 0
-            or tck_api_gap_requirement.get("uncovered_requirement_count") != 1
-            or tck_api_gap_requirement.get("dispositioned_requirement_count") != 1
+            or tck_api_gap_requirement.get("mapped_requirement_count") != 1
+            or tck_api_gap_requirement.get("promoted_requirement_count") != 1
+            or tck_api_gap_requirement.get("uncovered_requirement_count") != 0
+            or tck_api_gap_requirement.get("dispositioned_requirement_count") != 0
             or tck_api_gap_requirement.get("actionable_uncovered_requirement_count")
             != 0
-            or tck_api_gap_requirement.get("coverage_percent") != 0.0
-            or len(api_gap_dispositions) != 1
-            or api_gap_dispositions[0].get("status")
-            != "no-public-cpp-api-trigger"
+            or tck_api_gap_requirement.get("coverage_percent") != 100.0
+            or len(api_gap_dispositions) != 0
             or tck_api_gap_requirement.get("invalid_disposition_count") != 0
+            or tck_api_gap_requirement.get("section_disagreement_count") != 0
+            or api_gap_mapping_evidence.get("scenario_count") != 1
+            or api_gap_mapping_evidence.get("mapping_count") != 1
+            or len(api_gap_scenarios) != 1
+            or api_gap_scenarios[0].get("id")
+            != "cpp-tck.federation-mom-content-reports"
+            or api_gap_scenarios[0].get("requirement_mappings")
+            != [
+                {
+                    "requirement_id": api_gap_id,
+                    "standard_section": "hla-1516.1-2025:clause-11.5.1",
+                }
+            ]
         ):
             raise AssertionError(
-                f"{api_gap_id} disposition changed direct C++ TCK coverage"
+                f"{api_gap_id} direct C++ TCK mapping drifted"
             )
         tck_api_gap_summary = query_rti_work.cpp_tck_requirement_gap_summary_data(
             tck_api_gap_requirement
         )
         if (
             tck_api_gap_summary.get("requirements") != []
-            or tck_api_gap_summary.get("mapped_requirement_count") != 0
-            or tck_api_gap_summary.get("coverage_percent") != 0.0
-            or len(tck_api_gap_summary.get("dispositions", [])) != 1
+            or tck_api_gap_summary.get("mapped_requirement_count") != 1
+            or tck_api_gap_summary.get("coverage_percent") != 100.0
+            or len(tck_api_gap_summary.get("dispositions", [])) != 0
         ):
             raise AssertionError(
-                f"portable TCK summary treated {api_gap_id} as coverage"
+                f"portable TCK summary expanded the mapping for {api_gap_id}"
             )
     language_mapping_requirement_id = (
         "requirement-candidate-content-clauses-12-programming-language-mappings-"

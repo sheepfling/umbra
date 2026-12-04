@@ -6,6 +6,8 @@
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
+#include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -64,7 +66,7 @@ FederationDefinition delayedRegionalDefinition(bool enableDelay) {
           FomModuleKind::mim,
           L"urn:umbra:test:delayed-regional-process-mim"),
       validateModule(
-          resource("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:delayed-regional-process-restaurant"),
   };
@@ -161,6 +163,14 @@ RtiConfiguration configurationFor(std::uint16_t port, wchar_t const* name) {
       .withRtiAddress(L"tcp://127.0.0.1:" + std::to_wstring(port));
 }
 
+ProcessFederationServiceOptions serviceOptionsFor(
+    FederationDefinition const& federationDefinition,
+    bool pushReceiveOrderEvents) {
+  ProcessFederationServiceOptions options{pushReceiveOrderEvents};
+  umbra::test::configureProcessFomPreparation(options, federationDefinition);
+  return options;
+}
+
 void drainCallbacks(RTIambassador& rti) {
   while (rti.evokeCallback(0.0)) {
   }
@@ -189,12 +199,15 @@ void pumpCallbacksUntil(RTIambassador& rti, CallbackModel callbackModel, Ready r
 
 void runScenario(bool enableDelay, CallbackModel callbackModel) {
   EmbeddedFederationRegistry registry;
+  auto federationDefinition = delayedRegionalDefinition(enableDelay);
+  auto serviceOptions = serviceOptionsFor(
+      federationDefinition, callbackModel == HLA_IMMEDIATE);
   ProcessFederationServiceHost host(
       registry,
-      delayedRegionalDefinition(enableDelay),
+      std::move(federationDefinition),
       {"127.0.0.1", 0U},
       {"umbra-delayed-regional-process-test", 0xD351U},
-      ProcessFederationServiceOptions{callbackModel == HLA_IMMEDIATE});
+      std::move(serviceOptions));
   host.start();
 
   constexpr wchar_t const* federationName = L"process-delayed-regional-attribute";
@@ -393,12 +406,14 @@ void runScenario(bool enableDelay, CallbackModel callbackModel) {
 
 void runDefaultRegionScenario(bool enableDelay) {
   EmbeddedFederationRegistry registry;
+  auto federationDefinition = delayedRegionalDefinition(enableDelay);
+  auto serviceOptions = serviceOptionsFor(federationDefinition, true);
   ProcessFederationServiceHost host(
       registry,
-      delayedRegionalDefinition(enableDelay),
+      std::move(federationDefinition),
       {"127.0.0.1", 0U},
       {"umbra-delayed-default-region-process-test", 0xD353U},
-      ProcessFederationServiceOptions{true});
+      std::move(serviceOptions));
   host.start();
 
   constexpr wchar_t const* federationName =
@@ -485,12 +500,15 @@ void runDefaultRegionScenario(bool enableDelay) {
 
 void runNonregionalScenario(bool enableDelay, CallbackModel callbackModel) {
   EmbeddedFederationRegistry registry;
+  auto federationDefinition = delayedRegionalDefinition(enableDelay);
+  auto serviceOptions = serviceOptionsFor(
+      federationDefinition, callbackModel == HLA_IMMEDIATE);
   ProcessFederationServiceHost host(
       registry,
-      delayedRegionalDefinition(enableDelay),
+      std::move(federationDefinition),
       {"127.0.0.1", 0U},
       {"umbra-delayed-nonregional-process-test", 0xD354U},
-      ProcessFederationServiceOptions{callbackModel == HLA_IMMEDIATE});
+      std::move(serviceOptions));
   host.start();
 
   constexpr wchar_t const* federationName =
@@ -584,12 +602,14 @@ void runNonregionalScenario(bool enableDelay, CallbackModel callbackModel) {
 
 void runResignCallbackFenceScenario() {
   EmbeddedFederationRegistry registry;
+  auto federationDefinition = delayedRegionalDefinition(true);
+  auto serviceOptions = serviceOptionsFor(federationDefinition, true);
   ProcessFederationServiceHost host(
       registry,
-      delayedRegionalDefinition(true),
+      std::move(federationDefinition),
       {"127.0.0.1", 0U},
       {"umbra-delayed-regional-resign-test", 0xD352U},
-      ProcessFederationServiceOptions{true});
+      std::move(serviceOptions));
   host.start();
 
   constexpr wchar_t const* federationName = L"process-delayed-regional-resign";

@@ -17,6 +17,36 @@ std::filesystem::path const& delaySubscriptionEvaluationFom(
   return fixture->second;
 }
 
+void requireDelaySubscriptionEvaluationSwitchNotSettable(
+    rti::RTIambassador& ambassador) {
+  auto requireMissingSetterParameter = [&](std::wstring const& interactionName) {
+    auto const setSwitches =
+        ambassador.getInteractionClassHandle(interactionName);
+    require(
+        setSwitches.isValid(),
+        "the standard MIM omitted HLAsetSwitches class " +
+            std::string(interactionName.begin(), interactionName.end()));
+
+    bool parameterIsAbsent = false;
+    try {
+      static_cast<void>(ambassador.getParameterHandle(
+          setSwitches,
+          L"HLAdelaySubscriptionEvaluation"));
+    } catch (rti::NameNotFound const&) {
+      parameterIsAbsent = true;
+    }
+    require(
+        parameterIsAbsent,
+        "the standard MIM exposes HLAdelaySubscriptionEvaluation as a mutable "
+        "HLAsetSwitches parameter");
+  };
+
+  requireMissingSetterParameter(
+      L"HLAinteractionRoot.HLAmanager.HLAfederate.HLAadjust.HLAsetSwitches");
+  requireMissingSetterParameter(
+      L"HLAinteractionRoot.HLAmanager.HLAfederation.HLAadjust.HLAsetSwitches");
+}
+
 }  // namespace
 
 void scenarioDelaySubscriptionEvaluationInteraction(
@@ -51,6 +81,9 @@ void scenarioDelaySubscriptionEvaluationInteraction(
   };
 
   auto runConfiguration = [&](bool const delaySubscriptionEvaluationEnabled) {
+    require(
+        !options.mimFom.empty(),
+        "Delay Subscription Evaluation immutability requires the official standard MIM");
     Session publisher(options, model, "delay-subscription-publisher");
     Session receiver(options, model, "delay-subscription-receiver");
     auto const federation = federationName(
@@ -63,9 +96,10 @@ void scenarioDelaySubscriptionEvaluationInteraction(
     receiver.connect();
     auto const fomModules =
         delaySubscriptionEvaluationFomModules(delaySubscriptionEvaluationEnabled);
-    publisher.rtiAmbassador().createFederationExecution(
+    publisher.rtiAmbassador().createFederationExecutionWithMIM(
         federation,
         fomModules,
+        options.mimFom.wstring(),
         options.logicalTimeImplementationName);
     publisher.join(
         options.ownerFederateName,
@@ -75,6 +109,9 @@ void scenarioDelaySubscriptionEvaluationInteraction(
         options.memberFederateName,
         options.federateType,
         federation);
+
+    requireDelaySubscriptionEvaluationSwitchNotSettable(
+        receiver.rtiAmbassador());
 
     auto const publisherInteraction =
         publisher.rtiAmbassador().getInteractionClassHandle(

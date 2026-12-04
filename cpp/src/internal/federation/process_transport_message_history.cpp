@@ -304,7 +304,9 @@ bool ProcessTransportSequenceState::sequenceAfter(
 }
 
 ProcessTransportSessionState::ProcessTransportSessionState(
-    std::uint64_t sessionId) {
+    std::uint64_t sessionId,
+    std::uint32_t firstOutgoingSequenceNumber)
+    : sequenceState_(firstOutgoingSequenceNumber) {
   recordPeerActivity();
   if (sessionId != 0U) {
     sessionId_.store(sessionId, std::memory_order_relaxed);

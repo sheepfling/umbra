@@ -39,6 +39,8 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "process_service_report_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -361,7 +363,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -469,8 +471,14 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto federationDefinition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions{};
+      umbra::test::configureProcessFomPreparation(
+          serviceOptions, federationDefinition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry,
+          std::move(federationDefinition),
+          std::move(serviceOptions));
       auto connection = listener->accept(
           nullptr,
           {"process-time-advance-time-constrained-pending-server", 0x9208U},
@@ -479,24 +487,24 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serveExpected = [&](TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
-            session, handler,
-            [&](TransportServiceMessage const& request) {
-              if (request.operation != operation) {
-                throw std::runtime_error(
-                    "The process time-constrained-pending server received an unexpected operation.");
-              }
-              return handler(request);
-            });
+        umbra::test::serveExpectedPrimaryProcessRequest(
+            session,
+            handler,
+            operation,
+            "The process time-constrained-pending server received an unexpected operation.");
+        return true;
       };
       if (!serveExpected(TransportServiceOperation::create_federation_execution) ||
           !serveExpected(TransportServiceOperation::join_federation_execution) ||
           !serveExpected(TransportServiceOperation::enable_time_constrained) ||
-          !serveExpected(TransportServiceOperation::report_successful_void_service_invocation) ||
           !serveExpected(TransportServiceOperation::resign_federation_execution)) {
         throw std::runtime_error(
             "The process time-constrained-pending server lost a temporal request.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session,
+          handler,
+          "The process time-constrained-pending server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {

@@ -113,7 +113,8 @@ TEST_CASE(
   REQUIRE(savedObject.ownershipAssumptionRecipientsByAttribute.front().attributeHandle ==
       *efficiency);
   REQUIRE(savedObject.ownershipAssumptionRecipientsByAttribute.front().recipientFederateIds ==
-      std::vector<std::uint64_t>{firstCandidate.membership->id});
+      std::vector<std::uint64_t>{
+          owner.membership->id, firstCandidate.membership->id});
   REQUIRE(savedObject.ownershipAssumptionUserSuppliedTagsByAttribute.size() == 1U);
   REQUIRE(savedObject.ownershipAssumptionUserSuppliedTagsByAttribute.front().attributeHandle ==
       *efficiency);
@@ -147,6 +148,13 @@ TEST_CASE(
   REQUIRE(restartedOwner.membership->id == owner.membership->id);
   REQUIRE(restartedFirstCandidate.membership->id == firstCandidate.membership->id);
   REQUIRE(restartedSecondCandidate.membership->id == secondCandidate.membership->id);
+  auto const restartedServer = reboundObjectClassHandle(
+      source, restarted, L"exercise", *server);
+  auto const restartedEfficiency = reboundAttributeHandle(
+      source, restarted, L"exercise", *server, *efficiency);
+  REQUIRE(restartedServer.has_value());
+  REQUIRE(restartedEfficiency.has_value());
+  std::set<std::uint64_t> const restartedEfficiencyOnly{*restartedEfficiency};
 
   REQUIRE(restarted.requestFederationRestore(
       L"exercise", restartedOwner.membership->id, saveLabel).status ==
@@ -167,24 +175,24 @@ TEST_CASE(
   REQUIRE(finalRestore.attributeOwnershipAssumptionWorkItems.front().receivingFederateId ==
       restartedFirstCandidate.membership->id);
   REQUIRE(finalRestore.attributeOwnershipAssumptionWorkItems.front().attributeHandles ==
-      efficiencyOnly);
+      restartedEfficiencyOnly);
   REQUIRE(finalRestore.attributeOwnershipAssumptionWorkItems.front().userSuppliedTag ==
       divestitureTag);
   auto reboundDelivery = restarted.attributeOwnershipAssumptionDeliveryFor(
       L"exercise",
       restartedFirstCandidate.membership->id,
       registered.objectInstanceHandle,
-      efficiencyOnly);
+      restartedEfficiencyOnly);
   REQUIRE(reboundDelivery.has_value());
-  REQUIRE(reboundDelivery->attributeHandles == efficiencyOnly);
+  REQUIRE(reboundDelivery->attributeHandles == restartedEfficiencyOnly);
   // Candidate two was not known at save time. Its later discovery and
   // publication continue the restored search without repeating candidate
   // one's already-recorded offer.
   REQUIRE(restarted.setObjectClassAttributeSubscription(
       L"exercise",
       restartedSecondCandidate.membership->id,
-      *server,
-      efficiencyOnly,
+      *restartedServer,
+      restartedEfficiencyOnly,
       true) == umbra::detail::ObjectClassAttributeDeclarationStatus::applied);
   auto restartedDiscoveries = restarted.planObjectInstanceDiscoveriesForInstance(
       L"exercise", registered.objectInstanceHandle);
@@ -199,20 +207,20 @@ TEST_CASE(
   REQUIRE(restarted.setObjectClassAttributePublication(
       L"exercise",
       restartedSecondCandidate.membership->id,
-      *server,
-      efficiencyOnly,
+      *restartedServer,
+      restartedEfficiencyOnly,
       true) == umbra::detail::ObjectClassAttributeDeclarationStatus::applied);
   auto continuation = restarted.planAttributeOwnershipAssumptionsForFederate(
       L"exercise",
       restartedSecondCandidate.membership->id,
       registered.objectInstanceHandle,
-      &efficiencyOnly);
+      &restartedEfficiencyOnly);
   REQUIRE(continuation.size() == 1U);
   REQUIRE(continuation.front().receivingFederateId ==
       restartedSecondCandidate.membership->id);
   REQUIRE(continuation.front().objectInstanceHandle ==
       registered.objectInstanceHandle);
-  REQUIRE(continuation.front().attributeHandles == efficiencyOnly);
+  REQUIRE(continuation.front().attributeHandles == restartedEfficiencyOnly);
   REQUIRE(continuation.front().userSuppliedTag == divestitureTag);
 
   std::filesystem::remove_all(directory, ignored);

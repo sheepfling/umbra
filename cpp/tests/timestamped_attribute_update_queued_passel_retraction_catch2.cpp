@@ -250,6 +250,8 @@ TEST_CASE(
   REQUIRE(secondHandle.isValid());
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(7)));
+  REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
+      rti1516_2025::HLAinteger64Time(3)));
   REQUIRE_FALSE(publisher->evokeCallback(0.0));
   // The TSO passels complete first; their acknowledgement queues the TAR's
   // grant dispatch as the next evoked callback.

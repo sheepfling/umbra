@@ -10,6 +10,7 @@
                 <dataType>HLAunicodeString</dataType>
                 <updateType>Conditional</updateType>
                 <updateCondition/>
+                <semantics>Test fixture for empty update-condition validation.</semantics>
             </attribute>
         </objectClass>
     </objects>

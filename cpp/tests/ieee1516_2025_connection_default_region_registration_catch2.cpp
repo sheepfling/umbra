@@ -51,6 +51,7 @@
 #include "internal/handles/object_instance_handle.hpp"
 #include "internal/handles/parameter_handle.hpp"
 #include "internal/handles/region_handle.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/handles/transportation_type_handle.hpp"
 namespace {
 
@@ -332,6 +333,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -483,10 +488,11 @@ TEST_CASE(
     std::thread server([&] {
       try {
         EmbeddedFederationRegistry registry;
-        ProcessFederationService service(
-            registry,
-            composedProcessDefinition(),
-            ProcessFederationServiceOptions{callbackModel == HLA_IMMEDIATE});
+        auto definition = composedProcessDefinition();
+        ProcessFederationServiceOptions serviceOptions{
+            callbackModel == HLA_IMMEDIATE};
+        umbra::test::configureProcessFomPreparation(serviceOptions, definition);
+        ProcessFederationService service(registry, definition, serviceOptions);
         auto connection = listener->accept(
             nullptr,
             {"public-process-default-region-registration-server", 0x9D01U},
@@ -526,14 +532,15 @@ TEST_CASE(
         };
         auto serveExpected = [&](TransportServiceOperation operation,
                                  char const* description) {
-          if (!umbra::test::servePrimaryProcessRequest(
+          if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                   session, baseHandler,
                   [&](TransportServiceMessage const& request) {
                     if (request.operation != operation) {
                       throw std::runtime_error(description);
                     }
                     return recordingHandler(request);
-                  })) {
+                  },
+                  operation)) {
             throw std::runtime_error(description);
           }
         };
@@ -600,6 +607,9 @@ TEST_CASE(
         serveExpected(
             TransportServiceOperation::resign_federation_execution,
             "The public process default-region server lost Resign.");
+        umbra::test::serveProcessSessionTermination(
+            session, baseHandler,
+            "The public process default-region server did not acknowledge Terminate Session.");
         service.detach(session);
         connection->close();
       } catch (...) {

@@ -5,6 +5,7 @@
 #include "internal/federation/process_federation_client.hpp"
 #include "internal/federation/process_federation_service.hpp"
 #include "internal/federation/process_federation_service_host.hpp"
+#include "internal/federation/transport_protocol.hpp"
 #include "process_federation_service_probe_time_management.hpp"
 #include "process_federation_service_client_probe.hpp"
 #include "process_federation_service_runtime_probe.hpp"
@@ -144,14 +145,50 @@ PrevalidatedFomModule validatedModule(
   return *result.module;
 }
 
-FederationDefinition composedRestaurantDefinition() {
+std::filesystem::path restaurantFomForProcessTest(
+    std::filesystem::path const& directory) {
+  // IEEE 1516.2-2025 §4.11 requires NA for the Capability column in a FOM.
+  // Keep the bundled example byte-for-byte intact and adapt only its legacy
+  // synchronization-point values in a per-process test copy.
+  std::ifstream input(
+      resourcePath("examples/RestaurantFOMmodule-2025.xml"),
+      std::ios::binary);
+  if (!input) {
+    throw std::runtime_error(
+        "The process probe could not open its Restaurant FOM source.");
+  }
+  std::ostringstream contents;
+  contents << input.rdbuf();
+  std::string xml = contents.str();
+  for (std::string const capability : {"Achieve", "RegisterAchieve"}) {
+    std::string const source = "<capability>" + capability + "</capability>";
+    std::size_t position = xml.find(source);
+    while (position != std::string::npos) {
+      xml.replace(position, source.size(), "<capability>NA</capability>");
+      position = xml.find(source, position + 1U);
+    }
+  }
+  auto const uniqueSuffix = std::to_string(
+      std::chrono::steady_clock::now().time_since_epoch().count());
+  auto const path = directory /
+      ("RestaurantFOMmodule-2025-capability-na-" + uniqueSuffix + ".xml");
+  std::ofstream output(path, std::ios::binary | std::ios::trunc);
+  if (!output || !(output << xml)) {
+    throw std::runtime_error(
+        "The process probe could not write its conformant Restaurant FOM copy.");
+  }
+  return path;
+}
+
+FederationDefinition composedRestaurantDefinition(
+    std::filesystem::path const& directory) {
   std::vector<PrevalidatedFomModule> modules{
       validatedModule(
           resourcePath("mim/HLAstandardMIM-2025.xml"),
           FomModuleKind::mim,
           L"urn:umbra:test:process-probe-mim"),
       validatedModule(
-          resourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          restaurantFomForProcessTest(directory),
           FomModuleKind::fom,
           L"urn:umbra:test:process-probe-restaurant"),
   };
@@ -678,14 +715,18 @@ rti1516_2025::RtiConfiguration publicProcessConfiguration(
 int runAuthoritativeTsoService(
     std::filesystem::path const& directory,
     std::string const& role,
-    bool pushReceiveOrderEvents = false) {
+    bool pushReceiveOrderEvents = false,
+    bool usePortableTckFom = false) {
   EmbeddedFederationRegistry registry;
   ProcessFomPreparationContext fomContext;
   auto serviceOptions = makeProcessServiceOptions(fomContext);
   serviceOptions.pushReceiveOrderEvents = pushReceiveOrderEvents;
+  auto definition = usePortableTckFom
+      ? composedPortableTckDefinition()
+      : composedRestaurantDefinition(directory);
   ProcessFederationServiceHost authority(
       registry,
-      composedRestaurantDefinition(),
+      std::move(definition),
       {"127.0.0.1", 0U},
       {"process-tso-authoritative-coordinator", 0xB880U},
       std::move(serviceOptions));
@@ -741,7 +782,7 @@ int runAuthoritativeTsoSender(
   }
   rti->createFederationExecution(
       federationName,
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring(),
+      restaurantFomForProcessTest(directory).wstring(),
       L"HLAinteger64Time");
   auto const senderHandle = rti->joinFederationExecution(
       federateName, federateType, federationName);
@@ -1072,7 +1113,7 @@ int runAuthoritativeDirectedTsoSender(
   }
   rti->createFederationExecution(
       federationName,
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring(),
+      restaurantFomForProcessTest(directory).wstring(),
       L"HLAinteger64Time");
   auto const senderHandle = rti->joinFederationExecution(
       federateName, federateType, federationName);
@@ -1294,7 +1335,7 @@ int runDisableTcdTsoSender(
   }
   rti->createFederationExecution(
       federationName,
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring(),
+      restaurantFomForProcessTest(directory).wstring(),
       L"HLAinteger64Time");
   auto const senderHandle = rti->joinFederationExecution(
       federateName, federateType, federationName);
@@ -1475,7 +1516,7 @@ int runAuthoritativeAttributeTsoSender(
   }
   rti->createFederationExecution(
       federationName,
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring(),
+      restaurantFomForProcessTest(directory).wstring(),
       L"HLAinteger64Time");
   auto const senderHandle = rti->joinFederationExecution(
       federateName, federateType, federationName);
@@ -1693,7 +1734,9 @@ int runClassAttributeResponseProvider(
     throw std::runtime_error("The class-response provider did not select the coordinator endpoint.");
   }
   rti->createFederationExecution(
-      federationName, L"server-owned-process-class-attribute-response-fom.xml");
+      federationName,
+      restaurantFomForProcessTest(directory).wstring(),
+      L"HLAinteger64Time");
   auto const providerHandle = rti->joinFederationExecution(
       L"process-class-attribute-response-provider",
       L"process-class-attribute-response-type",
@@ -1903,7 +1946,7 @@ int runServer(std::filesystem::path const& directory) {
   ProcessFomPreparationContext fomContext;
   auto serviceOptions = makeProcessServiceOptions(fomContext);
   ProcessFederationService service(
-      registry, composedRestaurantDefinition(), serviceOptions);
+      registry, composedRestaurantDefinition(directory), serviceOptions);
   auto listener = ProcessTransportListener::listen({"127.0.0.1", 0U});
   if (!listener) {
     throw std::runtime_error("The process probe could not open its listener.");
@@ -1984,6 +2027,23 @@ int runServer(std::filesystem::path const& directory) {
       !umbra::test::servePrimaryProcessRequest(*receiver, receiverHandler)) {
     throw std::runtime_error("The process probe lost its interaction request.");
   }
+  if (serviceOptions.pushReceiveOrderEvents) {
+    // The receiver acknowledges the pushed callback on this session. Keep the
+    // test server alive until the child has completed that one-way response;
+    // otherwise a fast server shutdown can race the callback writer.
+    static_cast<void>(waitForFile(
+        directory / "receiver.ok",
+        [](std::filesystem::path const& marker) {
+          std::ifstream input(marker, std::ios::binary);
+          std::string value;
+          input >> value;
+          if (!input || value != "callback-ok") {
+            throw std::runtime_error(
+                "The process probe receiver completion marker is invalid.");
+          }
+          return true;
+        }));
+  }
   service.detach(*sender);
   service.detach(*receiver);
   sender->connection()->close();
@@ -2050,16 +2110,24 @@ int runPublicJoinResponseReplayServer(std::filesystem::path const& directory) {
   return 0;
 }
 
-int runPublicMessageHistoryServer(std::filesystem::path const& directory) {
+int runPublicMessageHistoryServer(
+    std::filesystem::path const& directory,
+    bool startNearSequenceWrap = false) {
   EmbeddedFederationRegistry registry;
   ProcessFomPreparationContext fomContext;
   auto serviceOptions = makeProcessServiceOptions(fomContext);
+  umbra::detail::ProcessFederationServiceHostOptions hostOptions;
+  if (startNearSequenceWrap) {
+    hostOptions.firstOutgoingSequenceNumberForTesting =
+        umbra::detail::kMaximumTransportSequenceNumber - 4U;
+  }
   ProcessFederationServiceHost host(
       registry,
       composedPortableTckDefinition(),
       {"127.0.0.1", 0U},
       {"portable-tck-message-history", 0xD352U},
-      std::move(serviceOptions));
+      std::move(serviceOptions),
+      std::move(hostOptions));
   host.start();
   writeText(directory / "port.txt", std::to_string(host.address().port));
   waitForFile(
@@ -2124,7 +2192,7 @@ int runPublicFederateReconnectTimeoutServer(
       std::chrono::seconds(30), std::chrono::seconds(60)};
   ProcessFederationServiceHost host(
       registry,
-      composedRestaurantDefinition(),
+      composedPortableTckDefinition(),
       {"127.0.0.1", 0U},
       {"portable-tck-federate-reconnect-timeout", 0xD354U},
       std::move(serviceOptions),
@@ -2184,7 +2252,7 @@ int runPublicFederateHeartbeatTimeoutRecoveryServer(
   };
   ProcessFederationServiceHost host(
       registry,
-      composedRestaurantDefinition(),
+      composedPortableTckDefinition(),
       {"127.0.0.1", 0U},
       {"portable-tck-federate-heartbeat-timeout", 0xD355U},
       std::move(serviceOptions),
@@ -2375,7 +2443,7 @@ int runPublicFederateMissingRtiMessageTimeoutServer(
       };
   ProcessFederationServiceHost host(
       registry,
-      composedRestaurantDefinition(),
+      composedPortableTckDefinition(),
       {"127.0.0.1", 0U},
       {"portable-tck-missing-rti-message-timeout", 0xD357U},
       std::move(serviceOptions),
@@ -2416,6 +2484,38 @@ int runPublicFederateMissingRtiMessageTimeoutServer(
 // package smoke owns both federate processes and uses only the official public
 // RTIambassador on those client sides.  The fixture supplies the private
 // process service that is not itself part of the public IEEE binding yet.
+void acknowledgeProcessSessionTermination(
+    ProcessTransportSession& session,
+    ProcessTransportServiceDispatcher::Handler const& handler,
+    char const* role) {
+  bool terminateSessionReceived = false;
+  while (ProcessTransportServiceDispatcher::serveOne(
+      session, handler, &terminateSessionReceived)) {
+  }
+  if (!terminateSessionReceived || !session.sendCloseAcknowledgement()) {
+    throw std::runtime_error(
+        std::string("The installable process fixture could not complete the ") +
+        role + " Disconnect handshake.");
+  }
+}
+
+void waitForProcessSmokeMarker(
+    std::filesystem::path const& directory,
+    char const* markerName) {
+  waitForFile(
+      directory / markerName,
+      [markerName](std::filesystem::path const& marker) {
+        std::ifstream input(marker, std::ios::binary);
+        std::string value;
+        input >> value;
+        if (!input || value != "ok") {
+          throw std::runtime_error(
+              std::string("The process smoke marker is invalid: ") + markerName);
+        }
+        return true;
+      });
+}
+
 int runPublicServer(
     std::filesystem::path const& directory,
     bool connectionLoss,
@@ -2467,9 +2567,10 @@ int runPublicServer(
         directory / "service-report-directory-loaded.txt",
         serviceOptions.serviceReportDirectory.string() + "\n");
   }
-  auto definition = federateLostMomReport
+  auto definition = federateLostMomReport || saveFailureDuringConnectionLoss ||
+          forcedResignation
       ? composedPortableTckDefinition()
-      : composedRestaurantDefinition();
+      : composedRestaurantDefinition(directory);
   ProcessFederationService service(
       registry, std::move(definition), serviceOptions);
   auto listener = ProcessTransportListener::listen({"127.0.0.1", 0U});
@@ -2621,22 +2722,10 @@ int runPublicServer(
       throw std::runtime_error(
           "The forced-resignation fixture lost a later public Resign.");
     }
-    auto acknowledgeTermination = [](
-        ProcessTransportSession& session,
-        ProcessTransportServiceDispatcher::Handler const& handler,
-        char const* role) {
-      bool terminateSessionReceived = false;
-      while (ProcessTransportServiceDispatcher::serveOne(
-          session, handler, &terminateSessionReceived)) {
-      }
-      if (!terminateSessionReceived || !session.sendCloseAcknowledgement()) {
-        throw std::runtime_error(
-            std::string("The forced-resignation fixture could not complete the ") +
-            role + " Disconnect handshake.");
-      }
-    };
-    acknowledgeTermination(*receiver, receiverHandler, "target");
-    acknowledgeTermination(*sender, senderHandler, "survivor");
+    acknowledgeProcessSessionTermination(
+        *receiver, receiverHandler, "target");
+    acknowledgeProcessSessionTermination(
+        *sender, senderHandler, "survivor");
     service.detach(*sender);
     service.detach(*receiver);
     sender->connection()->close();
@@ -2745,6 +2834,8 @@ int runPublicServer(
                         request.operation ==
                             TransportServiceOperation::claim_attribute_ownership_release ||
                         request.operation ==
+                            TransportServiceOperation::report_failed_service_invocation ||
+                        request.operation ==
                             TransportServiceOperation::report_successful_service_invocation ||
                         request.operation ==
                             TransportServiceOperation::report_successful_void_service_invocation) {
@@ -2766,40 +2857,10 @@ int runPublicServer(
           }
         }
       };
-  // The package probe runs its public clients against a push-mode service. A
-  // normal receive-order callback needs one receiver poll; a pre-delivery
-  // timestamped retraction additionally causes the client to acknowledge the
-  // suppressed TSO reservation after that poll.
-  auto serveReceiverDelivery = [&](bool expectAcknowledgement) {
-    if (!umbra::test::servePrimaryProcessRequest(
-            *receiver, receiverHandler,
-            [&](TransportServiceMessage const& request) {
-              if (request.operation == TransportServiceOperation::receive_interaction) {
-                return receiverHandler(request);
-              }
-              if (request.operation ==
-                  TransportServiceOperation::acknowledge_tso_delivery) {
-                return receiverHandler(request);
-              }
-              throw std::runtime_error(
-                  "The installable directed-retraction server received an unexpected receiver delivery operation.");
-            })) {
-      return false;
-    }
-    if (expectAcknowledgement) {
-      return umbra::test::servePrimaryProcessRequest(
-          *receiver, receiverHandler,
-          [&](TransportServiceMessage const& request) {
-            if (request.operation !=
-                TransportServiceOperation::acknowledge_tso_delivery) {
-              throw std::runtime_error(
-                  "The installable directed-retraction server lost the receiver TSO acknowledgement.");
-            }
-            return receiverHandler(request);
-          });
-    }
-    return true;
-  };
+  // Callbacks are delivered to the public client's pushed-event queue. The
+  // fixture cannot observe HLA_EVOKED callback servicing as a receive-order
+  // service request, so the client writes a marker only after asserting the
+  // callback (or its suppression) at the official API boundary.
   auto serveExpectedSurvivor = [&](TransportServiceOperation operation) {
     if (!survivor || !survivorHandler) {
       return false;
@@ -2846,10 +2907,12 @@ int runPublicServer(
         }
       };
 
-  auto const interactionClassName = federateLostMomReport
+  auto const usesPortableTckDefinition =
+      federateLostMomReport || saveFailureDuringConnectionLoss;
+  auto const interactionClassName = usesPortableTckDefinition
       ? "HLAinteractionRoot.TckInteraction"
       : "HLAinteractionRoot.CustomerTransactions.FoodServed.MainCourseServed";
-  auto const objectClassName = federateLostMomReport
+  auto const objectClassName = usesPortableTckDefinition
       ? "HLAobjectRoot.TckObject"
       : "HLAobjectRoot.Customer";
   auto const interactionClass = registry.interactionClassHandleFor(
@@ -3023,20 +3086,16 @@ int runPublicServer(
           std::string("The installable directed-retraction server lost ") + directedStage + ".");
     }
     directedStage = "receiver Evoke (positive directed callback)";
-    if (!serveReceiverDelivery(false)) {
-      throw std::runtime_error(
-          std::string("The installable directed-retraction server lost ") + directedStage + ".");
-    }
+    waitForProcessSmokeMarker(
+        directory, "directed-positive-callback.ok");
     directedStage = "sender Retract (post-delivery)";
     if (!serveExpectedSender(TransportServiceOperation::retract)) {
       throw std::runtime_error(
           std::string("The installable directed-retraction server lost ") + directedStage + ".");
     }
     directedStage = "receiver Evoke (Request Retraction callback)";
-    if (!serveExpectedReceiver(TransportServiceOperation::receive_interaction)) {
-      throw std::runtime_error(
-          std::string("The installable directed-retraction server lost ") + directedStage + ".");
-    }
+    waitForProcessSmokeMarker(
+        directory, "directed-request-retraction-callback.ok");
     directedStage = "sender Send Directed Interaction (pre-delivery retraction)";
     if (!serveExpectedSender(TransportServiceOperation::send_directed_interaction)) {
       throw std::runtime_error(
@@ -3048,16 +3107,16 @@ int runPublicServer(
           std::string("The installable directed-retraction server lost ") + directedStage + ".");
     }
     directedStage = "receiver Evoke (suppressed callback)";
-    if (!serveReceiverDelivery(true)) {
-      throw std::runtime_error(
-          std::string("The installable directed-retraction server lost ") + directedStage + ".");
-    }
+    waitForProcessSmokeMarker(
+        directory, "directed-suppressed-callback.ok");
     writeText(directory / "send.ok", "ok\n");
     if (!umbra::test::servePrimaryProcessRequest(*sender, senderHandler) ||
         !umbra::test::servePrimaryProcessRequest(*receiver, receiverHandler)) {
       throw std::runtime_error(
           "The installable directed-retraction server lost a public Resign.");
     }
+    acknowledgeProcessSessionTermination(*receiver, receiverHandler, "receiver");
+    acknowledgeProcessSessionTermination(*sender, senderHandler, "sender");
     service.detach(*sender);
     service.detach(*receiver);
     sender->connection()->close();
@@ -3150,6 +3209,8 @@ int runPublicServer(
       throw std::runtime_error(
           "The installable process profile named-registration server lost a public Resign.");
     }
+    acknowledgeProcessSessionTermination(*receiver, receiverHandler, "receiver");
+    acknowledgeProcessSessionTermination(*sender, senderHandler, "sender");
     service.detach(*sender);
     service.detach(*receiver);
     sender->connection()->close();
@@ -3189,6 +3250,8 @@ int runPublicServer(
       throw std::runtime_error(
           "The installable process profile object-registration server lost a public Resign.");
     }
+    acknowledgeProcessSessionTermination(*receiver, receiverHandler, "receiver");
+    acknowledgeProcessSessionTermination(*sender, senderHandler, "sender");
     service.detach(*sender);
     service.detach(*receiver);
     sender->connection()->close();
@@ -3235,6 +3298,8 @@ int runPublicServer(
       throw std::runtime_error(
           "The installable process profile attribute-update server lost a public Resign.");
     }
+    acknowledgeProcessSessionTermination(*receiver, receiverHandler, "receiver");
+    acknowledgeProcessSessionTermination(*sender, senderHandler, "sender");
     service.detach(*sender);
     service.detach(*receiver);
     sender->connection()->close();
@@ -3806,16 +3871,6 @@ int runPublicServer(
     // before injecting the endpoint loss so the faulted client's transport
     // retry cannot block on a reconnect accepted into an unserviced backlog.
     listener->close();
-    if (federateLostMomReport) {
-      stopFederateLostReceiverReader.store(true, std::memory_order_release);
-      receiver->connection()->close();
-      if (federateLostReceiverReader.joinable()) {
-        federateLostReceiverReader.join();
-      }
-      if (federateLostReceiverReaderError) {
-        std::rethrow_exception(federateLostReceiverReaderError);
-      }
-    }
     // Model a real process/socket loss on the receiver side.  Apply the
     // registry's automatic-resign policy before closing the transport so the
     // surviving sender cannot route a later interaction to a stale member.
@@ -3840,18 +3895,38 @@ int runPublicServer(
             "The installable process profile federate-lost MOM plan was incomplete or did not select the subscribed surviving observer.");
       }
     }
-    bool const lossApplied = federateLostMomReport
-        ? service.connectionLost(
-              L"process-execution",
-              receiverMember->id,
-              L"Process endpoint connection lost")
-        : [&] {
+    bool lossApplied = false;
+    if (federateLostMomReport) {
+      auto const partition = service.reportFederationPartition(
+          L"process-execution",
+          {{senderMember->id}, {receiverMember->id}},
+          L"Process endpoint segment partition");
+      if (!partition.applied ||
+          partition.continuingFederateIds !=
+              std::vector<std::uint64_t>{senderMember->id} ||
+          partition.lostFederateIds !=
+              std::vector<std::uint64_t>{receiverMember->id}) {
+        throw std::runtime_error(
+            "The RTI did not select one segment and mark every other segment federate lost.");
+      }
+      stopFederateLostReceiverReader.store(true, std::memory_order_release);
+      receiver->connection()->close();
+      if (federateLostReceiverReader.joinable()) {
+        federateLostReceiverReader.join();
+      }
+      if (federateLostReceiverReaderError) {
+        std::rethrow_exception(federateLostReceiverReaderError);
+      }
+      lossApplied = true;
+    } else {
+      lossApplied = [&] {
             auto const lost = registry.connectionLost(
                 L"process-execution", receiverMember->id);
             return lost.status == FederationRegistryStatus::applied &&
                 service.dispatchConnectionLossResult(
                     L"process-execution", std::move(lost), receiverMember->id);
           }();
+    }
     if (!lossApplied) {
       throw std::runtime_error(
           "The installable process profile could not project receiver Connection Lost callbacks.");
@@ -4003,14 +4078,10 @@ int runPublicServer(
     throw std::runtime_error(
         "The installable process profile server lost Send Interaction's successful-service report.");
   }
-  // The public receiver's Evoke path first sends the legacy receive poll while
-  // draining the pushed event frame.  Answer that poll before accepting the
-  // lifecycle requests so the client can cross the official callback boundary
-  // without leaving an in-flight request on the socket.
-  if (!umbra::test::servePrimaryProcessRequest(*receiver, receiverHandler)) {
-    throw std::runtime_error(
-        "The installable process profile server lost the receiver callback poll.");
-  }
+  // The public receiver's Evoke drains the pushed event frame locally; it does
+  // not guarantee a trailing receive poll after that callback is returned.
+  // Move directly to the client's next public services instead of waiting for
+  // a request the callback path is not required to issue.
   writeText(directory / "send.ok", "ok\n");
 
   // Both public clients resign through the official RTIambassador before the
@@ -4021,6 +4092,8 @@ int runPublicServer(
     throw std::runtime_error(
         "The installable process profile server lost a public Resign.");
   }
+  acknowledgeProcessSessionTermination(*receiver, receiverHandler, "receiver");
+  acknowledgeProcessSessionTermination(*sender, senderHandler, "sender");
   service.detach(*sender);
   service.detach(*receiver);
   sender->connection()->close();
@@ -4044,7 +4117,7 @@ int runPublicOwnershipServiceReportServer(
   ProcessFomPreparationContext fomContext;
   auto const serviceOptions = makeProcessServiceOptions(fomContext);
   ProcessFederationService service(
-      registry, composedRestaurantDefinition(), serviceOptions);
+      registry, composedRestaurantDefinition(directory), serviceOptions);
   auto listener = ProcessTransportListener::listen({"127.0.0.1", 0U});
   if (!listener) {
     throw std::runtime_error(
@@ -4154,7 +4227,7 @@ int runPublicSaveRestoreServer(
   // receive_interaction request, matching the native process lifecycle case.
   serviceOptions.pushReceiveOrderEvents = false;
   ProcessFederationService service(
-      registry, composedRestaurantDefinition(), serviceOptions);
+      registry, composedRestaurantDefinition(directory), serviceOptions);
   auto listener = ProcessTransportListener::listen({"127.0.0.1", 0U});
   if (!listener) {
     throw std::runtime_error(
@@ -4259,6 +4332,8 @@ int runPublicSaveRestoreServer(
       TransportServiceOperation::resign_federation_execution,
       "The installable save/restore profile server lost Resign.");
 
+  acknowledgeProcessSessionTermination(
+      session, handler, "save/restore sender");
   service.detach(session);
   session.connection()->close();
   writeText(directory / "server.ok", "ok\n");
@@ -4342,7 +4417,7 @@ int runPublicNmrCrossListenerCoordinatorServer(
   ProcessFomPreparationContext fomContext;
   auto service = std::make_shared<ProcessFederationService>(
       registry,
-      composedRestaurantDefinition(),
+      composedRestaurantDefinition(directory),
       makeProcessServiceOptions(fomContext));
   ProcessFederationServiceHost publisherHost(
       service,
@@ -4421,6 +4496,10 @@ int main(int argc, char** argv) {
     }
     if (std::string(argv[1]) == "public-server-message-history") {
       return runPublicMessageHistoryServer(directory);
+    }
+    if (std::string(argv[1]) ==
+        "public-server-message-history-sequence-wrap") {
+      return runPublicMessageHistoryServer(directory, true);
     }
     if (std::string(argv[1]) == "public-server-session-purge") {
       return runPublicSessionPurgeServer(directory);
@@ -4535,7 +4614,7 @@ int main(int argc, char** argv) {
       return runAcknowledgedTsoTarReceiver(directory, argv[1]);
     }
     if (std::string(argv[1]) == "no-tso-coordinator-authority") {
-      return runAuthoritativeTsoService(directory, argv[1]);
+      return runAuthoritativeTsoService(directory, argv[1], false, true);
     }
     if (std::string(argv[1]) == "no-tso-coordinator-regulator" ||
         std::string(argv[1]) == "no-tso-coordinator-requester") {

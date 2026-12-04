@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "hla_test_names.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -166,7 +167,7 @@ TEST_CASE(
   auto regulator = makeRti();
   auto const federationName = nextFederationName();
   auto const fomModule =
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const valueBytes[] = {0x53, 0x52, 0x43, 0x2DU, 0x52};
   unsigned char const tagBytes[] = {0x52, 0x45, 0x53, 0x2DU, 0x52};
   VariableLengthData const tag(tagBytes, sizeof(tagBytes));
@@ -269,12 +270,12 @@ TEST_CASE(
       rti1516_2025::FederateNotExecutionMember);
 
   REQUIRE_NOTHROW(regulator->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(2)));
+      rti1516_2025::HLAinteger64Time(3)));
   drainCallbacks(*regulator);
   drainCallbacks(*receiver);
 
   REQUIRE(regulatorReports.timeAdvanceGrantValues.size() == 1U);
-  REQUIRE(regulatorReports.timeAdvanceGrantValues.front() == L"2");
+  REQUIRE(regulatorReports.timeAdvanceGrantValues.front() == L"3");
   REQUIRE(receiverReports.timeAdvanceGrantValues.size() == 1U);
   REQUIRE(receiverReports.timeAdvanceGrantValues.front() == L"7");
   REQUIRE(receiverReports.attributeReflectionReports.size() == 1U);

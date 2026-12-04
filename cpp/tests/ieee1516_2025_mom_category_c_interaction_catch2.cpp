@@ -44,13 +44,13 @@ TEST_CASE(
   REQUIRE(observerFederate.isValid());
 
   auto const publisherClass = publisher->getInteractionClassHandle(
-      L"HLAinteractionRoot.HLAmanager.HLAfederate.TckCategoryCInteraction");
+      fixture_hla::fom::category_c_interaction);
   auto const observerClass = observer->getInteractionClassHandle(
-      L"HLAinteractionRoot.HLAmanager.HLAfederate.TckCategoryCInteraction");
+      fixture_hla::fom::category_c_interaction);
   auto const publisherParameter = publisher->getParameterHandle(
-      publisherClass, L"HLAserviceReporting");
+      publisherClass, fixture_hla::standard::service_reporting);
   auto const observerParameter = observer->getParameterHandle(
-      observerClass, L"HLAserviceReporting");
+      observerClass, fixture_hla::standard::service_reporting);
   REQUIRE(publisherClass.isValid());
   REQUIRE(observerClass.isValid());
   REQUIRE(publisherParameter.isValid());

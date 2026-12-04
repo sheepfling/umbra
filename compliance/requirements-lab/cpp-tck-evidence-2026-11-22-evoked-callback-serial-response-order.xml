@@ -1,0 +1,4 @@
+<testsuite name="hla-rti-cpp-tck" tests="1" failures="0">
+  <testcase name="cpp-tck.evoked-callback-no-concurrency/evoked" time="0.68">
+  </testcase>
+</testsuite>

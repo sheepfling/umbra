@@ -116,8 +116,12 @@ TEST_CASE(
     std::thread server([&] {
       try {
         EmbeddedFederationRegistry registry;
+        auto definition = composedProcessDefinition();
+        ProcessFederationServiceOptions serviceOptions;
+        umbra::test::configureProcessFomPreparation(
+            serviceOptions, definition);
         ProcessFederationService service(
-            registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+            registry, std::move(definition), std::move(serviceOptions));
         auto connection = listener->accept(
             nullptr,
             {"public-process-transportation-interaction-server", 0x9604U},
@@ -126,7 +130,7 @@ TEST_CASE(
         ProcessTransportSession session(connection);
         auto handler = service.handlerFor(session);
         auto serveExpected = [&](TransportServiceOperation operation) {
-          return umbra::test::servePrimaryProcessRequest(
+          return umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
               session, handler,
               [&](TransportServiceMessage const &request) {
                 if (request.operation != operation) {
@@ -175,6 +179,10 @@ TEST_CASE(
           throw std::runtime_error(
               "The public process transportation-interaction server lost a declaration, callback, or Resign operation.");
         }
+        umbra::test::serveProcessSessionTermination(
+            session,
+            handler,
+            "The public process transportation-interaction server lost session termination.");
         service.detach(session);
         connection->close();
       } catch (...) {
@@ -309,10 +317,14 @@ TEST_CASE(
     std::thread server([&] {
       try {
         EmbeddedFederationRegistry registry;
+        auto definition = composedDirectedProcessDefinition();
+        ProcessFederationServiceOptions serviceOptions;
+        umbra::test::configureProcessFomPreparation(
+            serviceOptions, definition);
         ProcessFederationService service(
             registry,
-            composedDirectedProcessDefinition(),
-            ProcessFederationServiceOptions{});
+            std::move(definition),
+            std::move(serviceOptions));
         auto connection = listener->accept(
             nullptr,
             {"public-process-directed-transportation-query-server", 0x9741U},
@@ -322,7 +334,7 @@ TEST_CASE(
         auto handler = service.handlerFor(session);
         auto serveExpected = [&](TransportServiceOperation operation,
                                  char const *description) {
-          if (!umbra::test::servePrimaryProcessRequest(
+          if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                   session, handler,
                   [&](TransportServiceMessage const &request) {
                     if (request.operation != operation) {
@@ -394,6 +406,10 @@ TEST_CASE(
         serveExpected(
             TransportServiceOperation::resign_federation_execution,
             "The directed transportation query server lost Resign.");
+        umbra::test::serveProcessSessionTermination(
+            session,
+            handler,
+            "The directed transportation query server lost session termination.");
         service.detach(session);
         connection->close();
       } catch (...) {

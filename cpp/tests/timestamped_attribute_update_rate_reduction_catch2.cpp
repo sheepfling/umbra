@@ -359,7 +359,7 @@ TEST_CASE(
       rti1516_2025::MessageCanNoLongerBeRetracted);
 
   auto const reliableTransportation =
-      publisher->getTransportationTypeHandle(L"HLAreliable");
+      publisher->getTransportationTypeHandle(fixture_hla::standard::reliable_transportation);
   REQUIRE(reliableTransportation.isValid());
   AttributeHandleSet const changedTransportationAttributes{bestEffort};
   REQUIRE_NOTHROW(publisher->requestAttributeTransportationTypeChange(

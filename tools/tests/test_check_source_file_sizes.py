@@ -60,8 +60,12 @@ def test_cpp_fragment_expansion_and_existing_ratchets_remain_enforced(
     source.write_text('one\n#include "part.inc"\nthree\n', encoding="utf-8")
     fragment = source.with_name("part.inc")
     fragment.write_text("four\nfive\n", encoding="utf-8")
+    second_source = source.with_name("second.cpp")
+    second_source.write_text('#include "part.inc"\n', encoding="utf-8")
     monkeypatch.setattr(checker, "REPOSITORY_ROOT", tmp_path)
-    monkeypatch.setattr(checker, "_tracked_paths", lambda: [source, fragment])
+    monkeypatch.setattr(
+        checker, "_tracked_paths", lambda: [source, second_source, fragment]
+    )
     _, errors = checker._scan(
         {"production_cpp": checker.Policy(soft=1, hard=4)},
         {"cpp/src/example.cpp": {"max_lines": 3, "max_expanded_lines": 4}},

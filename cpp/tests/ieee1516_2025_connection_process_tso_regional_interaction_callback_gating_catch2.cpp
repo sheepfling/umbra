@@ -40,6 +40,7 @@
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
 #include "process_service_report_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "ieee1516_2025_connection_process_tso_regional_interaction_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
@@ -363,7 +364,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -653,7 +654,9 @@ void verifyProcessTsoRegionalInteraction(
           std::optional<std::wstring> const&,
           std::wstring const& logicalTimeImplementationName)
           -> std::optional<FederationDefinition> {
-        if (fomModules != std::vector<std::wstring>{L"server-owned-fom.xml"} ||
+        if (fomModules.size() != 1U ||
+            fomModules.front().find(L"server-owned-fom.xml") ==
+                std::wstring::npos ||
             (!logicalTimeImplementationName.empty() &&
              logicalTimeImplementationName != L"HLAinteger64Time")) {
           return std::nullopt;
@@ -674,20 +677,8 @@ void verifyProcessTsoRegionalInteraction(
                                auto const& handler,
                                TransportServiceOperation operation,
                                char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
-                session, handler,
-                [&](TransportServiceMessage const& request) {
-                  if (request.operation != operation) {
-                    throw std::runtime_error(description);
-                  }
-                  auto response = handler(request);
-                  if (response.status != TransportServiceStatus::ok) {
-                    throw std::runtime_error(description);
-                  }
-                  return response;
-                })) {
-          throw std::runtime_error(description);
-        }
+        umbra::test::serveExpectedPrimaryProcessRequest(
+            session, handler, operation, description);
       };
 
       serveExpected(
@@ -738,14 +729,12 @@ void verifyProcessTsoRegionalInteraction(
           receiverHandler,
           TransportServiceOperation::get_interaction_class_handle,
           "The regional callback-gating server lost receiver class lookup.");
-      serveExpected(
-          sender,
-          senderHandler,
+      umbra::test::serveExpectedProcessSuccessfulService(
+          serveExpected, sender, senderHandler,
           TransportServiceOperation::get_parameter_handle,
           "The regional callback-gating server lost sender parameter lookup.");
-      serveExpected(
-          receiver,
-          receiverHandler,
+      umbra::test::serveExpectedProcessSuccessfulService(
+          serveExpected, receiver, receiverHandler,
           TransportServiceOperation::get_parameter_handle,
           "The regional callback-gating server lost receiver parameter lookup.");
       serveExpected(
@@ -961,12 +950,19 @@ void verifyProcessTsoRegionalInteraction(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The regional callback-gating server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The regional callback-gating server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The regional callback-gating server lost receiver session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();
       receiverConnection->close();
     } catch (...) {
       serverError = std::current_exception();
+      listener->close();
       if (serverSenderConnection) {
         serverSenderConnection->close();
       }
@@ -1229,6 +1225,7 @@ void verifyProcessTsoRegionalInteraction(
     REQUIRE_NOTHROW(receiverRti->disconnect());
   } catch (...) {
     clientError = std::current_exception();
+    listener->close();
     if (receiverJoined) {
       try {
         receiverRti->resignFederationExecution(NO_ACTION);

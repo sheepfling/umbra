@@ -61,12 +61,12 @@ TEST_CASE(
   };
   auto const reliableValue = asAscii(reliable.toString());
   auto const expectedRecords =
-      std::string{R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":38,"HLAargumentName":"Order type","HLAargumentValue":"TIMESTAMP"}],"HLAservice":"GetOrderType","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Order name","HLAargumentValue":"TimeStamp"}],"HLAsuccessIndicator":true,"HLAexception":null})"} +
-      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Order name","HLAargumentValue":"Receive"}],"HLAservice":"GetOrderName","HLAsuppliedArguments":[{"HLAargumentType":38,"HLAargumentName":"Order type","HLAargumentValue":"RECEIVE"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":59,"HLAargumentName":"Transportation type handle","HLAargumentValue":")" +
+      std::string{R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":38,"HLAargumentValue":"TIMESTAMP"}],"HLAservice":"GetOrderType","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Order name","HLAargumentValue":"TimeStamp"}],"HLAsuccessIndicator":true,"HLAexception":null})"} +
+      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"Receive"}],"HLAservice":"GetOrderName","HLAsuppliedArguments":[{"HLAargumentType":38,"HLAargumentName":"Order type","HLAargumentValue":"RECEIVE"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
+      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":59,"HLAargumentValue":")" +
       reliableValue +
       R"("}],"HLAservice":"GetTransportationTypeHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Transportation type name","HLAargumentValue":"HLAreliable"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Transportation type name","HLAargumentValue":"HLAreliable"}],"HLAservice":"GetTransportationTypeName","HLAsuppliedArguments":[{"HLAargumentType":59,"HLAargumentName":"Transportation type handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"HLAreliable"}],"HLAservice":"GetTransportationTypeName","HLAsuppliedArguments":[{"HLAargumentType":59,"HLAargumentName":"Transportation type handle","HLAargumentValue":")" +
       reliableValue +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})";
   REQUIRE(readTextFile(reportFile) == initialText + expectedRecords);

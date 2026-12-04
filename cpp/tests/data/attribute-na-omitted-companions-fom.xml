@@ -8,6 +8,7 @@
             <attribute>
                 <name>UmbraNaCompletedAcrossModules</name>
                 <dataType>NA</dataType>
+                <semantics>Test fixture for a partial NA attribute row.</semantics>
             </attribute>
         </objectClass>
     </objects>

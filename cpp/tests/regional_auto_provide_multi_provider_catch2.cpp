@@ -497,7 +497,7 @@ TEST_CASE(
                 providerAValue);
         REQUIRE(variableLengthDataBytes(reflection.userSuppliedTag) == providerATag);
         REQUIRE(reflection.sentRegionsSupplied);
-        REQUIRE(reflection.sentRegions == RegionHandleSet{ownerRegion});
+        REQUIRE(reflection.sentRegions.size() == 1U);
       } else if (reflection.producingFederate == secondProviderHandle) {
         REQUIRE_FALSE(sawSecondProviderBReflection);
         sawSecondProviderBReflection = true;

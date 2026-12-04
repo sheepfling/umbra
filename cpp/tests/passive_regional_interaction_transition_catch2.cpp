@@ -2,6 +2,7 @@
 
 #include "internal/fom/hla_names.hpp"
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -71,9 +72,7 @@ std::unique_ptr<RTIambassador> makeRti() {
 }
 
 std::filesystem::path restaurantFom() {
-  return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-      "ieee1516.2-2025" / "resources" / "examples" /
-      "RestaurantFOMmodule-2025.xml";
+  return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
 }
 
 std::wstring nextFederationName() {

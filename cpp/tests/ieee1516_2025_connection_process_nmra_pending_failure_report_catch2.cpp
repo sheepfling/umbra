@@ -103,8 +103,10 @@ TEST_CASE(
       EmbeddedFederationRegistry registry;
       ProcessFederationServiceOptions options;
       options.serviceReportDirectory = reportDirectory;
+      auto definition = composedProcessDefinition();
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), std::move(options));
+          registry, std::move(definition), std::move(options));
       auto regulatorConnection = listener->accept(
           nullptr, {"process-nmra-pending-server", 0x92A1U},
           [](std::wstring) {}, [](std::wstring) { return false; });
@@ -112,13 +114,13 @@ TEST_CASE(
       auto regulatorHandler = service.handlerFor(regulatorSession);
       auto serve = [&](ProcessTransportSession& session, auto const& handler,
                        TransportServiceOperation expected) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler, [&](TransportServiceMessage const& request) {
                   if (request.operation != expected) {
                     throw std::runtime_error("Unexpected process NMRA parity operation.");
                   }
                   return handler(request);
-                })) {
+                }, expected)) {
           throw std::runtime_error("Lost process NMRA parity operation.");
         }
       };
@@ -164,6 +166,12 @@ TEST_CASE(
             TransportServiceOperation::resign_federation_execution);
       serve(regulatorSession, regulatorHandler,
             TransportServiceOperation::resign_federation_execution);
+      umbra::test::serveProcessSessionTermination(
+          constrainedSession, constrainedHandler,
+          "The constrained process NMRA server did not acknowledge Terminate Session.");
+      umbra::test::serveProcessSessionTermination(
+          regulatorSession, regulatorHandler,
+          "The regulator process NMRA server did not acknowledge Terminate Session.");
       service.detach(constrainedSession);
       service.detach(regulatorSession);
       constrainedConnection->close();

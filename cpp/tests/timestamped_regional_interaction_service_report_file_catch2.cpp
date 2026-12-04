@@ -2,6 +2,7 @@
 
 #include "internal/fom/hla_names.hpp"
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -119,6 +120,10 @@ std::wstring nextFederationName() {
 }
 
 std::filesystem::path resourcePath(std::filesystem::path const& relativePath) {
+  if (relativePath == std::filesystem::path(
+                          "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
       "third_party" / "ieee1516.2-2025" / "resources" / relativePath;
 }
@@ -338,9 +343,9 @@ TEST_CASE(
       retractionOpen + 1U,
       retractionClose - retractionOpen - 1U);
   auto const expectedRecord = std::string{
-      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":33,"HLAargumentName":"Message retraction designator","HLAargumentValue":"MessageRetractionHandle<)" +
+      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":62,"HLAargumentValue":{"retractionHandleIsValid":true,"handle":"MessageRetractionHandle<)" +
       messageId +
-      R"(>"}],"HLAservice":"SendInteractionWithRegions","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class designator","HLAargumentValue":")" +
+      R"(>"}}],"HLAservice":"SendInteractionWithRegions","HLAsuppliedArguments":[{"HLAargumentType":27,"HLAargumentName":"Interaction class designator","HLAargumentValue":")" +
       interactionValue +
       R"("},{"HLAargumentType":40,"HLAargumentName":"Constrained set of interaction parameter designator and value pairs","HLAargumentValue":{")" +
       parameterDesignator +

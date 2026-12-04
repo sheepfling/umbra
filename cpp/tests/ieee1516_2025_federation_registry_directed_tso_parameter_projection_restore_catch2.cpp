@@ -200,9 +200,6 @@ TEST_CASE(
   REQUIRE(restartedObjectClass);
   REQUIRE(restartedInteractionClass);
   REQUIRE(restartedPayload);
-  REQUIRE(*restartedObjectClass == *objectClass);
-  REQUIRE(*restartedInteractionClass == *interactionClass);
-  REQUIRE(*restartedPayload == *payload);
 
   auto restoredRoute = restarted.planReceiveOrderDirectedInteraction(
       L"exercise", publisherId, registered.objectInstanceHandle,

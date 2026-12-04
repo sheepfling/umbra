@@ -119,7 +119,7 @@ TEST_CASE(
       R"("}],"HLAsuccessIndicator":false,"HLAexception":"InvalidRegion: Get Dimension Handle Set requires a valid RegionHandle."})"};
   expectedRecords +=
       std::string{
-          R"({"HLAserialNumber":6,"HLAreturnedArgument":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
+          R"({"HLAserialNumber":6,"HLAreturnedArgument":[{"HLAargumentType":10,"HLAargumentValue":")" +
       barQuantityValue +
       R"("}],"HLAservice":"GetDimensionHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Dimension name","HLAargumentValue":"BarQuantity"}],"HLAsuccessIndicator":true,"HLAexception":null})"};
   REQUIRE(readTextFile(reportFile) == initialText + expectedRecords);

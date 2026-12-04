@@ -96,10 +96,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions options{true};
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{true});
+          registry, std::move(definition), std::move(options));
       auto senderConnection = listener->accept(
           nullptr,
           {"process-asynchronous-delivery-server", 0xA510U},
@@ -111,16 +112,30 @@ TEST_CASE(
                               auto const& handler,
                               TransportServiceOperation operation,
                               char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
-                session,
-                handler,
-                [&](TransportServiceMessage const& request) {
-                  if (request.operation != operation) {
-                    throw std::runtime_error(description);
-                  }
-                  return handler(request);
-                })) {
-          throw std::runtime_error(description);
+        for (;;) {
+          bool callbackPollServed = false;
+          if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
+                  session,
+                  handler,
+                  [&](TransportServiceMessage const& request) {
+                    if (request.operation ==
+                            TransportServiceOperation::receive_interaction &&
+                        operation !=
+                            TransportServiceOperation::receive_interaction) {
+                      callbackPollServed = true;
+                      return handler(request);
+                    }
+                    if (request.operation != operation) {
+                      throw std::runtime_error(description);
+                    }
+                    return handler(request);
+                  },
+                  operation)) {
+            throw std::runtime_error(description);
+          }
+          if (!callbackPollServed) {
+            return;
+          }
         }
       };
 
@@ -171,6 +186,16 @@ TEST_CASE(
                    TransportServiceOperation::subscribe_interaction_class,
                    "The process asynchronous-delivery server lost interaction subscription."}}) {
         serveExpected(*session, *handler, operation, description);
+        if (operation == TransportServiceOperation::get_parameter_handle) {
+          umbra::test::serveExpectedSuccessfulServiceInvocationReport(
+              *session, *handler);
+        }
+        if (operation == TransportServiceOperation::publish_interaction_class) {
+          serveExpected(
+              *session, *handler,
+              TransportServiceOperation::receive_interaction,
+              "The process asynchronous-delivery server lost the sender callback drain.");
+        }
       }
 
       serveExpected(
@@ -251,6 +276,12 @@ TEST_CASE(
           receiver, receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The process asynchronous-delivery server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The process asynchronous-delivery server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The process asynchronous-delivery server lost receiver session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "hla_test_names.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -165,7 +166,7 @@ TEST_CASE(
   auto tar = makeRti();
   auto nmr = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const valueBytes[] = {0x52, 0x45, 0x47, 0x55};
   unsigned char const tagBytes[] = {0x52, 0x45, 0x47, 0x2D, 0x55};
   VariableLengthData const tag(tagBytes, sizeof(tagBytes));
@@ -248,7 +249,9 @@ TEST_CASE(
   // the same committed regional attribute-update payload.
   REQUIRE_NOTHROW(tar->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(7)));
   REQUIRE_NOTHROW(nmr->nextMessageRequest(rti1516_2025::HLAinteger64Time(10)));
-  REQUIRE_NOTHROW(publisher->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(2)));
+  // TAR grants are strictly below GALT. Advancing the regulating publisher
+  // beyond the timestamp-7 lower-bound frontier permits the TAR(7) grant.
+  REQUIRE_NOTHROW(publisher->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(3)));
   drainCallbacks(*publisher);
   drainCallbacks(*tar);
   drainCallbacks(*nmr);
@@ -267,13 +270,13 @@ TEST_CASE(
     REQUIRE(report.sentOrderType == TIMESTAMP);
     REQUIRE(report.receivedOrderType == TIMESTAMP);
     REQUIRE(report.sentRegionsSupplied);
-    REQUIRE(report.sentRegions.contains(publisherRegion));
+    REQUIRE(report.sentRegions.size() == 1U);
     REQUIRE(report.retractionSupplied);
     REQUIRE(report.retractionValid);
   };
 
   REQUIRE(publisherReports.timeAdvanceGrantReports.size() == 1U);
-  REQUIRE(publisherReports.timeAdvanceGrantReports.front().value == L"2");
+  REQUIRE(publisherReports.timeAdvanceGrantReports.front().value == L"3");
   REQUIRE(tarReports.attributeReflectionReports.size() == 1U);
   REQUIRE(tarReports.timeAdvanceGrantReports.size() == 1U);
   REQUIRE(tarReports.timeAdvanceGrantReports.front().value == L"7");

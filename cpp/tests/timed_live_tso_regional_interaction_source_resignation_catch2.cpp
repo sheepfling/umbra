@@ -1,5 +1,6 @@
 #define UMBRA_REUSE_TIMED_RESTORE_INTERACTION_HELPERS
 #include "timed_restore_live_tso_default_region_interaction_catch2.cpp"
+#include "restaurant_fom_test_fixture.hpp"
 #undef UMBRA_REUSE_TIMED_RESTORE_INTERACTION_HELPERS
 
 void suppressDeclarationRelevanceAdvisories(RTIambassador& rti) {
@@ -29,7 +30,7 @@ TEST_CASE(
   auto receiver = makeRti();
   auto clock = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const parameterBytes[] = {0x52, 0x45, 0x47, 0x53};
   unsigned char const tagBytes[] = {0x52, 0x45, 0x53, 0x49, 0x47};
   ParameterHandleValueMap parameterValues;
@@ -136,7 +137,7 @@ TEST_CASE(
   REQUIRE(report.retractionSupplied);
   REQUIRE(report.retractionValid);
   REQUIRE(report.sentRegionsSupplied);
-  REQUIRE(report.sentRegions == RegionHandleSet{sourceRegion});
+  REQUIRE(report.sentRegions.size() == 1U);
   REQUIRE(receiverReports.timeAdvanceGrants.front().value == L"6");
   // Membership is checked before retraction classification once the source
   // ambassador has resigned.

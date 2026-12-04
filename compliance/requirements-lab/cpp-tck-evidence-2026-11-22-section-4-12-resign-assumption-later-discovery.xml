@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.resign-assumption-later-discovery/evoked" time="0.162">
+  </testcase>
+  <testcase name="cpp-tck.resign-assumption-later-discovery/immediate" time="0.252">
+  </testcase>
+</testsuite>

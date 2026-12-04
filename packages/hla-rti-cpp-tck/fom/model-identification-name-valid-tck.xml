@@ -13,6 +13,25 @@
         <purpose>Model Identification name conformance test.</purpose>
         <applicationDomain>Conformance testing</applicationDomain>
         <description>Valid Model Identification Name for the portable C++ TCK.</description>
+        <useLimitation>NA</useLimitation>
+        <useHistory>NA</useHistory>
+        <keyword>
+            <taxonomy>NA</taxonomy>
+            <keywordValue>NA</keywordValue>
+        </keyword>
+        <poc>
+            <pocType>Author</pocType>
+            <pocName>NA</pocName>
+            <pocOrg>NA</pocOrg>
+            <pocTelephone>NA</pocTelephone>
+            <pocEmail>NA</pocEmail>
+        </poc>
+        <reference>
+            <type>Standalone</type>
+            <identification>NA</identification>
+        </reference>
+        <other>NA</other>
+        <glyph href="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="NA"/>
     </modelIdentification>
     <dataTypes>
         <simpleDataTypes>

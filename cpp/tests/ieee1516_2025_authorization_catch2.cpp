@@ -649,7 +649,7 @@ TEST_CASE(
 
 TEST_CASE(
     "RTI initialization data selects Table 31 timeout settings by profile",
-    "[unit][internal-only][no-normative-mapping]"
+    "[unit][foundation][internal-only][no-normative-mapping]"
     "[rti-initialization-data][table31-timeout-settings]") {
   TemporaryRidFiles files;
   auto const ridFile = files.writePrivateFile(
@@ -694,7 +694,7 @@ TEST_CASE(
 
 TEST_CASE(
     "RTI initialization data rejects invalid Table 31 timeout profiles",
-    "[unit][internal-only][no-normative-mapping]"
+    "[unit][foundation][internal-only][no-normative-mapping]"
     "[rti-initialization-data][table31-timeout-settings]") {
   std::array<std::string, 4> const invalidProfiles{
       "[rti.default]\nRTI_TIMEOUT_HEART=0\n",

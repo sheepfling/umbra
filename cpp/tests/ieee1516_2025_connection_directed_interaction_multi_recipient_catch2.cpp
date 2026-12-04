@@ -38,6 +38,8 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
+#include "process_service_report_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -323,13 +325,14 @@ using umbra::detail::ProcessTransportConnection;
 using umbra::detail::ProcessTransportListener;
 using umbra::detail::ProcessTransportServiceDispatcher;
 using umbra::detail::ProcessTransportSession;
-using umbra::detail::TransportServiceMessage;
-using umbra::detail::TransportServiceMessageKind;
 using umbra::detail::TransportServiceOperation;
-using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -422,6 +425,28 @@ FederationDefinition composedDirectedProcessDefinition() {
       std::move(result.catalog),
       std::move(result.fdd),
   };
+}
+
+ProcessFederationServiceOptions processServiceOptions(
+    CallbackModel const callbackModel) {
+  ProcessFederationServiceOptions options;
+  options.pushReceiveOrderEvents = callbackModel == HLA_IMMEDIATE;
+  options.createFomPreparation = [](
+      std::vector<std::wstring> const& fomModules,
+      std::optional<std::wstring> const&,
+      std::wstring const& logicalTimeImplementationName)
+      -> std::optional<FederationDefinition> {
+    if (fomModules.size() != 1U ||
+        fomModules.front().find(
+            L"server-owned-directed-multi-recipient-fom.xml") ==
+            std::wstring::npos ||
+        (!logicalTimeImplementationName.empty() &&
+         logicalTimeImplementationName != L"HLAinteger64Time")) {
+      return std::nullopt;
+    }
+    return composedDirectedProcessDefinition();
+  };
+  return options;
 }
 
 #endif
@@ -579,32 +604,28 @@ TEST_CASE(
         ProcessFederationService service(
             registry,
             composedDirectedProcessDefinition(),
-            ProcessFederationServiceOptions{callbackModel == HLA_IMMEDIATE});
+            processServiceOptions(callbackModel));
 
         auto serveExpected = [&](ProcessTransportSession& session,
                                  auto const& handler,
                                  TransportServiceOperation operation,
                                  char const* description) {
-          if (!umbra::test::servePrimaryProcessRequest(
-                  session, handler,
-                  [&](TransportServiceMessage const& request) {
-                    if (request.operation != operation) {
-                      throw std::runtime_error(
-                          std::string(description) + " expected operation " +
-                          std::to_string(static_cast<unsigned>(operation)) +
-                          " but received " +
-                          std::to_string(static_cast<unsigned>(request.operation)));
-                    }
-                    auto response = handler(request);
-                    if (response.status != TransportServiceStatus::ok) {
-                      throw std::runtime_error(
-                          std::string(description) + " handler status " +
-                          std::to_string(static_cast<unsigned>(response.status)));
-                    }
-                    return response;
-                  })) {
-            throw std::runtime_error(description);
-          }
+          umbra::test::serveExpectedPrimaryProcessRequest(
+              session, handler, operation, description);
+        };
+        auto serveSuccessfulVoid = [&](ProcessTransportSession& session,
+                                       auto const& handler,
+                                       TransportServiceOperation operation,
+                                       char const* description) {
+          // HLAreportServiceInvocation is opt-in. The primary helper consumes
+          // any report sidebands if enabled without assuming one is emitted.
+          serveExpected(session, handler, operation, description);
+        };
+        auto serveSuccessfulValue = [&](ProcessTransportSession& session,
+                                        auto const& handler,
+                                        TransportServiceOperation operation,
+                                        char const* description) {
+          serveExpected(session, handler, operation, description);
         };
 
         auto senderConnection = listener->accept(
@@ -619,7 +640,7 @@ TEST_CASE(
             senderHandler,
             TransportServiceOperation::create_federation_execution,
             "The directed multi-recipient server lost Create.");
-        serveExpected(
+        serveSuccessfulVoid(
             sender,
             senderHandler,
             TransportServiceOperation::join_federation_execution,
@@ -649,7 +670,7 @@ TEST_CASE(
             [](std::wstring) { return false; });
         ProcessTransportSession receiverOne(receiverOneConnection);
         auto receiverOneHandler = service.handlerFor(receiverOne);
-        serveExpected(
+        serveSuccessfulVoid(
             receiverOne,
             receiverOneHandler,
             TransportServiceOperation::join_federation_execution,
@@ -662,7 +683,7 @@ TEST_CASE(
             [](std::wstring) { return false; });
         ProcessTransportSession receiverTwo(receiverTwoConnection);
         auto receiverTwoHandler = service.handlerFor(receiverTwo);
-        serveExpected(
+        serveSuccessfulVoid(
             receiverTwo,
             receiverTwoHandler,
             TransportServiceOperation::join_federation_execution,
@@ -671,17 +692,17 @@ TEST_CASE(
         auto serveLookups = [&](ProcessTransportSession& session,
                                 auto const& handler,
                                 char const* description) {
-          serveExpected(
+          serveSuccessfulValue(
               session,
               handler,
               TransportServiceOperation::get_object_class_handle,
               description);
-          serveExpected(
+          serveSuccessfulValue(
               session,
               handler,
               TransportServiceOperation::get_attribute_handle,
               description);
-          serveExpected(
+          serveSuccessfulValue(
               session,
               handler,
               TransportServiceOperation::get_interaction_class_handle,
@@ -700,37 +721,37 @@ TEST_CASE(
             receiverTwoHandler,
             "The directed multi-recipient server lost receiver-two lookup.");
 
-        serveExpected(
+        serveSuccessfulVoid(
             sender,
             senderHandler,
             TransportServiceOperation::publish_object_class_attributes,
             "The directed multi-recipient server lost target publication.");
-        serveExpected(
+        serveSuccessfulVoid(
             receiverOne,
             receiverOneHandler,
             TransportServiceOperation::subscribe_object_class_attributes,
             "The directed multi-recipient server lost receiver-one target subscription.");
-        serveExpected(
+        serveSuccessfulVoid(
             receiverTwo,
             receiverTwoHandler,
             TransportServiceOperation::subscribe_object_class_attributes,
             "The directed multi-recipient server lost receiver-two target subscription.");
-        serveExpected(
+        serveSuccessfulVoid(
             sender,
             senderHandler,
             TransportServiceOperation::publish_object_class_directed_interactions,
             "The directed multi-recipient server lost directed publication.");
-        serveExpected(
+        serveSuccessfulVoid(
             receiverOne,
             receiverOneHandler,
             TransportServiceOperation::subscribe_object_class_directed_interactions,
             "The directed multi-recipient server lost receiver-one directed subscription.");
-        serveExpected(
+        serveSuccessfulVoid(
             receiverTwo,
             receiverTwoHandler,
             TransportServiceOperation::subscribe_object_class_directed_interactions,
             "The directed multi-recipient server lost receiver-two directed subscription.");
-        serveExpected(
+        serveSuccessfulValue(
             sender,
             senderHandler,
             TransportServiceOperation::register_object_instance,
@@ -739,13 +760,19 @@ TEST_CASE(
         auto serveReceiverEvent = [&](ProcessTransportSession& session,
                                       auto const& handler,
                                       char const* description) {
-          serveExpected(
-              session,
-              handler,
-              callbackModel == HLA_IMMEDIATE
-                  ? TransportServiceOperation::get_object_class_handle
-                  : TransportServiceOperation::receive_interaction,
-              description);
+          if (callbackModel == HLA_IMMEDIATE) {
+            serveSuccessfulValue(
+                session,
+                handler,
+                TransportServiceOperation::get_object_class_handle,
+                description);
+          } else {
+            serveExpected(
+                session,
+                handler,
+                TransportServiceOperation::receive_interaction,
+                description);
+          }
         };
         serveReceiverEvent(
             receiverOne,
@@ -755,7 +782,7 @@ TEST_CASE(
             receiverTwo,
             receiverTwoHandler,
             "The directed multi-recipient server lost receiver-two discovery polling.");
-        serveExpected(
+        serveSuccessfulVoid(
             sender,
             senderHandler,
             TransportServiceOperation::send_directed_interaction,
@@ -769,21 +796,31 @@ TEST_CASE(
             receiverTwoHandler,
             "The directed multi-recipient server lost receiver-two directed polling.");
 
-        serveExpected(
+        serveSuccessfulVoid(
             sender,
             senderHandler,
             TransportServiceOperation::resign_federation_execution,
             "The directed multi-recipient server lost sender Resign.");
-        serveExpected(
+        serveSuccessfulVoid(
             receiverOne,
             receiverOneHandler,
             TransportServiceOperation::resign_federation_execution,
             "The directed multi-recipient server lost receiver-one Resign.");
-        serveExpected(
+        serveSuccessfulVoid(
             receiverTwo,
             receiverTwoHandler,
             TransportServiceOperation::resign_federation_execution,
             "The directed multi-recipient server lost receiver-two Resign.");
+
+        umbra::test::serveProcessSessionTermination(
+            sender, senderHandler,
+            "The directed multi-recipient server lost sender session termination.");
+        umbra::test::serveProcessSessionTermination(
+            receiverOne, receiverOneHandler,
+            "The directed multi-recipient server lost receiver-one session termination.");
+        umbra::test::serveProcessSessionTermination(
+            receiverTwo, receiverTwoHandler,
+            "The directed multi-recipient server lost receiver-two session termination.");
 
         service.detach(sender);
         service.detach(receiverOne);

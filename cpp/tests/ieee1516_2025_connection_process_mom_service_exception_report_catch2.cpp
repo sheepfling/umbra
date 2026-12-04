@@ -41,6 +41,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -333,6 +334,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -510,15 +515,20 @@ TEST_CASE(
     std::thread server([&] {
       try {
         EmbeddedFederationRegistry registry;
+        auto federationDefinition = composedProcessDefinition();
+        ProcessFederationServiceOptions serviceOptions{pushEvents};
+        umbra::test::configureProcessFomPreparation(
+            serviceOptions, federationDefinition);
         ProcessFederationService service(
-            registry, composedProcessDefinition(), ProcessFederationServiceOptions{pushEvents});
+            registry, std::move(federationDefinition), std::move(serviceOptions));
         auto connection = listener->accept(
             nullptr, {"service-exception-report-server", 0x9E23U},
             [](std::wstring) {}, [](std::wstring) { return false; });
         ProcessTransportSession session(connection);
         auto handler = service.handlerFor(session);
-        while (ProcessTransportServiceDispatcher::serveOne(
-            session, [&](TransportServiceMessage const& request) {
+        umbra::test::serveProcessSessionTermination(
+            session,
+            [&](TransportServiceMessage const& request) {
               if (request.operation == TransportServiceOperation::report_service_exception &&
                   rejectNextReport.exchange(false)) {
                 return TransportServiceMessage{
@@ -526,7 +536,8 @@ TEST_CASE(
                     TransportServiceStatus::internal_error, request.requestId, {}};
               }
               return handler(request);
-            })) {}
+            },
+            "service-exception report process session did not terminate");
         service.detach(session);
         connection->close();
       } catch (...) {

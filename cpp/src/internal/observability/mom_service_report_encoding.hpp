@@ -124,6 +124,7 @@ enum class MomArgumentType : std::int32_t {
   transportation_type_handle = 59,
   // The 2025 standard MIM uses 60 for UserSuppliedTag in HLAreportServiceInvocation.
   user_supplied_tag = 60,
+  message_retraction_return = 62,
   // The Table 5 ServiceReportRecord example on p.301 uses 63 for
   // UserSuppliedTag; the generic HLAargument example on p.298 instead uses 58,
   // while Table 14 and the MIM enumerate UserSuppliedTag as 60 (RL-399). Keep
@@ -341,10 +342,9 @@ struct MomFederationExecutionInformation final {
 // diagnostic toString() form. Keep the source-backed report representation
 // separate from the public handle's presentation method.
 [[nodiscard]] std::wstring formatMomMessageRetractionHandle(std::uint64_t value);
-// Table 5's MessageRetractionReturn is a private record, not a public C++ API
-// return type: the official RTIambassador::retract operation returns void.
-// Preserve the two-field file-record representation without exposing a
-// homegrown public type.
+// Table 5 and the standard MIM use MessageRetractionReturn (type 62) for the
+// composite HLAreturnedArgument of public timestamped services. The C++ API
+// still returns MessageRetractionHandle directly; this is only its MOM text.
 [[nodiscard]] std::wstring formatMomMessageRetractionReturn(
     bool retractionHandleIsValid,
     std::uint64_t handleValue);

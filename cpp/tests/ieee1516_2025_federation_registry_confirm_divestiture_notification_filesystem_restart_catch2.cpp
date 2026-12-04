@@ -180,15 +180,19 @@ TEST_CASE(
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.ownershipAcquisitionWorkItems.empty());
 
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedEfficiency.has_value());
+  std::set<std::uint64_t> const restartedEfficiencyOnly{*restartedEfficiency};
   auto restoredOwnerState = restarted.attributeOwnedByFederate(
       L"exercise", restartedOwner.membership->id,
-      registered.objectInstanceHandle, *efficiency);
+      registered.objectInstanceHandle, *restartedEfficiency);
   REQUIRE(restoredOwnerState.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE_FALSE(restoredOwnerState.ownedByRequestingFederate);
   auto restoredRequesterState = restarted.attributeOwnedByFederate(
       L"exercise", restartedRequester.membership->id,
-      registered.objectInstanceHandle, *efficiency);
+      registered.objectInstanceHandle, *restartedEfficiency);
   REQUIRE(restoredRequesterState.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE(restoredRequesterState.ownedByRequestingFederate);
@@ -196,16 +200,16 @@ TEST_CASE(
   auto notificationDelivery = restarted.beginConfirmDivestitureNotification(
       L"exercise", restartedRequester.membership->id,
       registered.objectInstanceHandle, savedNotification.notificationId,
-      efficiencyOnly);
+      restartedEfficiencyOnly);
   REQUIRE(notificationDelivery.has_value());
   REQUIRE(notificationDelivery->objectInstanceHandle ==
       registered.objectInstanceHandle);
-  REQUIRE(notificationDelivery->securedAttributeHandles == efficiencyOnly);
+  REQUIRE(notificationDelivery->securedAttributeHandles == restartedEfficiencyOnly);
   REQUIRE(notificationDelivery->followupWorkItems.empty());
   REQUIRE_FALSE(restarted.beginConfirmDivestitureNotification(
       L"exercise", restartedRequester.membership->id,
       registered.objectInstanceHandle, savedNotification.notificationId,
-      efficiencyOnly));
+      restartedEfficiencyOnly));
 
   std::filesystem::remove_all(directory, ignored);
 }

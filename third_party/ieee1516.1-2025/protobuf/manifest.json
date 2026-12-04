@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "component": "IEEE 1516.1-2025 Federate Protocol Protocol Buffer definitions",
+  "upstream_archive": {
+    "outer_file": "1516.1-2025_downloads.zip",
+    "outer_sha256": "27b81429f46fe10af26d961ed22661dfcc98535d77a92f135c43d6b4f74d16f4",
+    "inner_file": "1516-2025_API_XML_2025_08_14.zip",
+    "inner_sha256": "a8a259b545e4754d2dc86a08ae8f36105320e0917bacad28b465da7481318b51",
+    "source_prefix": "1516-2025_API_XML_2025_08_14/protobuf/"
+  },
+  "import": {
+    "destination_directory": "protobuf/",
+    "content_modified": false,
+    "files": [
+      {
+        "name": "datatypes.proto",
+        "sha256": "28f30b7e76dd3765e47e2ba8888e15c0daa7ef36803e0b4169eadabf562d5b1c"
+      },
+      {
+        "name": "FederateAmbassador.proto",
+        "sha256": "0cbc107fd36c284e0c48925e650abdc1e62eb565db636aa10ccf706f2a0e2353"
+      },
+      {
+        "name": "RTIambassador.proto",
+        "sha256": "f2efd5112a73887ca63dd928f45b9f9c4ffcd6c1fc29442bd93ea0fae139a5d6"
+      }
+    ]
+  },
+  "build_policy": {
+    "compile_now": false,
+    "protoc_required": false,
+    "protobuf_runtime_required": false
+  },
+  "license": {
+    "required_attribution": "Reprinted with permission from IEEE 1516.1(TM)-2025",
+    "notice_file": "../NOTICE"
+  }
+}

@@ -5,8 +5,10 @@
 #include "internal/federation/federation_registry.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <filesystem>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -17,9 +19,22 @@
 
 namespace {
 
-inline std::filesystem::path resourcePath(std::filesystem::path const& relative) {
+inline std::filesystem::path officialResourcePath(
+    std::filesystem::path const& relative) {
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" / "ieee1516.2-2025" /
          "resources" / relative;
+}
+
+inline std::filesystem::path resourcePath(
+    std::filesystem::path const& relative) {
+  // The pinned example has non-NA synchronization capabilities in a FOM
+  // module, contrary to IEEE 1516.2-2025 §4. Use a temporary, narrowly
+  // corrected copy for tests that need a valid composition input; keep the
+  // original available through officialResourcePath() for source audits.
+  if (relative == std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
+  return officialResourcePath(relative);
 }
 
 inline umbra::detail::LibXml2FomModuleComposer composer() {

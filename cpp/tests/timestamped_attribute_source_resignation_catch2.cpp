@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -210,7 +211,7 @@ TEST_CASE(
   auto survivor = makeRti();
   auto clock = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   std::vector<unsigned char> const valueBytes{0xCAU, 0xFEU};
   std::vector<unsigned char> const updateTagBytes{
       0x52U, 0x45U, 0x53U, 0x49U, 0x47U, 0x4EU};

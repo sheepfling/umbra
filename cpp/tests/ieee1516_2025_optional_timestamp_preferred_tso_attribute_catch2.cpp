@@ -378,6 +378,10 @@ TEST_CASE(
   REQUIRE(receiverReports.untimed.empty());
   REQUIRE(receiverReports.timed.empty());
 
+  REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
+      rti1516_2025::HLAinteger64Time(6)));
+  while (publisher->evokeCallback(0.0)) {
+  }
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(6)));
   for (int attempt = 0;
        attempt != 8 && (receiverReports.timed.empty() ||

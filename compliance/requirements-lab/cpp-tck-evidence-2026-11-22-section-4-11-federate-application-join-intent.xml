@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.federate-application-join-intent/evoked" time="0.313">
+  </testcase>
+  <testcase name="cpp-tck.federate-application-join-intent/immediate" time="0.427">
+  </testcase>
+</testsuite>

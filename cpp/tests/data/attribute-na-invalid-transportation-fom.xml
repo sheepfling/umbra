@@ -12,6 +12,7 @@
                 <updateCondition>NA</updateCondition>
                 <transportation>NA</transportation>
                 <order>Receive</order>
+                <semantics>Test fixture for invalid NA transportation validation.</semantics>
             </attribute>
         </objectClass>
     </objects>

@@ -3,6 +3,7 @@
 #include "internal/federation/embedded_transport.hpp"
 #include "internal/fom/hla_names.hpp"
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -40,6 +41,10 @@ std::wstring nextFederationName() {
 }
 
 std::filesystem::path resourcePath(std::filesystem::path const& relativePath) {
+  if (relativePath == std::filesystem::path(
+                          "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relativePath;
 }
@@ -242,7 +247,7 @@ TEST_CASE(
   auto survivor = makeRti();
   auto const federationName = nextFederationName();
   auto const fomModule =
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
   // Keep the current owner evoked so the acquisition release is genuinely
   // pending when the immediate lost member fails. The lost and survivor

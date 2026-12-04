@@ -83,7 +83,7 @@ TEST_CASE(
       R"({"HLAserialNumber":3,"HLAreturnedArgument":[null],"HLAservice":"GetTransportationTypeName","HLAsuppliedArguments":[{"HLAargumentType":59,"HLAargumentName":"Transportation type handle","HLAargumentValue":")" +
       invalidTransportationValue +
       R"("}],"HLAsuccessIndicator":false,"HLAexception":"InvalidTransportationTypeHandle: The supplied TransportationTypeHandle is not declared in this federation execution."})" +
-      R"({"HLAserialNumber":4,"HLAreturnedArgument":[{"HLAargumentType":38,"HLAargumentName":"Order type","HLAargumentValue":"RECEIVE"}],"HLAservice":"GetOrderType","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Order name","HLAargumentValue":"Receive"}],"HLAsuccessIndicator":true,"HLAexception":null})";
+      R"({"HLAserialNumber":4,"HLAreturnedArgument":[{"HLAargumentType":38,"HLAargumentValue":"RECEIVE"}],"HLAservice":"GetOrderType","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Order name","HLAargumentValue":"Receive"}],"HLAsuccessIndicator":true,"HLAexception":null})";
   REQUIRE(readTextFile(reportFile) == initialText + expectedRecords);
 
   REQUIRE_NOTHROW(owner->setServiceReportingSwitch(false));

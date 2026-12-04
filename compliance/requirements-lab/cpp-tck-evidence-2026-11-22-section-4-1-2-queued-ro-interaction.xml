@@ -1,0 +1,4 @@
+<testsuite name="hla-rti-cpp-tck" tests="1" failures="0">
+  <testcase name="cpp-tck.save-restore-queued-ro-interaction/evoked" time="0.525">
+  </testcase>
+</testsuite>

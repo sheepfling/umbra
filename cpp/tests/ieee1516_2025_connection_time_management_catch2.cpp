@@ -38,6 +38,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -330,6 +331,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -468,8 +473,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions options;
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"process-time-bounds-server", 0x9202U},
@@ -500,6 +508,9 @@ TEST_CASE(
         throw std::runtime_error(
             "The process time-bounds server lost a temporal request.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process time-bounds server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -563,8 +574,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions options;
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"process-time-constrained-server", 0x9203U},
@@ -596,6 +610,9 @@ TEST_CASE(
         throw std::runtime_error(
             "The process time-constrained server lost a role-control request.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process time-constrained server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -662,8 +679,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions options;
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"process-time-advance-server", 0x9204U},
@@ -692,6 +712,9 @@ TEST_CASE(
         throw std::runtime_error(
             "The process time-advance server lost a temporal request.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process time-advance server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {

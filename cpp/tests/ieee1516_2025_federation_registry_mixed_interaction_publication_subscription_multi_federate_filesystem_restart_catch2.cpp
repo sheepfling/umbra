@@ -146,6 +146,21 @@ TEST_CASE(
   REQUIRE(restartedPublisher.membership->id == publisherId);
   REQUIRE(restartedSubscriber.membership->id == subscriberId);
   REQUIRE(restartedSecondSubscriber.membership->id == secondSubscriberId);
+  auto const restartedPublishedClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *publishedClass);
+  auto const restartedSubscribedClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *subscribedClass);
+  auto const restartedPassiveSubscribedClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *passiveSubscribedClass);
+  auto const restartedSecondSubscriberActiveClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *secondSubscriberActiveClass);
+  auto const restartedSecondSubscriberPassiveClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *secondSubscriberPassiveClass);
+  REQUIRE(restartedPublishedClass.has_value());
+  REQUIRE(restartedSubscribedClass.has_value());
+  REQUIRE(restartedPassiveSubscribedClass.has_value());
+  REQUIRE(restartedSecondSubscriberActiveClass.has_value());
+  REQUIRE(restartedSecondSubscriberPassiveClass.has_value());
   REQUIRE(restarted.requestFederationRestore(
       L"exercise", publisherId, saveLabel).status ==
       umbra::detail::FederationRestoreControlStatus::applied);
@@ -164,41 +179,41 @@ TEST_CASE(
   REQUIRE(restoredSecondSubscriber.interactionTransportationTypeChangeWorkItems.empty());
 
   auto restoredPublisherDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", publisherId, *publishedClass);
+      L"exercise", publisherId, *restartedPublishedClass);
   REQUIRE(restoredPublisherDeclaration.has_value());
   REQUIRE(restoredPublisherDeclaration->published);
   REQUIRE_FALSE(restoredPublisherDeclaration->subscriptionActive.has_value());
   auto restoredSubscriberDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", subscriberId, *subscribedClass);
+      L"exercise", subscriberId, *restartedSubscribedClass);
   REQUIRE(restoredSubscriberDeclaration.has_value());
   REQUIRE_FALSE(restoredSubscriberDeclaration->published);
   REQUIRE(restoredSubscriberDeclaration->subscriptionActive.has_value());
   REQUIRE(*restoredSubscriberDeclaration->subscriptionActive);
   auto restoredPassiveSubscriberDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", subscriberId, *passiveSubscribedClass);
+      L"exercise", subscriberId, *restartedPassiveSubscribedClass);
   REQUIRE(restoredPassiveSubscriberDeclaration.has_value());
   REQUIRE_FALSE(restoredPassiveSubscriberDeclaration->published);
   REQUIRE(restoredPassiveSubscriberDeclaration->subscriptionActive.has_value());
   REQUIRE_FALSE(*restoredPassiveSubscriberDeclaration->subscriptionActive);
   auto restoredSecondSubscriberActiveDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", secondSubscriberId, *secondSubscriberActiveClass);
+      L"exercise", secondSubscriberId, *restartedSecondSubscriberActiveClass);
   REQUIRE(restoredSecondSubscriberActiveDeclaration.has_value());
   REQUIRE_FALSE(restoredSecondSubscriberActiveDeclaration->published);
   REQUIRE(restoredSecondSubscriberActiveDeclaration->subscriptionActive.has_value());
   REQUIRE(*restoredSecondSubscriberActiveDeclaration->subscriptionActive);
   auto restoredSecondSubscriberPassiveDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", secondSubscriberId, *secondSubscriberPassiveClass);
+      L"exercise", secondSubscriberId, *restartedSecondSubscriberPassiveClass);
   REQUIRE(restoredSecondSubscriberPassiveDeclaration.has_value());
   REQUIRE_FALSE(restoredSecondSubscriberPassiveDeclaration->published);
   REQUIRE(restoredSecondSubscriberPassiveDeclaration->subscriptionActive.has_value());
   REQUIRE_FALSE(*restoredSecondSubscriberPassiveDeclaration->subscriptionActive);
 
   auto publisherOtherClass = restarted.interactionClassDeclarationFor(
-      L"exercise", publisherId, *subscribedClass);
+      L"exercise", publisherId, *restartedSubscribedClass);
   auto subscriberOtherClass = restarted.interactionClassDeclarationFor(
-      L"exercise", subscriberId, *publishedClass);
+      L"exercise", subscriberId, *restartedPublishedClass);
   auto secondSubscriberOtherClass = restarted.interactionClassDeclarationFor(
-      L"exercise", secondSubscriberId, *subscribedClass);
+      L"exercise", secondSubscriberId, *restartedSubscribedClass);
   REQUIRE(publisherOtherClass.has_value());
   REQUIRE_FALSE(publisherOtherClass->published);
   REQUIRE_FALSE(publisherOtherClass->subscriptionActive.has_value());

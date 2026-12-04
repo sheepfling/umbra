@@ -40,6 +40,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -332,6 +333,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -573,7 +578,7 @@ TEST_CASE(
       ProcessFederationServiceOptions serviceOptions{
           callbackModel == HLA_IMMEDIATE};
       serviceOptions.serviceReportDirectory = serviceReportDirectory;
-      ProcessFederationService service(
+      auto service = umbra::test::makePreparedProcessFederationService<ProcessFederationService>(
           registry,
           composedProcessDefinition(),
           std::move(serviceOptions));
@@ -683,6 +688,11 @@ TEST_CASE(
           senderHandler,
           TransportServiceOperation::get_parameter_handle,
           "The queued next-message server lost parameter lookup.");
+      serveExpected(
+          sender,
+          senderHandler,
+          TransportServiceOperation::report_successful_service_invocation,
+          "The queued next-message server lost parameter-lookup reporting.");
       serveExpected(
           sender,
           senderHandler,
@@ -999,6 +1009,12 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The queued next-message server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The ieee1516-2025-connection-time-advance-next-message-queued-tso-catch2 test lost session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The ieee1516-2025-connection-time-advance-next-message-queued-tso-catch2 test lost session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

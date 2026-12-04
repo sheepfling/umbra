@@ -1,0 +1,76 @@
+{
+  "api_language": "C++",
+  "api_profile": "IEEE 1516.1-2025 C++ API",
+  "callback_model": "immediate",
+  "kind": "hla-rti-cpp-tck-evidence",
+  "results": [
+    {
+      "callback_model": "evoked",
+      "id": "cpp-tck.object-registration-service-boundaries",
+      "status": "passed"
+    },
+    {
+      "callback_model": "immediate",
+      "id": "cpp-tck.object-registration-service-boundaries",
+      "status": "passed"
+    },
+    {
+      "callback_model": "evoked",
+      "id": "cpp-tck.object-registration-service-boundaries-contract",
+      "status": "passed"
+    },
+    {
+      "callback_model": "immediate",
+      "id": "cpp-tck.object-registration-service-boundaries-contract",
+      "status": "passed"
+    }
+  ],
+  "scenario_api_methods": {
+    "cpp-tck.object-registration-service-boundaries": [
+      "RTIambassador.reserveObjectInstanceName",
+      "RTIambassador.releaseObjectInstanceName",
+      "RTIambassador.reserveMultipleObjectInstanceNames",
+      "RTIambassador.releaseMultipleObjectInstanceNames",
+      "RTIambassador.getObjectClassHandle",
+      "RTIambassador.getAttributeHandle",
+      "RTIambassador.publishObjectClassAttributes",
+      "RTIambassador.subscribeObjectClassAttributes",
+      "RTIambassador.registerObjectInstance",
+      "RTIambassador.getObjectInstanceName",
+      "RTIambassador.getObjectInstanceHandle",
+      "RTIambassador.getKnownObjectClassHandle",
+      "RTIambassador.localDeleteObjectInstance",
+      "RTIambassador.createFederationExecution",
+      "RTIambassador.joinFederationExecution",
+      "RTIambassador.resignFederationExecution",
+      "RTIambassador.destroyFederationExecution",
+      "RTIambassador.disconnect",
+      "FederateAmbassador.discoverObjectInstance",
+      "FederateAmbassador.objectInstanceNameReservationSucceeded"
+    ],
+    "cpp-tck.object-registration-service-boundaries-contract": [
+      "RTIambassador.reserveObjectInstanceName",
+      "RTIambassador.releaseObjectInstanceName",
+      "RTIambassador.reserveMultipleObjectInstanceNames",
+      "RTIambassador.releaseMultipleObjectInstanceNames",
+      "RTIambassador.getObjectClassHandle",
+      "RTIambassador.getAttributeHandle",
+      "RTIambassador.publishObjectClassAttributes",
+      "RTIambassador.subscribeObjectClassAttributes",
+      "RTIambassador.registerObjectInstance",
+      "RTIambassador.getObjectInstanceName",
+      "RTIambassador.getObjectInstanceHandle",
+      "RTIambassador.getKnownObjectClassHandle",
+      "RTIambassador.localDeleteObjectInstance",
+      "RTIambassador.createFederationExecution",
+      "RTIambassador.joinFederationExecution",
+      "RTIambassador.resignFederationExecution",
+      "RTIambassador.destroyFederationExecution",
+      "RTIambassador.disconnect",
+      "FederateAmbassador.discoverObjectInstance",
+      "FederateAmbassador.objectInstanceNameReservationSucceeded"
+    ]
+  },
+  "scenario_api_methods_source": "catalog-declared-mapping-not-call-trace",
+  "standard": "IEEE 1516.1-2025"
+}

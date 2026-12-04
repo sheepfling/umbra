@@ -916,6 +916,42 @@ bool EmbeddedFederationRegistry::objectAttributeRegionsOverlap(
   if (overrides != nullptr) {
     realizedOverrides = *overrides;
   }
+  auto snapshotFor = [&](std::uint64_t regionHandle,
+                         RegionSpecificationSnapshot& snapshot) {
+    auto const overrideRegion = realizedOverrides.find(regionHandle);
+    if (overrideRegion != realizedOverrides.end()) {
+      snapshot = overrideRegion->second;
+      return true;
+    }
+    auto const region = federation.regions.find(regionHandle);
+    if (region == federation.regions.end()) {
+      return false;
+    }
+    snapshot = RegionSpecificationSnapshot{
+        region->second.dimensionHandles,
+        region->second.committedRangeBounds,
+        region->second.specificationCommitted,
+    };
+    return true;
+  };
+  RegionSpecificationSnapshot firstSpecification;
+  RegionSpecificationSnapshot secondSpecification;
+  if (!snapshotFor(firstRegionHandle, firstSpecification) ||
+      !snapshotFor(secondRegionHandle, secondSpecification) ||
+      !firstSpecification.specificationCommitted ||
+      !secondSpecification.specificationCommitted) {
+    return false;
+  }
+  bool const hasSharedDeclaredDimension = std::any_of(
+      firstSpecification.dimensionHandles.begin(),
+      firstSpecification.dimensionHandles.end(),
+      [&secondSpecification](std::uint64_t dimensionHandle) {
+        return secondSpecification.dimensionHandles.contains(dimensionHandle);
+      });
+  if (!hasSharedDeclaredDimension) {
+    return false;
+  }
+
   auto realize = [&](std::uint64_t regionHandle) {
     RegionSpecificationSnapshot specification;
     auto const overrideRegion = realizedOverrides.find(regionHandle);
@@ -976,6 +1012,10 @@ bool EmbeddedFederationRegistry::objectAttributeRegionOverlapsDefault(
         region->second.committedRangeBounds,
         region->second.specificationCommitted,
     };
+  }
+  if (!specification.specificationCommitted ||
+      specification.dimensionHandles.empty()) {
+    return false;
   }
   realizedOverrides.insert_or_assign(
       regionHandle,

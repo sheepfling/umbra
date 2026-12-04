@@ -39,6 +39,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -331,6 +332,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -623,7 +628,7 @@ TEST_CASE(
         EmbeddedFederationRegistry registry;
         ProcessFederationServiceOptions options;
         options.pushReceiveOrderEvents = callbackModel == HLA_IMMEDIATE;
-        ProcessFederationService service(
+        auto service = umbra::test::makePreparedProcessFederationService<ProcessFederationService>(
             registry, composedProcessDefinition(), options);
         auto senderConnection = listener->accept(
             nullptr,
@@ -713,10 +718,20 @@ TEST_CASE(
             TransportServiceOperation::get_parameter_handle,
             "The timestamped regional transportation server lost sender parameter lookup.");
         serveExpected(
+            sender,
+            senderHandler,
+            TransportServiceOperation::report_successful_service_invocation,
+            "The timestamped regional transportation server lost sender parameter-lookup report.");
+        serveExpected(
             receiver,
             receiverHandler,
             TransportServiceOperation::get_parameter_handle,
             "The timestamped regional transportation server lost receiver parameter lookup.");
+        serveExpected(
+            receiver,
+            receiverHandler,
+            TransportServiceOperation::report_successful_service_invocation,
+            "The timestamped regional transportation server lost receiver parameter-lookup report.");
         serveExpected(
             sender,
             senderHandler,
@@ -919,6 +934,12 @@ TEST_CASE(
             receiverHandler,
             TransportServiceOperation::resign_federation_execution,
             "The timestamped regional transportation server lost receiver Resign.");
+        umbra::test::serveProcessSessionTermination(
+            sender, senderHandler,
+            "The ieee1516-2025-connection-process-tso-regional-interaction-transportation-catch2 test lost session termination.");
+        umbra::test::serveProcessSessionTermination(
+            receiver, receiverHandler,
+            "The ieee1516-2025-connection-process-tso-regional-interaction-transportation-catch2 test lost session termination.");
         service.detach(sender);
         service.detach(receiver);
         senderConnection->close();

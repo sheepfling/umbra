@@ -167,6 +167,8 @@ set(HLA_RTI_TCK_ADAPTER_SCENARIO_FOMS
   "support-switch-getter-lifecycle=${_repository_root}/packages/hla-rti-cpp-tck/fom/support-switch-getter-lifecycle-tck.xml"
   "service-usage-first=${_repository_root}/packages/hla-rti-cpp-tck/fom/service-usage-first-tck.xml"
   "service-usage-second=${_repository_root}/packages/hla-rti-cpp-tck/fom/service-usage-second-tck.xml"
+  "note-collision-first=${_repository_root}/packages/hla-rti-cpp-tck/fom/note-collision-first-tck.xml"
+  "note-collision-second=${_repository_root}/packages/hla-rti-cpp-tck/fom/note-collision-second-tck.xml"
   "reference-data-type-invalid-name=${_repository_root}/packages/hla-rti-cpp-tck/fom/reference-data-type-invalid-name-tck.xml"
   "reference-data-type-valid-name=${_repository_root}/packages/hla-rti-cpp-tck/fom/reference-data-type-valid-name-tck.xml"
   "model-identification-name-valid=${_repository_root}/packages/hla-rti-cpp-tck/fom/model-identification-name-valid-tck.xml"
@@ -214,6 +216,11 @@ set(HLA_RTI_TCK_ADAPTER_SCENARIO_FOMS
   "additional-join-transport-conflict=${_repository_root}/packages/hla-rti-cpp-tck/fom/fom-additional-transportation-conflict-tck.xml"
   "fom-handle-uniqueness=${_repository_root}/packages/hla-rti-cpp-tck/fom/fom-handle-uniqueness-tck.xml"
   "object-class-semantics-conflict=${_repository_root}/packages/hla-rti-cpp-tck/fom/object-class-semantics-conflict-tck.xml"
+  "inherited-member-names-valid=${_repository_root}/packages/hla-rti-cpp-tck/fom/inherited-member-names-valid-tck.xml"
+  "inherited-attribute-duplicate=${_repository_root}/packages/hla-rti-cpp-tck/fom/inherited-attribute-duplicate-tck.xml"
+  "inherited-parameter-duplicate=${_repository_root}/packages/hla-rti-cpp-tck/fom/inherited-parameter-duplicate-tck.xml"
+  "equivalent-class-base=${_repository_root}/packages/hla-rti-cpp-tck/fom/equivalent-class-base-tck.xml"
+  "equivalent-class-conflict=${_repository_root}/packages/hla-rti-cpp-tck/fom/equivalent-class-conflict-tck.xml"
   "matching-data-types-first=${_repository_root}/packages/hla-rti-cpp-tck/fom/matching-data-types-first-tck.xml"
   "matching-data-types-second=${_repository_root}/packages/hla-rti-cpp-tck/fom/matching-data-types-second-tck.xml"
   "object-dimension-merge-first=${_repository_root}/packages/hla-rti-cpp-tck/fom/object-dimension-merge-first-tck.xml"
@@ -280,6 +287,17 @@ set(HLA_RTI_TCK_ADAPTER_SCENARIO_FOMS
   "dimension-duplicate-unspecified-upper-bound=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-duplicate-unspecified-upper-bound-tck.xml"
   "dimension-default-range-outside=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-default-range-outside-tck.xml"
   "dimension-default-range-bounded=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-default-range-bounded-tck.xml"
+  "dimension-input-raw-basic=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-input-raw-basic-tck.xml"
+  "dimension-input-na=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-input-na-tck.xml"
+  "dimension-input-mixed-na=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-input-mixed-na-tck.xml"
+  "dimension-input-table-type=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-input-table-type-tck.xml"
+  "dimension-input-description-na-invalid=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-input-description-na-invalid-tck.xml"
+  "dimension-input-description-text=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-input-description-text-tck.xml"
+  "dimension-input-description-named-na=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-input-description-named-na-tck.xml"
+  "dimension-input-description-named-text=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-input-table-type-tck.xml"
+  "dimension-table-normalization-empty=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-table-normalization-empty-tck.xml"
+  "dimension-table-input-description-empty=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-table-input-description-empty-tck.xml"
+  "dimension-table-output-semantics-empty=${_repository_root}/packages/hla-rti-cpp-tck/fom/dimension-table-output-semantics-empty-tck.xml"
   "synchronization-duplicate-base=${_repository_root}/packages/hla-rti-cpp-tck/fom/synchronization-duplicate-base-tck.xml"
   "synchronization-duplicate-equal=${_repository_root}/packages/hla-rti-cpp-tck/fom/synchronization-duplicate-equal-tck.xml"
   "synchronization-duplicate-note-conflict=${_repository_root}/packages/hla-rti-cpp-tck/fom/synchronization-duplicate-note-conflict-tck.xml"
@@ -307,6 +325,15 @@ set(HLA_RTI_TCK_ADAPTER_SCENARIO_FOMS
   "attribute-na-invalid-update-type=${_repository_root}/packages/hla-rti-cpp-tck/fom/attribute-na-invalid-update-type-tck.xml"
   "attribute-na-invalid-update-condition=${_repository_root}/packages/hla-rti-cpp-tck/fom/attribute-na-invalid-update-condition-tck.xml"
   "attribute-na-invalid-transportation=${_repository_root}/packages/hla-rti-cpp-tck/fom/attribute-na-invalid-transportation-tck.xml"
+  "attribute-dynamic-update-condition-valid=${_repository_root}/packages/hla-rti-cpp-tck/fom/attribute-dynamic-update-condition-valid-tck.xml"
+  "attribute-conditional-update-condition-na=${_repository_root}/packages/hla-rti-cpp-tck/fom/attribute-conditional-update-condition-na-tck.xml"
+  "attribute-periodic-update-condition-na=${_repository_root}/packages/hla-rti-cpp-tck/fom/attribute-periodic-update-condition-na-tck.xml"
+  "attribute-conditional-update-condition-empty=${_repository_root}/packages/hla-rti-cpp-tck/fom/attribute-conditional-update-condition-empty-tck.xml"
+  "attribute-neither-value-required-valid=${_repository_root}/packages/hla-rti-cpp-tck/fom/attribute-neither-value-required-valid-tck.xml"
+  "attribute-neither-value-required-true=${_repository_root}/packages/hla-rti-cpp-tck/fom/attribute-neither-value-required-true-tck.xml"
+  "transportation-reference-consumer=${_repository_root}/packages/hla-rti-cpp-tck/fom/transportation-reference-consumer-tck.xml"
+  "transportation-reference-provider=${_repository_root}/packages/hla-rti-cpp-tck/fom/transportation-reference-provider-tck.xml"
+  "transportation-reference-missing=${_repository_root}/packages/hla-rti-cpp-tck/fom/transportation-reference-missing-tck.xml"
   "reference-attribute-consumer=${_repository_root}/packages/hla-rti-cpp-tck/fom/reference-attribute-consumer-tck.xml"
   "reference-attribute-provider=${_repository_root}/packages/hla-rti-cpp-tck/fom/reference-attribute-provider-tck.xml"
   "reference-attribute-missing=${_repository_root}/packages/hla-rti-cpp-tck/fom/reference-attribute-missing-tck.xml"
@@ -415,6 +442,25 @@ if(NOT _noncompliant_update_rate_fom_key_present)
   list(APPEND HLA_RTI_TCK_ADAPTER_SCENARIO_FOMS
     "noncompliant-update-rate=${_repository_root}/packages/hla-rti-cpp-tck/fom/invalid-zero-update-rate-tck.xml")
 endif()
+foreach(_root_hierarchy_fom_binding IN ITEMS
+    "root-hierarchy-valid|root-hierarchy-valid-tck.xml"
+    "root-hierarchy-invalid-object|root-hierarchy-invalid-object-tck.xml"
+    "root-hierarchy-invalid-interaction|root-hierarchy-invalid-interaction-tck.xml")
+  string(REPLACE "|" ";" _root_hierarchy_fom_parts "${_root_hierarchy_fom_binding}")
+  list(GET _root_hierarchy_fom_parts 0 _root_hierarchy_fom_key)
+  list(GET _root_hierarchy_fom_parts 1 _root_hierarchy_fom_file)
+  set(_root_hierarchy_fom_key_present FALSE)
+  foreach(_scenario_fom IN LISTS HLA_RTI_TCK_ADAPTER_SCENARIO_FOMS)
+    if(_scenario_fom MATCHES "^${_root_hierarchy_fom_key}=")
+      set(_root_hierarchy_fom_key_present TRUE)
+      break()
+    endif()
+  endforeach()
+  if(NOT _root_hierarchy_fom_key_present)
+    list(APPEND HLA_RTI_TCK_ADAPTER_SCENARIO_FOMS
+      "${_root_hierarchy_fom_key}=${_repository_root}/packages/hla-rti-cpp-tck/fom/${_root_hierarchy_fom_file}")
+  endif()
+endforeach()
 set(_mom_federate_subclass_fom_key_present FALSE)
 foreach(_scenario_fom IN LISTS HLA_RTI_TCK_ADAPTER_SCENARIO_FOMS)
   if(_scenario_fom MATCHES "^mom-federate-subclass-instance=")
@@ -1013,6 +1059,7 @@ foreach(_tck_scenario_index RANGE 0 ${_tck_last_scenario_index})
       _tck_scenario STREQUAL "cpp-tck.authorizer-destroy-service-decision" OR
       _tck_scenario STREQUAL "cpp-tck.authorizer-join-service-decision" OR
       _tck_scenario STREQUAL "cpp-tck.authorizer-no-credentials-connect" OR
+      _tck_scenario STREQUAL "cpp-tck.authorizer-factory-factory-runtime-selection" OR
       _tck_scenario STREQUAL "cpp-tck.authorizer-rid-configuration-decision" OR
       _tck_scenario STREQUAL "cpp-tck.authorizer-single-service-per-rid-profile") AND
      NOT _custom_authorizer_provider_enabled)

@@ -103,6 +103,10 @@ TEST_CASE(
   REQUIRE(restored.status ==
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.attributeTransportationTypeChangeWorkItems.size() == 1U);
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedEfficiency.has_value());
+  std::set<std::uint64_t> const restartedEfficiencyOnly{*restartedEfficiency};
   auto const& restoredChange =
       restored.attributeTransportationTypeChangeWorkItems.front();
   REQUIRE(restoredChange.requestingFederateId == ownerId);
@@ -115,13 +119,13 @@ TEST_CASE(
       L"exercise", ownerId, restoredChange.requestId);
   REQUIRE(delivered.has_value());
   REQUIRE(delivered->objectInstanceHandle == registered.objectInstanceHandle);
-  REQUIRE(delivered->attributeHandles == efficiencyOnly);
+  REQUIRE(delivered->attributeHandles == restartedEfficiencyOnly);
   REQUIRE(delivered->transportationName == "HLAbestEffort");
   REQUIRE_FALSE(restarted.beginAttributeTransportationTypeChange(
       L"exercise", ownerId, restoredChange.requestId));
 
   auto query = restarted.attributeTransportationTypeQueryFor(
-      L"exercise", ownerId, registered.objectInstanceHandle, *efficiency);
+      L"exercise", ownerId, registered.objectInstanceHandle, *restartedEfficiency);
   REQUIRE(query.has_value());
   REQUIRE(query->transportationName == "HLAbestEffort");
 

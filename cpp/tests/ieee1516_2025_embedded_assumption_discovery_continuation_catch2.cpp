@@ -16,7 +16,10 @@ TEST_CASE(
   auto observer = makeRti();
   auto late = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule =
+      (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "packages" /
+       "hla-rti-cpp-tck" / "fom" / "p0-tck.xml")
+          .wstring();
 
   REQUIRE_NOTHROW(owner->connect(ownerFederate, HLA_EVOKED));
   REQUIRE_NOTHROW(observer->connect(observerFederate, HLA_EVOKED));
@@ -28,16 +31,16 @@ TEST_CASE(
   REQUIRE_NOTHROW(observer->joinFederationExecution(
       L"search-observer", L"observer", federationName));
 
-  auto const server = owner->getObjectClassHandle(fixture_hla::fom::employee_server);
-  auto const efficiency = owner->getAttributeHandle(server, fixture_hla::fixture::efficiency);
+  auto const objectClass = owner->getObjectClassHandle(fixture_hla::fom::tck_object);
+  auto const value = owner->getAttributeHandle(objectClass, fixture_hla::fixture::value);
   auto const privilegeToDelete = owner->getAttributeHandle(
-      server,
+      objectClass,
       standard_hla::mom::privilege_to_delete_object);
-  AttributeHandleSet const efficiencyOnly{efficiency};
-  AttributeHandleSet const expectedAssumption{efficiency, privilegeToDelete};
-  REQUIRE_NOTHROW(owner->publishObjectClassAttributes(server, efficiencyOnly));
+  AttributeHandleSet const valueOnly{value};
+  AttributeHandleSet const expectedAssumption{value, privilegeToDelete};
+  REQUIRE_NOTHROW(owner->publishObjectClassAttributes(objectClass, valueOnly));
   ObjectInstanceHandle objectInstance;
-  REQUIRE_NOTHROW(objectInstance = owner->registerObjectInstance(server));
+  REQUIRE_NOTHROW(objectInstance = owner->registerObjectInstance(objectClass));
 
   // Keep the execution alive with an unrelated member while the owner
   // resigns. The object remains, but no assumption recipient is yet known.
@@ -46,13 +49,13 @@ TEST_CASE(
 
   REQUIRE_NOTHROW(late->joinFederationExecution(
       L"search-late", L"candidate", federationName));
-  REQUIRE_NOTHROW(late->subscribeObjectClassAttributes(server, efficiencyOnly));
+  REQUIRE_NOTHROW(late->subscribeObjectClassAttributes(objectClass, valueOnly));
   REQUIRE_FALSE(late->evokeMultipleCallbacks(0.0, 0.0));
   REQUIRE(lateReports.objectDiscoveryReports.size() == 1);
   REQUIRE(lateReports.objectDiscoveryReports.front().objectInstance == objectInstance);
   REQUIRE(lateReports.attributeOwnershipAssumptionReports.empty());
 
-  REQUIRE_NOTHROW(late->publishObjectClassAttributes(server, efficiencyOnly));
+  REQUIRE_NOTHROW(late->publishObjectClassAttributes(objectClass, valueOnly));
   REQUIRE_FALSE(late->evokeMultipleCallbacks(0.0, 0.0));
   REQUIRE(lateReports.attributeOwnershipAssumptionReports.size() == 1);
   REQUIRE(lateReports.attributeOwnershipAssumptionReports.front().objectInstance ==

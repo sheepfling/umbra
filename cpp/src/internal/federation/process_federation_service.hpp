@@ -132,6 +132,13 @@ struct ProcessFederationServiceOptions final {
       afterFederationSynchronizedEventSentForTesting;
 };
 
+struct ProcessFederationPartitionResult final {
+  bool applied = false;
+  std::size_t continuingSegmentIndex = 0U;
+  std::vector<std::uint64_t> continuingFederateIds;
+  std::vector<std::uint64_t> lostFederateIds;
+};
+
 // Private service binding for the first process-boundary federation path.  A
 // validated base definition is supplied by the higher-level FOM coordinator;
 // explicit Create FOM/MIM/time inputs and an optional Join suffix carry
@@ -175,6 +182,16 @@ class ProcessFederationService final {
       std::wstring faultDescription);
   [[nodiscard]] bool connectionLost(
       ProcessTransportSession& session,
+      std::wstring faultDescription);
+
+  // Apply a fault-detector report that partitions one federation execution
+  // into independently capable member segments. Segment selection is RTI
+  // policy; this implementation retains the largest segment and breaks ties
+  // by the lowest RTI-assigned federate handle. The detector supplies the
+  // partition, never the selected segment.
+  [[nodiscard]] ProcessFederationPartitionResult reportFederationPartition(
+      std::wstring const& federationName,
+      std::vector<std::vector<std::uint64_t>> segments,
       std::wstring faultDescription);
 
   // Private adapter control for a server-originated departure that retains

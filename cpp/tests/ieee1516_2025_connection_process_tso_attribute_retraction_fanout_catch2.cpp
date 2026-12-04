@@ -39,6 +39,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "process_service_report_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
@@ -332,6 +333,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -561,7 +566,7 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
+      auto service = umbra::test::makePreparedProcessFederationService<ProcessFederationService>(
           registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
       auto senderConnection = listener->accept(
           nullptr,
@@ -837,6 +842,15 @@ TEST_CASE(
           receiverTwoHandler,
           TransportServiceOperation::resign_federation_execution,
           "The process fanout server lost receiver-two Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The ieee1516-2025-connection-process-tso-attribute-retraction-fanout-catch2 test lost session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiverOne, receiverOneHandler,
+          "The ieee1516-2025-connection-process-tso-attribute-retraction-fanout-catch2 test lost session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiverTwo, receiverTwoHandler,
+          "The ieee1516-2025-connection-process-tso-attribute-retraction-fanout-catch2 test lost session termination.");
       service.detach(sender);
       service.detach(receiverOne);
       service.detach(receiverTwo);

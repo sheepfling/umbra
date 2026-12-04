@@ -84,8 +84,11 @@ TEST_CASE(
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.interactionTransportationTypeChangeWorkItems.empty());
 
+  auto const restartedTakeOrder = restarted.interactionClassHandleFor(
+      L"exercise", "HLAinteractionRoot.ServerAction.TakeOrder");
+  REQUIRE(restartedTakeOrder.has_value());
   auto declaration = restarted.interactionClassDeclarationFor(
-      L"exercise", federateId, *takeOrder);
+      L"exercise", federateId, *restartedTakeOrder);
   REQUIRE(declaration.has_value());
   REQUIRE(declaration->published);
   REQUIRE(declaration->subscriptionActive.has_value());

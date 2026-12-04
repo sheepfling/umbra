@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="4" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.standard-exception-boundaries/evoked" time="0.18">
+  </testcase>
+  <testcase name="cpp-tck.standard-exception-boundaries/immediate" time="0.22">
+  </testcase>
+<testcase name="cpp-tck.standard-exception-boundaries-contract/evoked" time="0.19">
+  </testcase>
+  <testcase name="cpp-tck.standard-exception-boundaries-contract/immediate" time="0.222">
+  </testcase>
+</testsuite>

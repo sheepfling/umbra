@@ -107,10 +107,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
       ProcessFederationServiceOptions options;
       options.serviceReportDirectory = reportDirectory;
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), std::move(options));
+          registry, std::move(definition), std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"public-process-mom-set-switches-server", 0x9E01U},
@@ -144,7 +146,8 @@ TEST_CASE(
         }
       };
       auto serveExpected = [&](TransportServiceOperation operation) {
-        auto const served = umbra::test::servePrimaryProcessRequest(
+        auto const served =
+            umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
             session, handler,
             [&](TransportServiceMessage const& request) {
               if (request.operation != operation) {
@@ -152,7 +155,8 @@ TEST_CASE(
                     "The process MOM set-switches server received an unexpected operation.");
               }
               return handler(request);
-            });
+            },
+            operation);
         if (served &&
             (operation == TransportServiceOperation::join_federation_execution ||
              operation == TransportServiceOperation::send_interaction)) {
@@ -216,6 +220,9 @@ TEST_CASE(
         throw std::runtime_error(
             "The process MOM set-switches server did not receive the complete adjustment sequence.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process MOM set-switches server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {

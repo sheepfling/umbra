@@ -53,12 +53,16 @@ TEST_CASE(
   REQUIRE(restarted.federateRestoreComplete(L"exercise", federateId).status ==
       umbra::detail::FederationRestoreControlStatus::applied);
 
+  auto const restartedDimension = restarted.dimensionHandleFor(
+      L"exercise", "ServerId");
+  REQUIRE(restartedDimension.has_value());
   auto dimensions = restarted.dimensionHandleSetForRegion(
       L"exercise", federateId, created.regionHandle);
   REQUIRE(dimensions.status == umbra::detail::RegionServiceStatus::applied);
-  REQUIRE(dimensions.dimensionHandles == std::set<std::uint64_t>{*dimension});
+  REQUIRE(dimensions.dimensionHandles ==
+      std::set<std::uint64_t>{*restartedDimension});
   auto bounds = restarted.rangeBoundsForRegion(
-      L"exercise", federateId, created.regionHandle, *dimension);
+      L"exercise", federateId, created.regionHandle, *restartedDimension);
   REQUIRE(bounds.status == umbra::detail::RegionServiceStatus::applied);
   REQUIRE(bounds.range.lowerBound == 2UL);
   REQUIRE(bounds.range.upperBound == 5UL);

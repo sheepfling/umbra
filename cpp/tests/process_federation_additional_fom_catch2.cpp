@@ -5,6 +5,8 @@
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
 #include "internal/time/reference_time_selection.hpp"
+#include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <umbra/embedded_profile_configuration.hpp>
 
@@ -52,6 +54,10 @@ using umbra::detail::TransportServiceOperation;
 using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path resourcePath(std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -348,15 +354,17 @@ TEST_CASE(
       ProcessTransportSession session(std::move(connection));
       auto handler = service.handlerFor(session);
       auto serveExpected = [&](TransportServiceOperation operation) {
-        return ProcessTransportServiceDispatcher::serveOne(
-            session,
+        return umbra::test::
+            servePrimaryProcessRequestWithSuccessfulInvocationReports(
+                session, handler,
             [&](TransportServiceMessage const& incoming) {
               if (incoming.operation != operation) {
                 throw std::runtime_error(
                     "The public additional-FOM process service received an unexpected operation.");
               }
               return handler(incoming);
-            });
+            },
+            operation);
       };
       if (!serveExpected(TransportServiceOperation::create_federation_execution)) {
         throw std::runtime_error(
@@ -391,6 +399,10 @@ TEST_CASE(
         throw std::runtime_error(
             "The public process Join did not retain the additional FOM class.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session,
+          handler,
+          "The additional-FOM process Join test lost session termination.");
       service.detach(session);
       session.connection()->close();
     } catch (...) {
@@ -752,6 +764,10 @@ TEST_CASE(
         throw std::runtime_error(
             "The explicit-MIM process service lost the membership lifecycle.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session,
+          handler,
+          "The explicit-MIM process Create test lost session termination.");
       service.detach(session);
       session.connection()->close();
     } catch (...) {

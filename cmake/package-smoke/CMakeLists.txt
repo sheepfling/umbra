@@ -285,6 +285,23 @@ if(BUILD_TESTING)
     set_tests_properties(umbra_rti_package_process_federation_save_restore_status_consumer
       PROPERTIES LABELS package-process-federation-save-restore-status
     )
+
+    get_property(_umbra_package_process_test_names DIRECTORY PROPERTY TESTS)
+    list(FILTER _umbra_package_process_test_names INCLUDE REGEX
+      "^umbra_rti_package_process_"
+    )
+    if(_umbra_package_process_test_names)
+      set_tests_properties(${_umbra_package_process_test_names} PROPERTIES
+        TIMEOUT 60
+      )
+      if(WIN32)
+        set_tests_properties(${_umbra_package_process_test_names} PROPERTIES
+          ENVIRONMENT_MODIFICATION
+            "PATH=path_list_prepend:$<TARGET_FILE_DIR:umbra::rti>"
+        )
+      endif()
+    endif()
+    unset(_umbra_package_process_test_names)
   endif()
 endif()
 

@@ -3,7 +3,7 @@
   "kind": "requirements-reference",
   "document_id": "hla-1516.2-2025",
   "status": "experimental-private-runtime-metadata-not-conformance-evidence",
-  "notes": "This contract records only the private FDD metadata needed by Umbra's no-TSO time-bounds calculator, TAR grant-decision kernel, and limited TAR scheduler. The composed catalog retains the Non-Regulated-Grant setting, applies the IEEE 1516.2 default of Disabled when the setting is omitted, and keeps the existing setting when a later module supplies a non-equivalent duplicate switch; the latter produces a private Annex C.8 preflight warning. The opt-in scheduler captures the setting at federation creation and uses that static value for no-TSO TAR release; an additional-FOM join cannot change an active execution's NRG policy. The public getter is traced separately, and full time coordination and conformance remain open.",
+  "notes": "This contract records only the private FDD metadata needed by Umbra's no-TSO time-bounds calculator, TAR grant-decision kernel, and limited TAR scheduler. The composed catalog retains the Non-Regulated-Grant setting and applies the IEEE 1516.2 default of Disabled when the setting is omitted. Equivalent duplicate settings do not alter the catalog; non-equivalent duplicate settings are rejected with a private Annex C.8 conflict diagnostic. The opt-in scheduler captures the setting at federation creation and uses that static value for no-TSO TAR release; an additional-FOM join cannot change an active execution's NRG policy. The public getter is traced separately, and full time coordination and conformance remain open.",
   "requirements": [
     {
       "id": "umbra-fom-non-regulated-grant-default-is-disabled",
@@ -19,12 +19,14 @@
       ]
     },
     {
-      "id": "umbra-fom-non-regulated-grant-retains-existing-duplicate-setting",
+      "id": "umbra-fom-non-regulated-grant-rejects-conflicting-duplicate-setting",
       "requirements_lab_requirement_id": "requirement-candidate-sections-semantic-clause-7-annexes-a-c-page-113-l34-5",
       "clause_id": "clause-C.8",
       "source": "cpp/src/internal/fom/libxml2_fom_composer.cpp",
       "source_symbol": "mergeSwitches",
-      "tests": []
+      "tests": [
+        "cpp/tests/libxml2_fom_composer_catch2.cpp::The FOM composition preflight rejects conflicting duplicate switch definitions"
+      ]
     }
   ]
 }

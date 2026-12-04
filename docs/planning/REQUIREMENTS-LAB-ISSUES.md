@@ -1,7 +1,7 @@
 # Requirements Lab issue ledger
 
 This note retains the 2026-10-24 issue history for the IEEE 1516.1-2025 Requirements Lab export. Umbra now pins the reviewed Lab backflow revision: 84 Lab-content complaints and four Umbra-local complaints are resolved. RL-369 is dispositioned for mapping, although the supplied Table 5 and official MIM names conflict. Historical symptoms and workarounds below describe the old pin; the machine-readable ledger carries current status and acceptance evidence.
-At that historical point, the structured register had 143 records with one open issue. It now has 154 records; use the machine-readable ledger or `python tools/query_rti_work.py lab-issues --summary --compact` for current issue status rather than carrying forward the historical open count.
+At that historical point, the structured register had 143 records with one open issue. As of 2026-11-23, it has 207 records: 57 open, 0 deferred, 87 resolved-in-lab, 61 resolved-in-umbra, and 2 resolved. Use the machine-readable ledger or `python tools/query_rti_work.py lab-issues --summary --compact` for current issue status rather than carrying forward the historical open count.
 Historical observations such as RL-030 remain in
 `docs/testing/REQUIREMENTS-LAB-OBSERVATIONS.md`; this ledger retains the original issue descriptions and records current status in `known-issues.json`.
 
@@ -2769,6 +2769,15 @@ claim more than a single service case can prove. This is a Requirements
 Lab/Umbra traceability-modeling issue, not IEEE errata, provider
 nonconformance, or conformance evidence. No Requirements Lab resynchronization
 was performed.
+
+Resolution — 2026-11-23 (Umbra): the promoted portable C++ TCK now maps this
+candidate to the DDM unsubscribe scenario as a representative witness for one
+expanded DDM-over-DM definition. The primary and contract scenario notes
+explicitly limit that evidence and disclaim exhaustive coverage of all
+§9.1.5 replacements and §§5.1.2/5.1.3. The exact `tck-gaps` query reports the
+candidate mapped; this is scoped local evidence, not an exhaustive coverage or
+conformance claim. The source requirement remains cross-cutting, and no Lab
+resynchronization or requirement-ID rewrite was performed.
 
 ### RL-415 — Page-185 pending-message queue rule is assigned to §8.1.7 instead of §8.1.6
 

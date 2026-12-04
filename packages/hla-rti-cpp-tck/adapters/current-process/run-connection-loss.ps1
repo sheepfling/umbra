@@ -11,11 +11,28 @@ param(
 )
 
 if (-not $FomPath) {
-  $FomPath = Join-Path $PSScriptRoot "..\..\..\..\third_party\ieee1516.2-2025\resources\examples\RestaurantFOMmodule-2025.xml"
+  $FomPath = Join-Path $PSScriptRoot "..\..\fom\p0-tck.xml"
 }
+$MimFomPath = Join-Path $PSScriptRoot "..\..\..\..\third_party\ieee1516.2-2025\resources\mim\HLAstandardMIM-2025.xml"
 
 $markerDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ("hla-rti-cpp-tck-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $markerDirectory | Out-Null
+$serviceReportDirectory = Join-Path $markerDirectory "service-reports"
+New-Item -ItemType Directory -Force -Path $serviceReportDirectory | Out-Null
+[System.IO.File]::WriteAllText(
+  (Join-Path $markerDirectory "service-report-directory.txt"),
+  $serviceReportDirectory + [System.Environment]::NewLine
+)
+[System.IO.File]::WriteAllText(
+  (Join-Path $markerDirectory ($CallbackModel + ".mode")),
+  "enabled" + [System.Environment]::NewLine
+)
+[System.IO.File]::WriteAllText(
+  (Join-Path $markerDirectory "save-failure-during-connection-loss.mode"),
+  "enabled" + [System.Environment]::NewLine
+)
+$connectionLossMarker = Join-Path $markerDirectory "receiver-loss.ok"
+$connectionLossReadyMarker = Join-Path $markerDirectory "connection-loss-ready.ok"
 $server = $null
 try {
   $server = Start-Process -FilePath $ProcessFixture `
@@ -40,6 +57,8 @@ try {
 
   $arguments = @(
     "--fom", $FomPath,
+    "--mim-fom", $MimFomPath,
+    "--time-implementation", "HLAinteger64Time",
     "--scenario", "cpp-tck.connection-loss-cleanup",
     "--callback-model", $CallbackModel,
     "--provider-id", $ProviderId,
@@ -48,11 +67,13 @@ try {
     "--owner-name", "package-process-sender",
     "--member-name", "package-process-receiver",
     "--federate-type", "package-process-type",
+    "--interaction-class", "HLAinteractionRoot.TckInteraction",
     "--owner-configuration-name", "package-process-sender",
     "--member-configuration-name", "package-process-receiver",
-    "--interaction-class", "HLAinteractionRoot.CustomerTransactions.FoodServed.MainCourseServed",
     "--connection-loss-server-managed",
-    "--connection-loss-marker", (Join-Path $markerDirectory "receiver-loss.ok"),
+    "--connection-loss-marker", $connectionLossMarker,
+    "--connection-loss-ready-marker", $connectionLossReadyMarker,
+    "--additional-settings", "FED_TIMEOUT_RECONNECT=0.25",
     "--timeout-ms", $TimeoutMilliseconds
   )
   & $TckExecutable @arguments

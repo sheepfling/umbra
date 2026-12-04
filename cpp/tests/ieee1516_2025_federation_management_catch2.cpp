@@ -151,7 +151,7 @@ TEST_CASE(
   auto const federationName = nextFederationName();
   auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
   unsigned char const encodedRetractionBytes[] = {
-      0x00, 0x00, 0x00, 0x08, 0x01, 0x02,
+      0x00, 0x00, 0x00, 0x09, 0x08, 0x01, 0x02,
       0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
   };
   VariableLengthData const encodedRetraction(

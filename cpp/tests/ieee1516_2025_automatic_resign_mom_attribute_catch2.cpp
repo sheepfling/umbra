@@ -1,5 +1,6 @@
 #include <catch2/catch_test_macros.hpp>
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -67,6 +68,10 @@ std::wstring nextFederationName() {
 }
 
 std::filesystem::path standardResource(std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -143,7 +148,8 @@ void verifyAutomaticResignMomReflection(
   std::vector<std::wstring> fomModules{
       standardResource("examples/RestaurantFOMmodule-2025.xml").wstring()};
   if (withExplicitFddValue) {
-    fomModules.push_back(fixturePath("switch-support-enabled-fom.xml").wstring());
+    fomModules.push_back(
+        fixturePath("automatic-resign-explicit-action-fom.xml").wstring());
   }
 
   bool monitorConnected = false;

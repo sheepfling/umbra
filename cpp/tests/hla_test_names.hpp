@@ -11,6 +11,11 @@ namespace fom {
 inline constexpr wchar_t customer[] = L"HLAobjectRoot.Customer";
 inline constexpr wchar_t employee[] = L"HLAobjectRoot.Employee";
 inline constexpr wchar_t employee_server[] = L"HLAobjectRoot.Employee.Server";
+inline constexpr wchar_t tck_object[] = L"HLAobjectRoot.TckObject";
+inline constexpr wchar_t tck_object_wrong_case[] = L"HLAobjectRoot.tckObject";
+inline constexpr wchar_t tck_handle_object[] = L"HLAobjectRoot.TckHandleObject";
+inline constexpr wchar_t tck_handle_object_child[] =
+    L"HLAobjectRoot.TckHandleObject.TckHandleObjectChild";
 inline constexpr wchar_t food_drink[] = L"HLAobjectRoot.Food.Drink";
 inline constexpr wchar_t food_drink_soda[] = L"HLAobjectRoot.Food.Drink.Soda";
 inline constexpr wchar_t food_drink_soda_light[] =
@@ -22,6 +27,30 @@ inline constexpr wchar_t tck_attribute_merge_object[] =
     L"HLAobjectRoot.TckAttributeMergeObject";
 inline constexpr wchar_t two_dimensional_regional_object[] =
     L"HLAobjectRoot.UmbraTwoDimensionalRegionObject";
+inline constexpr wchar_t two_dimensional_regional_peer_object[] =
+    L"HLAobjectRoot.UmbraTwoDimensionalRegionObjectPeer";
+inline constexpr wchar_t three_dimensional_regional_object[] =
+    L"HLAobjectRoot.UmbraThreeDimensionalRegionObject";
+inline constexpr wchar_t available_attribute_base[] =
+    L"HLAobjectRoot.UmbraAvailableAttributeBase";
+inline constexpr wchar_t available_attribute_derived[] =
+    L"HLAobjectRoot.UmbraAvailableAttributeBase.UmbraAvailableAttributeDerived";
+inline constexpr wchar_t available_attribute_dimension[] =
+    L"UmbraAvailableAttributeDimension";
+inline constexpr wchar_t missing_exception_probe[] =
+    L"HLAobjectRoot.UmbraMissingExceptionProbe";
+inline constexpr wchar_t best_effort_transportation_object[] =
+    L"HLAobjectRoot.UmbraBestEffortTransportationFixture";
+inline constexpr wchar_t best_effort_transportation_attribute[] =
+    L"UmbraBestEffortTransportationFixtureAttribute";
+inline constexpr wchar_t tck_handle_interaction[] =
+    L"HLAinteractionRoot.TckHandleInteraction";
+inline constexpr wchar_t tck_handle_interaction_child[] =
+    L"HLAinteractionRoot.TckHandleInteraction.TckHandleInteractionChild";
+inline constexpr wchar_t tck_interaction_wrong_case[] =
+    L"HLAinteractionRoot.tckInteraction";
+inline constexpr wchar_t category_c_interaction[] =
+    L"HLAinteractionRoot.HLAmanager.HLAfederate.TckCategoryCInteraction";
 
 inline constexpr wchar_t attribute_fixture_base[] =
     L"HLAobjectRoot.UmbraAttributeFixtureBase";
@@ -107,12 +136,26 @@ namespace standard {
 
 inline constexpr wchar_t automatic_resign_action[] = L"HLAautomaticResignAction";
 inline constexpr wchar_t best_effort_transportation[] = L"HLAbestEffort";
+inline constexpr wchar_t object_root[] = L"HLAobjectRoot";
+inline constexpr wchar_t interaction_root[] = L"HLAinteractionRoot";
 inline constexpr wchar_t federate[] = L"HLAfederate";
+inline constexpr wchar_t object_class[] = L"HLAobjectClass";
+inline constexpr wchar_t service[] = L"HLAservice";
+inline constexpr wchar_t exception[] = L"HLAexception";
+inline constexpr wchar_t service_reporting[] = L"HLAserviceReporting";
 inline constexpr wchar_t federate_name[] = L"HLAfederateName";
 inline constexpr wchar_t privilege_to_delete_object[] =
     L"HLAprivilegeToDeleteObject";
 inline constexpr wchar_t reliable_transportation[] = L"HLAreliable";
 inline constexpr wchar_t report_service_file[] = L"HLAreportServiceFile";
+inline constexpr wchar_t report_exception_interaction[] =
+    L"HLAinteractionRoot.HLAmanager.HLAfederate.HLAreport.HLAreportException";
+inline constexpr wchar_t report_mim_data_interaction[] =
+    L"HLAinteractionRoot.HLAmanager.HLAfederation.HLAreport.HLAreportMIMdata";
+inline constexpr wchar_t report_synchronization_points_interaction[] =
+    L"HLAinteractionRoot.HLAmanager.HLAfederation.HLAreport.HLAreportSynchronizationPoints";
+inline constexpr wchar_t unsubscribe_object_class_attributes_interaction[] =
+    L"HLAinteractionRoot.HLAmanager.HLAfederate.HLAservice.HLAunsubscribeObjectClassAttributes";
 inline constexpr wchar_t service_group[] = L"HLAserviceGroup";
 inline constexpr wchar_t service_invocation[] =
     L"HLAinteractionRoot.HLAmanager.HLAfederate.HLAreport.HLAreportServiceInvocation";
@@ -142,6 +185,7 @@ inline constexpr wchar_t name[] = L"Name";
 inline constexpr wchar_t organic[] = L"Organic";
 inline constexpr wchar_t pay_rate[] = L"PayRate";
 inline constexpr wchar_t payload[] = L"Payload";
+inline constexpr wchar_t payload_lower_case[] = L"payload";
 inline constexpr wchar_t provider_a_value[] = L"ProviderAValue";
 inline constexpr wchar_t provider_b_value[] = L"ProviderBValue";
 inline constexpr wchar_t regional_value[] = L"RegionalValue";
@@ -168,14 +212,30 @@ inline constexpr wchar_t umbra_extension_switch_payload[] =
     L"UmbraExtensionSwitchPayload";
 inline constexpr wchar_t umbra_region_x[] = L"UmbraRegionX";
 inline constexpr wchar_t umbra_region_y[] = L"UmbraRegionY";
+inline constexpr wchar_t umbra_region_z[] = L"UmbraRegionZ";
 inline constexpr wchar_t umbra_regional_unreserved[] =
     L"UmbraRegionalUnreserved";
 inline constexpr wchar_t umbra_transportation_fixture[] =
     L"UmbraTransportationFixture";
+inline constexpr wchar_t umbra_best_effort_transportation_fixture[] =
+    L"UmbraBestEffortTransportationFixture";
 inline constexpr wchar_t umbra_transportation_fixture_attribute[] =
     L"UmbraTransportationFixtureAttribute";
 inline constexpr wchar_t unowned_child[] = L"UnownedChild";
 inline constexpr wchar_t value[] = L"Value";
+inline constexpr wchar_t value_lower_case[] = L"value";
+inline constexpr wchar_t auxiliary_value[] = L"AuxiliaryValue";
+inline constexpr wchar_t base_value[] = L"BaseValue";
+inline constexpr wchar_t derived_only_value[] = L"DerivedOnlyValue";
+inline constexpr wchar_t tck_object_unqualified[] = L"TckObject";
+inline constexpr wchar_t tck_interaction_unqualified[] = L"TckInteraction";
+inline constexpr wchar_t tck_handle_attribute[] = L"TckHandleAttribute";
+inline constexpr wchar_t tck_handle_child_attribute[] = L"TckHandleChildAttribute";
+inline constexpr wchar_t tck_handle_parameter[] = L"TckHandleParameter";
+inline constexpr wchar_t tck_handle_child_parameter[] = L"TckHandleChildParameter";
+inline constexpr wchar_t tck_handle_dimension[] = L"TckHandleDimension";
+inline constexpr wchar_t tck_handle_dimension_second[] = L"TckHandleDimensionSecond";
+inline constexpr wchar_t tck_handle_transportation[] = L"TckHandleTransportation";
 
 }  // namespace fixture
 

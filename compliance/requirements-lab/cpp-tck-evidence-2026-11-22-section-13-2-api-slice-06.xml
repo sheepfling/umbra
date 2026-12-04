@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.declaration-directed-send-before-publish/evoked" time="0.423">
+  </testcase>
+  <testcase name="cpp-tck.declaration-directed-send-before-publish/immediate" time="0.466">
+  </testcase>
+</testsuite>

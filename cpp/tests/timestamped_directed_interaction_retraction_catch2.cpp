@@ -280,6 +280,8 @@ TEST_CASE(
   REQUIRE(secondHandle.isValid());
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(7)));
+  REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
+      rti1516_2025::HLAinteger64Time(3)));
   REQUIRE_FALSE(publisher->evokeCallback(0.0));
   // The first evocation delivers the equal-time TSO and queues the grant
   // dispatch after its callback acknowledgement.

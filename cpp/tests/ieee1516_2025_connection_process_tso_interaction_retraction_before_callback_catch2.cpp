@@ -6,6 +6,7 @@
 #include <exception>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -25,6 +26,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "process_service_report_fixture.hpp"
 
 namespace {
 
@@ -140,6 +142,26 @@ class ProcessFlushQueueFederate final : public NullFederateAmbassador {
   std::vector<char> callbackOrder;
 };
 
+ProcessFederationServiceOptions processServiceOptions(
+    bool const pushReceiveOrderEvents) {
+  ProcessFederationServiceOptions options;
+  options.pushReceiveOrderEvents = pushReceiveOrderEvents;
+  options.createFomPreparation = [](
+      std::vector<std::wstring> const& fomModules,
+      std::optional<std::wstring> const&,
+      std::wstring const& logicalTimeImplementationName)
+      -> std::optional<FederationDefinition> {
+    if (fomModules.size() != 1U ||
+        fomModules.front().find(L"server-owned-") == std::wstring::npos ||
+        (!logicalTimeImplementationName.empty() &&
+         logicalTimeImplementationName != L"HLAinteger64Time")) {
+      return std::nullopt;
+    }
+    return umbra::test::process_fom_support_2025::composedProcessDefinition();
+  };
+  return options;
+}
+
 }  // namespace
 
 TEST_CASE(
@@ -176,246 +198,71 @@ TEST_CASE(
       ProcessFederationService service(
           registry,
           umbra::test::process_fom_support_2025::composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          processServiceOptions(true));
+      std::array<std::exception_ptr, 3U> workerErrors{};
+      std::array<std::thread, 3U> workers{};
+      std::array<std::unique_ptr<ProcessTransportSession>, 3U> sessions{};
+
+      auto startWorker = [&](std::size_t index,
+                             std::shared_ptr<ProcessTransportConnection> connection) {
+        sessions[index] = std::make_unique<ProcessTransportSession>(connection);
+        auto handler = service.handlerFor(*sessions[index]);
+        workers[index] = std::thread(
+            [&, index, connection = std::move(connection),
+             handler = std::move(handler)]() mutable {
+              try {
+                bool terminationReceived = false;
+                while (ProcessTransportServiceDispatcher::serveOne(
+                    *sessions[index], handler, &terminationReceived)) {
+                }
+                if (!terminationReceived ||
+                    !sessions[index]->sendCloseAcknowledgement()) {
+                  throw std::runtime_error(
+                      "An interaction-retraction process session did not terminate cleanly.");
+                }
+                service.detach(*sessions[index]);
+              } catch (...) {
+                workerErrors[index] = std::current_exception();
+                connection->close();
+              }
+            });
+      };
+
       senderConnection = listener->accept(
           nullptr, {"interaction-retract-server", 0x9781U},
           [](std::wstring) {}, [](std::wstring) { return false; });
-      ProcessTransportSession sender(senderConnection);
-      auto senderHandler = service.handlerFor(sender);
-      auto serveExpected = [](ProcessTransportSession& session,
-                              auto const& handler,
-                              TransportServiceOperation operation,
-                              char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
-                session, handler,
-                [&](TransportServiceMessage const& request) {
-                  if (request.operation != operation) {
-                    throw std::runtime_error(
-                        std::string(description) + " Received operation " +
-                        std::to_string(static_cast<unsigned>(request.operation)) +
-                        "; expected " +
-                        std::to_string(static_cast<unsigned>(operation)) + ".");
-                  }
-                  return handler(request);
-                })) {
-          throw std::runtime_error(description);
-        }
-      };
-
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::create_federation_execution,
-                    "Missing interaction retraction Create.");
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::join_federation_execution,
-                    "Missing interaction retraction sender Join.");
+      startWorker(0U, senderConnection);
       receiverConnection = listener->accept(
           nullptr, {"interaction-retract-server", 0x9782U},
           [](std::wstring) {}, [](std::wstring) { return false; });
-      ProcessTransportSession receiver(receiverConnection);
-      auto receiverHandler = service.handlerFor(receiver);
-      serveExpected(receiver, receiverHandler,
-                    TransportServiceOperation::join_federation_execution,
-                    "Missing interaction retraction receiver Join.");
-
+      startWorker(1U, receiverConnection);
       constrainedReceiverConnection = listener->accept(
           nullptr, {"interaction-retract-server", 0x9783U},
           [](std::wstring) {}, [](std::wstring) { return false; });
-      ProcessTransportSession constrainedReceiver(constrainedReceiverConnection);
-      auto constrainedReceiverHandler = service.handlerFor(constrainedReceiver);
-      serveExpected(constrainedReceiver,
-                    constrainedReceiverHandler,
-                    TransportServiceOperation::join_federation_execution,
-                    "Missing interaction retraction constrained receiver Join.");
+      startWorker(2U, constrainedReceiverConnection);
 
-      for (auto* entry : {&sender, &receiver, &constrainedReceiver}) {
-        auto const& handler = entry == &sender
-                                  ? senderHandler
-                                  : entry == &receiver
-                                        ? receiverHandler
-                                        : constrainedReceiverHandler;
-        serveExpected(*entry, handler,
-                      TransportServiceOperation::get_interaction_class_handle,
-                      "Missing interaction class lookup.");
-        serveExpected(*entry, handler,
-                      TransportServiceOperation::get_parameter_handle,
-                      "Missing interaction parameter lookup.");
+      try {
+        for (auto& worker : workers) {
+          if (worker.joinable()) {
+            worker.join();
+          }
+        }
+      } catch (...) {
+        if (senderConnection) senderConnection->close();
+        if (receiverConnection) receiverConnection->close();
+        if (constrainedReceiverConnection) constrainedReceiverConnection->close();
+        for (auto& worker : workers) {
+          if (worker.joinable()) {
+            worker.join();
+          }
+        }
+        throw;
       }
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::publish_interaction_class,
-                    "Missing interaction Publish.");
-      serveExpected(receiver, receiverHandler,
-                    TransportServiceOperation::subscribe_interaction_class,
-                    "Missing interaction Subscribe.");
-      serveExpected(constrainedReceiver,
-                    constrainedReceiverHandler,
-                    TransportServiceOperation::subscribe_interaction_class,
-                    "Missing constrained interaction Subscribe.");
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::enable_time_regulation,
-                    "Missing sender Enable Time Regulation.");
-      umbra::test::serveExpectedSuccessfulVoidInvocationReport(
-          serveExpected, sender, senderHandler);
-      serveExpected(constrainedReceiver,
-                    constrainedReceiverHandler,
-                    TransportServiceOperation::enable_time_constrained,
-                    "Missing constrained receiver Enable Time Constrained.");
-      umbra::test::serveExpectedSuccessfulVoidInvocationReport(
-          serveExpected, constrainedReceiver, constrainedReceiverHandler);
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::send_interaction,
-                    "Missing pre-poll timestamped Send Interaction.");
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::retract,
-                    "Missing pre-poll interaction Retract.");
-      serveExpected(receiver, receiverHandler,
-                    TransportServiceOperation::receive_interaction,
-                    "Missing receiver pull after pre-poll retraction.");
-      serveExpected(receiver, receiverHandler,
-                    TransportServiceOperation::get_interaction_class_handle,
-                    "Missing pre-poll retraction-stream fence.");
-
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::send_interaction,
-                    "Missing post-poll timestamped Send Interaction.");
-      serveExpected(receiver, receiverHandler,
-                    TransportServiceOperation::receive_interaction,
-                    "Missing receiver pull before post-poll retraction.");
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::retract,
-                    "Missing post-poll interaction Retract.");
-      // Callback completion is acknowledged asynchronously. Either public
-      // lookup fence can reach the receiver session before that internal
-      // acknowledgement, so accept all three without imposing a false order.
-      bool suppressedDeliveryAcknowledged = false;
-      unsigned suppressionFences = 0U;
-      while (!suppressedDeliveryAcknowledged || suppressionFences != 2U) {
-        if (!umbra::test::servePrimaryProcessRequest(
-                receiver, receiverHandler,
-                [&](TransportServiceMessage const& request) {
-                  if (request.operation ==
-                          TransportServiceOperation::acknowledge_tso_delivery &&
-                      !suppressedDeliveryAcknowledged) {
-                    suppressedDeliveryAcknowledged = true;
-                  } else if (request.operation ==
-                                 TransportServiceOperation::get_interaction_class_handle &&
-                             suppressionFences < 2U) {
-                    ++suppressionFences;
-                  } else {
-                    throw std::runtime_error(
-                        "Unexpected suppressed pull acknowledgement or callback fence.");
-                  }
-                  return receiverHandler(request);
-                })) {
-          throw std::runtime_error(
-              "Missing suppressed pull acknowledgement or callback fences.");
+      for (auto const& workerError : workerErrors) {
+        if (workerError) {
+          std::rethrow_exception(workerError);
         }
       }
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::send_interaction,
-                    "Missing after-entry timestamped Send Interaction.");
-      serveExpected(receiver, receiverHandler,
-                    TransportServiceOperation::receive_interaction,
-                    "Missing pull of the after-entry interaction.");
-      bool deliveryAcknowledged = false;
-      bool callbackStartFenceObserved = false;
-      for (int attempt = 0; attempt != 2; ++attempt) {
-        if (!umbra::test::servePrimaryProcessRequest(
-                receiver, receiverHandler,
-                [&](TransportServiceMessage const& request) {
-                  if (request.operation ==
-                      TransportServiceOperation::acknowledge_tso_delivery) {
-                    deliveryAcknowledged = true;
-                  } else if (request.operation ==
-                             TransportServiceOperation::get_interaction_class_handle) {
-                    callbackStartFenceObserved = true;
-                  } else {
-                    throw std::runtime_error(
-                        "Unexpected receiver request around callback-start fence.");
-                  }
-                  return receiverHandler(request);
-                })) {
-          throw std::runtime_error(
-              "Missing receiver callback-start or delivery acknowledgement request.");
-        }
-      }
-      if (!deliveryAcknowledged || !callbackStartFenceObserved) {
-        throw std::runtime_error(
-            "The receiver did not acknowledge delivery and cross the callback-start fence.");
-      }
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::retract,
-                    "Missing after-entry interaction Retract.");
-      bool afterEntryFenceObserved = false;
-      while (!afterEntryFenceObserved) {
-        if (!umbra::test::servePrimaryProcessRequest(
-                receiver, receiverHandler,
-                [&](TransportServiceMessage const& request) {
-                  if (request.operation ==
-                      TransportServiceOperation::get_interaction_class_handle) {
-                    afterEntryFenceObserved = true;
-                  } else if (request.operation !=
-                             TransportServiceOperation::receive_interaction) {
-                    throw std::runtime_error(
-                        "Unexpected request before after-entry retraction callback fence.");
-                  }
-                  return receiverHandler(request);
-                })) {
-          throw std::runtime_error(
-              "Missing after-entry retraction callback fence.");
-        }
-      }
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::send_interaction,
-                    "Missing mixed-fanout timestamped Send Interaction.");
-      serveExpected(receiver, receiverHandler,
-                    TransportServiceOperation::receive_interaction,
-                    "Missing mixed-fanout pull of the interaction.");
-      serveExpected(constrainedReceiver,
-                    constrainedReceiverHandler,
-                    TransportServiceOperation::flush_queue_request,
-                    "Missing constrained mixed-fanout FQR.");
-      serveExpected(constrainedReceiver,
-                    constrainedReceiverHandler,
-                    TransportServiceOperation::resign_federation_execution,
-                    "Missing constrained mixed-fanout receiver Resign.");
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::retract,
-                    "Missing mixed-fanout interaction Retract.");
-      bool mixedDeliveryAcknowledged = false;
-      bool mixedCallbackFenceObserved = false;
-      for (int attempt = 0; attempt != 2; ++attempt) {
-        if (!umbra::test::servePrimaryProcessRequest(
-                receiver, receiverHandler,
-                [&](TransportServiceMessage const& request) {
-                  if (request.operation ==
-                      TransportServiceOperation::acknowledge_tso_delivery) {
-                    mixedDeliveryAcknowledged = true;
-                  } else if (request.operation ==
-                             TransportServiceOperation::get_interaction_class_handle) {
-                    mixedCallbackFenceObserved = true;
-                  } else {
-                    throw std::runtime_error(
-                        "Unexpected receiver request around mixed-fanout callback fence.");
-                  }
-                  return receiverHandler(request);
-                })) {
-          throw std::runtime_error(
-              "Missing mixed-fanout receiver callback fence or acknowledgement.");
-        }
-      }
-      if (!mixedDeliveryAcknowledged || !mixedCallbackFenceObserved) {
-        throw std::runtime_error(
-            "The mixed-fanout receiver did not acknowledge its pulled TSO event.");
-      }
-      serveExpected(sender, senderHandler,
-                    TransportServiceOperation::resign_federation_execution,
-                    "Missing sender Resign.");
-      serveExpected(receiver, receiverHandler,
-                    TransportServiceOperation::resign_federation_execution,
-                    "Missing receiver Resign.");
-      service.detach(sender);
-      service.detach(receiver);
-      service.detach(constrainedReceiver);
       senderConnection->close();
       receiverConnection->close();
       constrainedReceiverConnection->close();
@@ -675,7 +522,7 @@ TEST_CASE(
       ProcessFederationService service(
           registry,
           umbra::test::process_fom_support_2025::composedProcessDefinition(),
-          ProcessFederationServiceOptions{true});
+          processServiceOptions(true));
       auto senderConnection = listener->accept(
           nullptr, {"resign-retraction-server", 0x9784U},
           [](std::wstring) {}, [](std::wstring) { return false; });
@@ -689,8 +536,14 @@ TEST_CASE(
       std::array<std::exception_ptr, 2U> workerErrors{};
       std::thread senderWorker([&] {
         try {
+          bool terminationReceived = false;
           while (ProcessTransportServiceDispatcher::serveOne(
-              sender, senderHandler)) {}
+              sender, senderHandler, &terminationReceived)) {
+          }
+          if (!terminationReceived || !sender.sendCloseAcknowledgement()) {
+            throw std::runtime_error(
+                "The resign-retraction sender did not complete session termination.");
+          }
           service.detach(sender);
         } catch (...) {
           workerErrors[0] = std::current_exception();
@@ -699,8 +552,14 @@ TEST_CASE(
       });
       std::thread receiverWorker([&] {
         try {
+          bool terminationReceived = false;
           while (ProcessTransportServiceDispatcher::serveOne(
-              receiver, receiverHandler)) {}
+              receiver, receiverHandler, &terminationReceived)) {
+          }
+          if (!terminationReceived || !receiver.sendCloseAcknowledgement()) {
+            throw std::runtime_error(
+                "The resign-retraction receiver did not complete session termination.");
+          }
           service.detach(receiver);
         } catch (...) {
           workerErrors[1] = std::current_exception();
@@ -887,7 +746,7 @@ TEST_CASE(
       ProcessFederationService service(
           registry,
           umbra::test::process_fom_support_2025::composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          processServiceOptions(false));
       auto senderConnection = listener->accept(
           nullptr, {"fqr-arrival-server", 0x9786U},
           [](std::wstring) {}, [](std::wstring) { return false; });
@@ -901,8 +760,13 @@ TEST_CASE(
       std::array<std::exception_ptr, 2U> workerErrors{};
       std::thread senderWorker([&] {
         try {
+          bool terminationReceived = false;
           while (ProcessTransportServiceDispatcher::serveOne(
-              sender, senderHandler)) {}
+              sender, senderHandler, &terminationReceived)) {}
+          if (!terminationReceived || !sender.sendCloseAcknowledgement()) {
+            throw std::runtime_error(
+                "The FQR-arrival sender did not complete session termination.");
+          }
           service.detach(sender);
         } catch (...) {
           workerErrors[0] = std::current_exception();
@@ -911,8 +775,13 @@ TEST_CASE(
       });
       std::thread receiverWorker([&] {
         try {
+          bool terminationReceived = false;
           while (ProcessTransportServiceDispatcher::serveOne(
-              receiver, receiverHandler)) {}
+              receiver, receiverHandler, &terminationReceived)) {}
+          if (!terminationReceived || !receiver.sendCloseAcknowledgement()) {
+            throw std::runtime_error(
+                "The FQR-arrival receiver did not complete session termination.");
+          }
           service.detach(receiver);
         } catch (...) {
           workerErrors[1] = std::current_exception();

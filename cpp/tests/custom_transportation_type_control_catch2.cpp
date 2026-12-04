@@ -378,7 +378,7 @@ TEST_CASE(
       fixture_hla::fixture::umbra_transportation_fixture_attribute);
   auto const bestEffortAttribute = owner->getAttributeHandle(
       objectClass,
-      L"UmbraBestEffortTransportationFixtureAttribute");
+      fixture_hla::fom::best_effort_transportation_attribute);
   auto const interaction = owner->getInteractionClassHandle(
       fixture_hla::fom::transportation_fixture_interaction);
   auto const reliable = owner->getTransportationTypeHandle(
@@ -388,7 +388,7 @@ TEST_CASE(
   auto const customReliable = owner->getTransportationTypeHandle(
       fixture_hla::fixture::umbra_transportation_fixture);
   auto const customBestEffort = owner->getTransportationTypeHandle(
-      L"UmbraBestEffortTransportationFixture");
+      fixture_hla::fixture::umbra_best_effort_transportation_fixture);
   REQUIRE(reliable.isValid());
   REQUIRE(bestEffort.isValid());
   REQUIRE(customReliable.isValid());

@@ -5,6 +5,7 @@
 #include <RTI/encoding/BasicDataElements.h>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -201,7 +202,7 @@ TEST_CASE(
   auto observer = makeRti();
   auto extensionJoiner = makeRti();
   auto const federationName = nextFederationName();
-  auto const baseFom = resourcePath("examples/RestaurantFOMmodule-2025.xml");
+  auto const baseFom = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
   auto const extensionFom = testDataPath("reference-data-class-provider-fom.xml");
 
   REQUIRE_NOTHROW(creator->connect(creatorReports, HLA_EVOKED));
@@ -337,7 +338,7 @@ TEST_CASE(
   auto observer = makeRti();
   auto const federationName = nextFederationName();
   auto const fomModule =
-      resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
   REQUIRE_NOTHROW(subject->connect(subjectReports, HLA_EVOKED));
   REQUIRE_NOTHROW(observer->connect(observerReports, HLA_EVOKED));

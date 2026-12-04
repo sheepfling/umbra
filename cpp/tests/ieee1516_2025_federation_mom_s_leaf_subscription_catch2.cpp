@@ -193,7 +193,7 @@ TEST_CASE(
   // S leaf, covered separately while a save is in progress.
   observerReports.interactionReports.clear();
   auto const mimReportClass = observer->getInteractionClassHandle(
-      L"HLAinteractionRoot.HLAmanager.HLAfederation.HLAreport.HLAreportMIMdata");
+      fixture_hla::standard::report_mim_data_interaction);
   REQUIRE(mimReportClass.isValid());
   REQUIRE_NOTHROW(observer->subscribeInteractionClass(mimReportClass));
   auto const mimRequest = subject->getInteractionClassHandle(
@@ -214,7 +214,7 @@ TEST_CASE(
 
   observerReports.interactionReports.clear();
   auto const synchronizationReportClass = observer->getInteractionClassHandle(
-      L"HLAinteractionRoot.HLAmanager.HLAfederation.HLAreport.HLAreportSynchronizationPoints");
+      fixture_hla::standard::report_synchronization_points_interaction);
   REQUIRE(synchronizationReportClass.isValid());
   REQUIRE_NOTHROW(observer->subscribeInteractionClass(synchronizationReportClass));
   REQUIRE_NOTHROW(subject->registerFederationSynchronizationPoint(

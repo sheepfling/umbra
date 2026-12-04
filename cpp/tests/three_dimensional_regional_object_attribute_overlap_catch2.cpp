@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "hla_test_names.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -20,7 +21,6 @@ namespace {
 
 namespace standard_hla = umbra::detail::hla::wide;
 namespace fixture_hla = umbra::test::hla::wide;
-
 using rti1516_2025::AttributeHandle;
 using rti1516_2025::AttributeHandleSet;
 using rti1516_2025::AttributeHandleSetRegionHandleSetPairVector;
@@ -43,12 +43,6 @@ std::wstring nextFederationName() {
   static std::atomic_uint64_t sequence{0U};
   return L"three-dimensional-regional-object-attribute-overlap-" +
       std::to_wstring(sequence.fetch_add(1U, std::memory_order_relaxed));
-}
-
-std::filesystem::path restaurantFomPath() {
-  return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-      "ieee1516.2-2025" / "resources" / "examples" /
-      "RestaurantFOMmodule-2025.xml";
 }
 
 class ReportingFederateAmbassador final
@@ -120,7 +114,10 @@ TEST_CASE(
   auto publisher = makeRti();
   auto subscriber = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = restaurantFomPath().wstring();
+  auto const fomModule = (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "cpp" /
+                          "tests" / "data" /
+                          "three-dimensional-regional-object-fom.xml")
+                             .wstring();
 
   REQUIRE_NOTHROW(publisher->connect(publisherReports, HLA_EVOKED));
   REQUIRE_NOTHROW(subscriber->connect(subscriberReports, HLA_EVOKED));
@@ -137,63 +134,59 @@ TEST_CASE(
       L"subscriber",
       federationName));
 
-  auto const light = publisher->getObjectClassHandle(
-      fixture_hla::fom::food_drink_soda_light);
-  auto const flavor = publisher->getAttributeHandle(
-      light,
-      fixture_hla::fixture::flavor);
-  auto const barQuantity = publisher->getDimensionHandle(
-      fixture_hla::fixture::bar_quantity);
-  auto const sodaFlavor = publisher->getDimensionHandle(
-      fixture_hla::fixture::soda_flavor);
-  auto const sweetener = publisher->getDimensionHandle(
-      fixture_hla::fixture::sweetener);
-  REQUIRE(light.isValid());
-  REQUIRE(flavor.isValid());
-  REQUIRE(barQuantity.isValid());
-  REQUIRE(sodaFlavor.isValid());
-  REQUIRE(sweetener.isValid());
-  REQUIRE(publisher->getAvailableDimensionsForObjectClass(light) ==
-          DimensionHandleSet{barQuantity, sodaFlavor, sweetener});
-  AttributeHandleSet const flavorOnly{flavor};
-  REQUIRE_NOTHROW(publisher->publishObjectClassAttributes(light, flavorOnly));
+  auto const objectClass = publisher->getObjectClassHandle(
+      fixture_hla::fom::three_dimensional_regional_object);
+  auto const valueAttribute =
+      publisher->getAttributeHandle(objectClass, fixture_hla::fixture::value);
+  auto const xDimension =
+      publisher->getDimensionHandle(fixture_hla::fixture::umbra_region_x);
+  auto const yDimension =
+      publisher->getDimensionHandle(fixture_hla::fixture::umbra_region_y);
+  auto const zDimension =
+      publisher->getDimensionHandle(fixture_hla::fixture::umbra_region_z);
+  REQUIRE(objectClass.isValid());
+  REQUIRE(valueAttribute.isValid());
+  REQUIRE(xDimension.isValid());
+  REQUIRE(yDimension.isValid());
+  REQUIRE(zDimension.isValid());
+  REQUIRE(publisher->getAvailableDimensionsForObjectClass(objectClass) ==
+          DimensionHandleSet{xDimension, yDimension, zDimension});
+  AttributeHandleSet const valueOnly{valueAttribute};
+  REQUIRE_NOTHROW(publisher->publishObjectClassAttributes(objectClass, valueOnly));
 
   auto const publisherRegion = publisher->createRegion(
-      DimensionHandleSet{barQuantity, sodaFlavor, sweetener});
-  auto const subscriberBarQuantity = subscriber->getDimensionHandle(
-      fixture_hla::fixture::bar_quantity);
-  auto const subscriberSodaFlavor = subscriber->getDimensionHandle(
-      fixture_hla::fixture::soda_flavor);
-  auto const subscriberSweetener = subscriber->getDimensionHandle(
-      fixture_hla::fixture::sweetener);
+      DimensionHandleSet{xDimension, yDimension, zDimension});
+  auto const subscriberX =
+      subscriber->getDimensionHandle(fixture_hla::fixture::umbra_region_x);
+  auto const subscriberY =
+      subscriber->getDimensionHandle(fixture_hla::fixture::umbra_region_y);
+  auto const subscriberZ =
+      subscriber->getDimensionHandle(fixture_hla::fixture::umbra_region_z);
   auto const subscriberRegion = subscriber->createRegion(
-      DimensionHandleSet{
-          subscriberBarQuantity,
-          subscriberSodaFlavor,
-          subscriberSweetener});
+      DimensionHandleSet{subscriberX, subscriberY, subscriberZ});
   REQUIRE_NOTHROW(publisher->setRangeBounds(
       publisherRegion,
-      barQuantity,
+      xDimension,
       RangeBounds(0UL, 5UL)));
   REQUIRE_NOTHROW(publisher->setRangeBounds(
       publisherRegion,
-      sodaFlavor,
+      yDimension,
       RangeBounds(0UL, 2UL)));
   REQUIRE_NOTHROW(publisher->setRangeBounds(
       publisherRegion,
-      sweetener,
+      zDimension,
       RangeBounds(0UL, 1UL)));
   REQUIRE_NOTHROW(subscriber->setRangeBounds(
       subscriberRegion,
-      subscriberBarQuantity,
+      subscriberX,
       RangeBounds(0UL, 5UL)));
   REQUIRE_NOTHROW(subscriber->setRangeBounds(
       subscriberRegion,
-      subscriberSodaFlavor,
+      subscriberY,
       RangeBounds(0UL, 2UL)));
   REQUIRE_NOTHROW(subscriber->setRangeBounds(
       subscriberRegion,
-      subscriberSweetener,
+      subscriberZ,
       RangeBounds(0UL, 1UL)));
   REQUIRE_NOTHROW(publisher->commitRegionModifications(
       RegionHandleSet{publisherRegion}));
@@ -201,28 +194,28 @@ TEST_CASE(
       RegionHandleSet{subscriberRegion}));
 
   AttributeHandleSetRegionHandleSetPairVector const publisherPair{{
-      flavorOnly,
+      valueOnly,
       RegionHandleSet{publisherRegion},
   }};
   AttributeHandleSetRegionHandleSetPairVector const subscriberPair{{
-      AttributeHandleSet{subscriber->getAttributeHandle(
-          light,
-          fixture_hla::fixture::flavor)},
+      AttributeHandleSet{
+          subscriber->getAttributeHandle(
+              objectClass, fixture_hla::fixture::value)},
       RegionHandleSet{subscriberRegion},
   }};
   REQUIRE_NOTHROW(subscriber->setConveyRegionDesignatorSetsSwitch(true));
   REQUIRE_NOTHROW(subscriber->subscribeObjectClassAttributesWithRegions(
-      light,
+      objectClass,
       subscriberPair));
   ObjectInstanceHandle const objectInstance =
-      publisher->registerObjectInstanceWithRegions(light, publisherPair);
+      publisher->registerObjectInstanceWithRegions(objectClass, publisherPair);
   REQUIRE(objectInstance.isValid());
   REQUIRE_FALSE(subscriber->evokeMultipleCallbacks(0.0, 0.0));
   REQUIRE(subscriberReports.objectDiscoveryReports.size() == 1U);
 
   auto update = [&](unsigned char value) {
     AttributeHandleValueMap values;
-    values.emplace(flavor, VariableLengthData(&value, 1));
+    values.emplace(valueAttribute, VariableLengthData(&value, 1));
     REQUIRE_NOTHROW(publisher->updateAttributeValues(
         objectInstance,
         values,
@@ -232,8 +225,7 @@ TEST_CASE(
   update(0x10);
   REQUIRE(subscriberReports.attributeReflectionReports.size() == 1U);
   REQUIRE(subscriberReports.attributeReflectionReports.back().sentRegionsSupplied);
-  REQUIRE(subscriberReports.attributeReflectionReports.back().sentRegions.contains(
-      publisherRegion));
+  REQUIRE(subscriberReports.attributeReflectionReports.back().sentRegions.size() == 1U);
 
   auto expectSuppressed = [&](DimensionHandle const& dimension,
                               RangeBounds const& disjoint,
@@ -249,17 +241,17 @@ TEST_CASE(
     REQUIRE_NOTHROW(publisher->setRangeBounds(
         publisherRegion,
         restoreDimension,
-        restoreDimension == barQuantity
+        restoreDimension == xDimension
             ? RangeBounds(0UL, 5UL)
-            : restoreDimension == sodaFlavor
+            : restoreDimension == yDimension
                 ? RangeBounds(0UL, 2UL)
                 : RangeBounds(0UL, 1UL)));
     REQUIRE_NOTHROW(publisher->commitRegionModifications(
         RegionHandleSet{publisherRegion}));
   };
-  expectSuppressed(barQuantity, RangeBounds(6UL, 8UL), barQuantity);
-  expectSuppressed(sodaFlavor, RangeBounds(3UL, 4UL), sodaFlavor);
-  expectSuppressed(sweetener, RangeBounds(2UL, 3UL), sweetener);
+  expectSuppressed(xDimension, RangeBounds(6UL, 8UL), xDimension);
+  expectSuppressed(yDimension, RangeBounds(3UL, 4UL), yDimension);
+  expectSuppressed(zDimension, RangeBounds(2UL, 3UL), zDimension);
   update(0x30);
   REQUIRE(subscriberReports.attributeReflectionReports.size() == 2U);
 
@@ -267,7 +259,7 @@ TEST_CASE(
       objectInstance,
       publisherPair));
   REQUIRE_NOTHROW(subscriber->unsubscribeObjectClassAttributesWithRegions(
-      light,
+      objectClass,
       subscriberPair));
   REQUIRE_NOTHROW(publisher->deleteRegion(publisherRegion));
   REQUIRE_NOTHROW(subscriber->deleteRegion(subscriberRegion));

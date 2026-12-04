@@ -1,0 +1,2 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="2" failures="0" errors="0" skipped="0" time="0.0"><testcase classname="cpp-tck.authorizer-federation-service-decision" name="cpp-tck.authorizer-federation-service-decision [evoked]" time="0" /><testcase classname="cpp-tck.authorizer-federation-service-decision" name="cpp-tck.authorizer-federation-service-decision [immediate]" time="0" /></testsuite>

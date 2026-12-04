@@ -40,6 +40,18 @@
         "packages/hla-rti-cpp-tck/src/portable_tck.cpp::scenarioFederationMomStaticSwitches",
         "packages/hla-rti-cpp-tck/src/portable_tck.cpp::scenarioFederationMomStaticSwitchesContract"
       ]
+    },
+    {
+      "id": "cpp-tck.federation-mom-static-switches-allow-relaxed-ddm-immutable",
+      "clause_id": "clause-9.1.8",
+      "source": "IEEE 1516.1-2025 §9.1.8 p. 225; third_party/ieee1516.2-2025/resources/mim/HLAstandardMIM-2025.xml",
+      "source_lines": "page-225 Allow Relaxed DDM setting paragraph; 2536-2547",
+      "source_symbol": "HLAmanager.HLAfederation.HLAadjust.HLAsetSwitches",
+      "statement": "The federation-wide HLAsetSwitches interaction declares HLAautoProvide but no HLAallowRelaxedDDM parameter. The public C++ TCK resolves the declared parameter and requires getParameterHandle(HLAallowRelaxedDDM) to raise NameNotFound, proving the standard API has no runtime setter for the FDD-initialized Allow Relaxed DDM value.",
+      "tests": [
+        "packages/hla-rti-cpp-tck/src/portable_tck.cpp::scenarioFederationMomStaticSwitches",
+        "packages/hla-rti-cpp-tck/src/portable_tck.cpp::scenarioFederationMomStaticSwitchesContract"
+      ]
     }
   ]
 }

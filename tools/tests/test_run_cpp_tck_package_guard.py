@@ -20,6 +20,7 @@ from tools.run_cpp_tck import (
     custom_fedtime_provider_library,
     direct_run_environment,
     is_portable_dispatch_scenario,
+    is_federate_process_fixture_scenario,
     merge_json_evidence_parts,
     run_command,
     run_ctest,
@@ -264,6 +265,23 @@ class CTestParallelismTests(unittest.TestCase):
 
 
 class ScenarioFomDefaultsTests(unittest.TestCase):
+    def test_array_element_type_resolution_has_default_foms(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            arguments = build_parser().parse_args(
+                ["--package-prefix", temporary_directory]
+            )
+            inputs = resolve_inputs(arguments)
+
+        bindings = dict(binding.split("=", 1) for binding in inputs["scenario_foms"])
+        self.assertEqual(
+            "array-element-type-valid-tck.xml",
+            Path(bindings["array-element-type-valid"]).name,
+        )
+        self.assertEqual(
+            "array-element-type-invalid-tck.xml",
+            Path(bindings["array-element-type-invalid"]).name,
+        )
+
     def test_category_c_mom_interaction_has_default_extension_fom(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             arguments = build_parser().parse_args(
@@ -535,6 +553,94 @@ class ScenarioFomDefaultsTests(unittest.TestCase):
                 "transport-order-fdd-default",
                 "transport-default-best-effort-tck.xml",
             ),
+            (
+                "attribute-dynamic-update-condition-valid",
+                "attribute-dynamic-update-condition-valid-tck.xml",
+            ),
+            (
+                "attribute-conditional-update-condition-na",
+                "attribute-conditional-update-condition-na-tck.xml",
+            ),
+            (
+                "attribute-periodic-update-condition-na",
+                "attribute-periodic-update-condition-na-tck.xml",
+            ),
+            (
+                "attribute-conditional-update-condition-empty",
+                "attribute-conditional-update-condition-empty-tck.xml",
+            ),
+            (
+                "attribute-neither-value-required-valid",
+                "attribute-neither-value-required-valid-tck.xml",
+            ),
+            (
+                "attribute-neither-value-required-true",
+                "attribute-neither-value-required-true-tck.xml",
+            ),
+            (
+                "transportation-reference-consumer",
+                "transportation-reference-consumer-tck.xml",
+            ),
+            (
+                "transportation-reference-provider",
+                "transportation-reference-provider-tck.xml",
+            ),
+            (
+                "transportation-reference-missing",
+                "transportation-reference-missing-tck.xml",
+            ),
+            ("dimension-input-raw-basic", "dimension-input-raw-basic-tck.xml"),
+            ("dimension-input-na", "dimension-input-na-tck.xml"),
+            ("dimension-input-mixed-na", "dimension-input-mixed-na-tck.xml"),
+            ("dimension-input-table-type", "dimension-input-table-type-tck.xml"),
+            (
+                "dimension-input-description-na-invalid",
+                "dimension-input-description-na-invalid-tck.xml",
+            ),
+            (
+                "dimension-input-description-text",
+                "dimension-input-description-text-tck.xml",
+            ),
+            (
+                "dimension-input-description-named-na",
+                "dimension-input-description-named-na-tck.xml",
+            ),
+            (
+                "dimension-input-description-named-text",
+                "dimension-input-table-type-tck.xml",
+            ),
+            (
+                "dimension-table-normalization-empty",
+                "dimension-table-normalization-empty-tck.xml",
+            ),
+            (
+                "dimension-table-input-description-empty",
+                "dimension-table-input-description-empty-tck.xml",
+            ),
+            (
+                "dimension-table-output-semantics-empty",
+                "dimension-table-output-semantics-empty-tck.xml",
+            ),
+            (
+                "equivalent-class-base",
+                "equivalent-class-base-tck.xml",
+            ),
+            (
+                "equivalent-class-conflict",
+                "equivalent-class-conflict-tck.xml",
+            ),
+            (
+                "inherited-member-names-valid",
+                "inherited-member-names-valid-tck.xml",
+            ),
+            (
+                "inherited-attribute-duplicate",
+                "inherited-attribute-duplicate-tck.xml",
+            ),
+            (
+                "inherited-parameter-duplicate",
+                "inherited-parameter-duplicate-tck.xml",
+            ),
             ("nmr-undefined-galt-nrg-disabled", "p0-tck.xml"),
             ("nmr-undefined-galt-nrg-enabled", "nrg-interaction-tck.xml"),
             ("fqr-undefined-galt-nrg-disabled", "p0-tck.xml"),
@@ -585,6 +691,8 @@ class ScenarioFomDefaultsTests(unittest.TestCase):
             ),
             ("service-usage-first", "service-usage-first-tck.xml"),
             ("service-usage-second", "service-usage-second-tck.xml"),
+            ("note-collision-first", "note-collision-first-tck.xml"),
+            ("note-collision-second", "note-collision-second-tck.xml"),
         ):
             self.assertIn(
                 f'"{key}=${{_repository_root}}/packages/hla-rti-cpp-tck/fom/{fixture}"',
@@ -700,6 +808,7 @@ class MessageHistoryAdapterTests(unittest.TestCase):
     def test_adapter_managed_scenarios_are_removed_from_plain_ctest(self) -> None:
         selected = [
             {"id": "cpp-tck.connection-fault-federate-request-replay"},
+            {"id": "cpp-tck.connection-fault-resume-history-boundary-fails"},
             {"id": "cpp-tck.connection-fault-registration-response-replay"},
             {"id": "cpp-tck.connection-fault-create-federation-response-replay"},
             {"id": "cpp-tck.connection-fault-reservation-response-replay"},
@@ -717,6 +826,20 @@ class MessageHistoryAdapterTests(unittest.TestCase):
             connection_loss_fixture="",
             ownership_service_report_fixture="",
             message_history_recovery_fixture="process-fixture.exe",
+        )
+        self.assertEqual([], ctest_registered_scenarios(arguments, selected))
+
+
+class FederateProcessFixtureAdapterTests(unittest.TestCase):
+    def test_public_new_session_case_is_managed_by_transport_fixture(self) -> None:
+        scenario = "cpp-tck.transport-public-new-session-interoperability"
+        self.assertTrue(is_federate_process_fixture_scenario(scenario))
+        selected = [{"id": scenario}]
+        arguments = SimpleNamespace(
+            connection_loss_fixture="",
+            ownership_service_report_fixture="",
+            message_history_recovery_fixture="",
+            federate_heartbeat_fixture="process-fixture.exe",
         )
         self.assertEqual([], ctest_registered_scenarios(arguments, selected))
 

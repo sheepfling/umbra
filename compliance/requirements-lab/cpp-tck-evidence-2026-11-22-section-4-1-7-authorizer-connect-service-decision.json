@@ -1,0 +1,31 @@
+{
+  "api_language": "C++",
+  "api_profile": "IEEE 1516.1-2025 C++ API",
+  "callback_model": "immediate",
+  "kind": "hla-rti-cpp-tck-evidence",
+  "results": [
+    {
+      "callback_model": "evoked",
+      "id": "cpp-tck.authorizer-connect-service-decision",
+      "status": "passed"
+    },
+    {
+      "callback_model": "immediate",
+      "id": "cpp-tck.authorizer-connect-service-decision",
+      "status": "passed"
+    }
+  ],
+  "scenario_api_methods": {
+    "cpp-tck.authorizer-connect-service-decision": [
+      "RTIambassadorFactory.createRTIambassador",
+      "RTIambassador.connect",
+      "RTIambassador.disconnect",
+      "RtiConfiguration.withConfigurationName",
+      "HLAplainTextPassword",
+      "HLAnoCredentials",
+      "Authorizer.authorizeRtiOperation"
+    ]
+  },
+  "scenario_api_methods_source": "catalog-declared-mapping-not-call-trace",
+  "standard": "IEEE 1516.1-2025"
+}

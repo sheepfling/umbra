@@ -38,6 +38,37 @@ void runUntimedSaveTimeConstrainedAdmission(
   auto const pendingGrant =
       timeAfter(*ownerTime.factory, *ownerTime.initial, *ownerTime.epsilon, 5U);
 
+  rti::ObjectClassHandle firstObjectClass;
+  rti::AttributeHandle firstAttribute;
+  rti::InteractionClassHandle firstInteractionClass;
+  rti::ParameterHandle firstParameter;
+  handles(
+      first, options, firstObjectClass, firstAttribute,
+      firstInteractionClass, firstParameter);
+  rti::ObjectClassHandle ownerObjectClass;
+  rti::AttributeHandle ownerAttribute;
+  rti::InteractionClassHandle ownerInteractionClass;
+  rti::ParameterHandle ownerParameter;
+  handles(
+      owner, options, ownerObjectClass, ownerAttribute,
+      ownerInteractionClass, ownerParameter);
+  require(firstInteractionClass == ownerInteractionClass &&
+              firstParameter == ownerParameter,
+          "save-pause interaction handles differ between joined federates");
+  first.rtiAmbassador().publishInteractionClass(firstInteractionClass);
+  owner.rtiAmbassador().subscribeInteractionClass(ownerInteractionClass);
+
+  std::vector<std::uint8_t> interactionValueBytes{
+      0x53U, 0x41U, 0x56U, 0x45U};
+  rti::VariableLengthData interactionValue(
+      interactionValueBytes.data(), interactionValueBytes.size());
+  rti::ParameterHandleValueMap interactionParameters;
+  interactionParameters.emplace(firstParameter, interactionValue);
+  std::vector<std::uint8_t> interactionTagBytes{
+      0x50U, 0x41U, 0x55U, 0x53U, 0x45U};
+  rti::VariableLengthData interactionTag(
+      interactionTagBytes.data(), interactionTagBytes.size());
+
   first.rtiAmbassador().enableTimeConstrained();
   waitFor(first,
           [&] { return first.recorder().timeConstrainedEnabled().size() == 1U; },
@@ -90,6 +121,15 @@ void runUntimedSaveTimeConstrainedAdmission(
               owner.federateSaveInitiations().empty(),
           "Constrained members did not receive the matching untimed save before their grants");
 
+  requireException(
+      [&] {
+        first.rtiAmbassador().sendInteraction(
+            firstInteractionClass, interactionParameters, interactionTag);
+      },
+      L"SaveInProgress",
+      "sending new information after Initiate Federate Save "
+      "and before Federation Saved");
+
   waitFor(owner,
           [&] { return owner.federateSaveInitiations().size() == 1U; },
           options, "save owner initiation callback");
@@ -118,6 +158,20 @@ void runUntimedSaveTimeConstrainedAdmission(
               first.federationNotSavedReasons().empty() &&
               second.federationNotSavedReasons().empty(),
           "Untimed constrained-admission save reported a failure");
+
+  first.rtiAmbassador().sendInteraction(
+      firstInteractionClass, interactionParameters, interactionTag);
+  waitFor(
+      owner,
+      [&] { return owner.recorder().interaction().present; },
+      options,
+      "receive-order information after Federation Saved");
+  auto const& resumedInteraction = owner.recorder().interaction();
+  require(
+      resumedInteraction.interaction == ownerInteractionClass &&
+          resumedInteraction.tag == interactionTagBytes &&
+          resumedInteraction.parameters.count(ownerParameter) == 1U,
+      "information was not delivered after Federation Saved restored normal activity");
 
   first.resign(rti::NO_ACTION);
   second.resign(rti::NO_ACTION);

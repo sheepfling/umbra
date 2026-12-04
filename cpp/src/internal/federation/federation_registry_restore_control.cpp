@@ -170,12 +170,12 @@ bool isOneRouteFreeObjectClassPublicationDeclarationImage(
       isOneOrTwoRouteFreeObjectClassPublicationDeclarationImage(image);
 }
 
-bool isOneOrTwoRouteFreePublishedObjectApplicationValueImage(
+bool isRouteFreePublishedObjectApplicationValueImage(
     FederationStateImage const& image,
     bool allowSingleRegionAssociation = false) {
   if (!isOneOrTwoRouteFreeObjectClassPublicationDeclarationImage(image) ||
       image.objectInstanceCount != image.objects.size() ||
-      image.objects.empty() || image.objects.size() > 2U) {
+      image.objects.empty()) {
     return false;
   }
 
@@ -286,9 +286,7 @@ bool isOneOrTwoRouteFreePublishedObjectApplicationValueImage(
   for (FederationStateImageObjectClassAttributeDeclarations const& declarations :
        image.objectClassAttributeDeclarations) {
     auto const objectCount = objectCountByProducer.find(declarations.federateId);
-    if (objectCount == objectCountByProducer.end() ||
-        (image.objectClassAttributeDeclarations.size() == 2U &&
-         objectCount->second != 1U)) {
+    if (objectCount == objectCountByProducer.end()) {
       return false;
     }
   }
@@ -297,7 +295,7 @@ bool isOneOrTwoRouteFreePublishedObjectApplicationValueImage(
 
 bool isOneRouteFreePublishedObjectApplicationValueWithOneRegionImage(
     FederationStateImage const& image) {
-  return isOneOrTwoRouteFreePublishedObjectApplicationValueImage(image, true);
+  return isRouteFreePublishedObjectApplicationValueImage(image, true);
 }
 
 bool isOneExplicitUnachievedTwoMemberSynchronizationPointImage(
@@ -648,8 +646,8 @@ bool hasOnlySupportedRebindableRestoreLedgers(
       isOneRouteFreeObjectClassPublicationDeclarationImage(image);
   bool const hasNoObjects =
       image.objectInstanceCount == 0U && image.objects.empty();
-  bool const hasOneOrTwoPublishedObjectApplicationValues =
-      isOneOrTwoRouteFreePublishedObjectApplicationValueImage(image);
+  bool const hasRouteFreePublishedObjectApplicationValues =
+      isRouteFreePublishedObjectApplicationValueImage(image);
   bool const hasOnePublishedObjectApplicationValueWithOneRegion =
       isOneRouteFreePublishedObjectApplicationValueWithOneRegionImage(image);
   bool const hasNoSynchronizationPoints =
@@ -674,7 +672,7 @@ bool hasOnlySupportedRebindableRestoreLedgers(
       (hasOneRouteFreeInteractionDeclaration && hasNoObjectClassDeclarations && hasNoObjects) ||
       (hasNoInteractionDeclarations && hasOneObjectClassPublicationDeclaration && hasNoObjects) ||
       (hasNoInteractionDeclarations &&
-       (hasOneOrTwoPublishedObjectApplicationValues ||
+       (hasRouteFreePublishedObjectApplicationValues ||
         hasOnePublishedObjectApplicationValueWithOneRegion));
   bool const hasNoTsoPayloadLedgers =
       image.tsoInteractionMessageCount == 0U &&
@@ -721,13 +719,13 @@ bool rebindSupportedFederateIdentityLedgers(
       isOneQueuedReceiveOrderAttributeUpdateIdentityRebindingImage(image);
   // The object producer and publication declaration refer to the same saved
   // member. Validate that cross-linked graph before either side is rebound.
-  bool const hasOneOrTwoPublishedObjectApplicationValues =
+  bool const hasRouteFreePublishedObjectApplicationValues =
       image.objects.empty() ||
-      isOneOrTwoRouteFreePublishedObjectApplicationValueImage(image) ||
+      isRouteFreePublishedObjectApplicationValueImage(image) ||
       isOneRouteFreePublishedObjectApplicationValueWithOneRegionImage(image) ||
       isOnePendingRegularOwnershipIdentityRebindingImage(image) ||
       hasOneQueuedReceiveOrderAttributeUpdateIdentityRebindingLedger;
-  if (!hasOneOrTwoPublishedObjectApplicationValues) {
+  if (!hasRouteFreePublishedObjectApplicationValues) {
     return false;
   }
   if (!image.queuedReceiveOrderAttributeUpdates.empty() &&
@@ -1280,7 +1278,7 @@ FederationRestoreControlResult EmbeddedFederationRegistry::requestFederationRest
               if (durableCommitMatches && identityChanged) {
                 // This bounded slice admits one route-free interaction
                 // declaration, one object-class publication declaration, the
-                // matching one-or-two-object application-value graph, one
+                // matching route-free application-value graph, one
                 // standalone explicit unachieved synchronization point, one
                 // pending regular ownership transaction, or one queued TSO
                 // interaction with its exact publisher/subscriber, queue, and

@@ -356,9 +356,7 @@ TEST_CASE(
   REQUIRE(immediateReports.objectRemovalReports.front().retractionValid);
   REQUIRE(constrainedReports.objectRemovalReports.empty());
   REQUIRE(requestRemovedCount() == 1);
-  REQUIRE_THROWS_AS(
-      publisher->getObjectInstanceName(objectInstance),
-      rti1516_2025::ObjectInstanceNotKnown);
+  REQUIRE(publisher->getObjectInstanceName(objectInstance) == objectInstanceName);
   REQUIRE_THROWS_AS(
       immediate->getObjectInstanceHandle(objectInstanceName),
       rti1516_2025::ObjectInstanceNotKnown);

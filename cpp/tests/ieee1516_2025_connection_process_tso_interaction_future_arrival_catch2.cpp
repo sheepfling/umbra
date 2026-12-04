@@ -35,6 +35,7 @@
 #include "internal/handles/parameter_handle.hpp"
 #include "process_public_service_fixture.hpp"
 #include "process_service_report_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 namespace {
 
@@ -98,7 +99,7 @@ FederationDefinition composedProcessDefinition() {
           FomModuleKind::mim,
           L"urn:umbra:test:process-interaction-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:process-interaction-restaurant"),
   };
@@ -107,7 +108,8 @@ FederationDefinition composedProcessDefinition() {
   auto result = composer.compose(modules);
   if (result.status != FomCompositionStatus::valid || !result.catalog ||
       !result.fdd) {
-    throw std::runtime_error("The process-interaction FOM did not compose.");
+    throw std::runtime_error(
+        "The process-interaction FOM did not compose: " + result.diagnostics);
   }
   return {
       std::move(result.modules),
@@ -505,6 +507,15 @@ void verifyProcessTsoOrdinaryInteraction(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The process-interaction server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The process-interaction server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          secondSender, secondSenderHandler,
+          "The process-interaction server lost second sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The process-interaction server lost receiver session termination.");
       coordinatorService.detach(sender);
       coordinatorService.detach(secondSender);
       coordinatorService.detach(receiver);
@@ -513,6 +524,10 @@ void verifyProcessTsoOrdinaryInteraction(
       receiverConnection->close();
     } catch (...) {
       serverError = std::current_exception();
+      // Do not leave a listening socket open when server setup or one of the
+      // scripted service expectations fails. A client that connects after
+      // this thread exits would otherwise wait forever for New Session Status.
+      listener->close();
       if (serverSenderConnection) {
         serverSenderConnection->close();
       }
@@ -747,10 +762,12 @@ void verifyProcessTsoOrdinaryInteraction(
   if (server.joinable()) {
     server.join();
   }
+  if (serverError) {
+    std::rethrow_exception(serverError);
+  }
   if (clientError) {
     std::rethrow_exception(clientError);
   }
-  REQUIRE_FALSE(serverError);
   REQUIRE(recipientCount.load(std::memory_order_acquire) == 1U);
   REQUIRE(expectedInteractionClass.load(std::memory_order_acquire) != 0U);
   REQUIRE(expectedParameter.load(std::memory_order_acquire) != 0U);

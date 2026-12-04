@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -11,7 +12,6 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <memory>
 #include <string>
 #include <vector>
@@ -53,11 +53,6 @@ std::wstring nextFederationName() {
   static std::atomic_uint64_t sequence{0U};
   return L"joined-federate-mom-federate-state-save-restore-" +
       std::to_wstring(sequence.fetch_add(1U, std::memory_order_relaxed));
-}
-
-std::filesystem::path resourcePath(std::filesystem::path const& relativePath) {
-  return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
-      "third_party" / "ieee1516.2-2025" / "resources" / relativePath;
 }
 
 class ReportingFederateAmbassador final
@@ -156,7 +151,7 @@ TEST_CASE(
     auto observer = makeRti();
     auto const federationName = nextFederationName();
     auto const fomModule =
-        resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+        umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
 
     REQUIRE_NOTHROW(subject->connect(subjectReports, callbackModel));
     REQUIRE_NOTHROW(observer->connect(observerReports, callbackModel));

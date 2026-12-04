@@ -1704,9 +1704,11 @@ if(UMBRA_ENABLE_EMBEDDED_FEDERATION_MANAGEMENT)
   # reconciliation lanes run without waiting on unrelated service work.
   umbra_add_embedded_2025_catch2_target(umbra_fom_composer_catch2
     SOURCES
+    cpp/tests/fom_model_identification_table_catch2.cpp
     cpp/tests/libxml2_fom_composer_catch2.cpp
     cpp/tests/federation_registry_composed_fom_catch2.cpp
   )
+  target_link_libraries(umbra_fom_composer_catch2 PRIVATE LibXml2::LibXml2)
 
   # Keep the normative standard-MIM/DIF schema check independently runnable.
   umbra_add_embedded_2025_catch2_target(umbra_standard_mim_schema_catch2

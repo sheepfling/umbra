@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.fom-additional-module-join-atomicity/evoked" time="2.67">
+  </testcase>
+  <testcase name="cpp-tck.fom-additional-module-join-atomicity/immediate" time="2.736">
+  </testcase>
+</testsuite>

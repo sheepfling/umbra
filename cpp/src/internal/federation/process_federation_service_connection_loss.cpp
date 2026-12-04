@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <iterator>
 #include <optional>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -208,6 +209,76 @@ bool ProcessFederationService::connectionLost(
   }
   return connectionLost(
       *federationName, departedFederateId, std::move(faultDescription));
+}
+
+ProcessFederationPartitionResult
+ProcessFederationService::reportFederationPartition(
+    std::wstring const& federationName,
+    std::vector<std::vector<std::uint64_t>> segments,
+    std::wstring faultDescription) {
+  ProcessFederationPartitionResult result;
+  if (federationName.empty() || segments.size() < 2U) {
+    return result;
+  }
+  auto const members = registry_.membersFor(federationName);
+  if (!members || members->empty()) {
+    return result;
+  }
+
+  std::set<std::uint64_t> expectedMemberIds;
+  for (auto const& member : *members) {
+    expectedMemberIds.insert(member.id);
+  }
+  std::set<std::uint64_t> partitionMemberIds;
+  for (auto const& segment : segments) {
+    if (segment.empty()) {
+      return result;
+    }
+    for (auto const memberId : segment) {
+      if (memberId == 0U || !partitionMemberIds.insert(memberId).second) {
+        return result;
+      }
+    }
+  }
+  if (partitionMemberIds != expectedMemberIds) {
+    return result;
+  }
+
+  auto minimumMemberId = [](std::vector<std::uint64_t> const& segment) {
+    return *std::min_element(segment.begin(), segment.end());
+  };
+  auto const continuingSegment = static_cast<std::size_t>(std::distance(
+      segments.begin(),
+      std::max_element(
+          segments.begin(),
+          segments.end(),
+          [&minimumMemberId](auto const& left, auto const& right) {
+            if (left.size() != right.size()) {
+              return left.size() < right.size();
+            }
+            return minimumMemberId(left) > minimumMemberId(right);
+          })));
+  result.continuingSegmentIndex = continuingSegment;
+  result.continuingFederateIds = segments[continuingSegment];
+  std::sort(
+      result.continuingFederateIds.begin(),
+      result.continuingFederateIds.end());
+
+  for (std::size_t segmentIndex = 0U; segmentIndex < segments.size();
+       ++segmentIndex) {
+    if (segmentIndex == continuingSegment) {
+      continue;
+    }
+    for (auto const memberId : segments[segmentIndex]) {
+      if (!connectionLost(federationName, memberId, faultDescription)) {
+        return result;
+      }
+      result.lostFederateIds.push_back(memberId);
+    }
+  }
+  std::sort(result.lostFederateIds.begin(), result.lostFederateIds.end());
+  result.applied = true;
+  return result;
 }
 
 }  // namespace umbra::detail

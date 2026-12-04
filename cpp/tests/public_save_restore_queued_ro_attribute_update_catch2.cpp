@@ -31,6 +31,8 @@
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
 #include "ieee1516_2025_federation_registry_test_support.hpp"
+#include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #endif
 
 namespace {
@@ -163,6 +165,10 @@ void evokeUntil(
 
 #if defined(UMBRA_ENABLE_EMBEDDED_FEDERATION_MANAGEMENT)
 std::filesystem::path resource(std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -233,19 +239,8 @@ TEST_CASE(
       umbra::detail::FilesystemFederationSaveCommitStore>(saveDirectory);
   EmbeddedFederationRegistry registry({}, saveStore);
   ProcessFederationServiceOptions serviceOptions{false};
-  serviceOptions.createFomPreparation =
-      [](std::vector<std::wstring> const& fomModules,
-         std::optional<std::wstring> const& mimModule,
-         std::wstring const& logicalTimeImplementationName)
-      -> std::optional<umbra::detail::FederationDefinition> {
-    if (fomModules != std::vector<std::wstring>{
-                          L"server-owned-queued-ro-attribute-restore-fom.xml"} ||
-        mimModule || (!logicalTimeImplementationName.empty() &&
-                      logicalTimeImplementationName != L"HLAinteger64Time")) {
-      return std::nullopt;
-    }
-    return composedDefinition();
-  };
+  umbra::test::configureProcessFomPreparation(
+      serviceOptions, composedDefinition());
   ProcessFederationServiceHost service(
       registry,
       composedDefinition(),

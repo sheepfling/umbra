@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.transport-public-new-session-interoperability/evoked" time="0.51">
+  </testcase>
+  <testcase name="cpp-tck.transport-public-new-session-interoperability/immediate" time="0.529">
+  </testcase>
+</testsuite>

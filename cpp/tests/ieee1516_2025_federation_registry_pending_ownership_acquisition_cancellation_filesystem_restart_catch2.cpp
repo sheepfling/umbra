@@ -151,6 +151,10 @@ TEST_CASE(
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.ownershipAcquisitionWorkItems.empty());
   REQUIRE(restored.ownershipAcquisitionCancellationWorkItems.size() == 1U);
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedEfficiency.has_value());
+  std::set<std::uint64_t> const restartedEfficiencyOnly{*restartedEfficiency};
   auto const& restoredCancellation =
       restored.ownershipAcquisitionCancellationWorkItems.front();
   REQUIRE(restoredCancellation.requestingFederateId ==
@@ -158,31 +162,31 @@ TEST_CASE(
   REQUIRE(restoredCancellation.objectInstanceHandle ==
       registered.objectInstanceHandle);
   REQUIRE(restoredCancellation.cancellationId == cancellation.cancellationId);
-  REQUIRE(restoredCancellation.attributeHandles == efficiencyOnly);
+  REQUIRE(restoredCancellation.attributeHandles == restartedEfficiencyOnly);
   REQUIRE(restoredCancellation.callbackRoute);
 
   auto delivered = restarted.beginAttributeOwnershipAcquisitionCancellation(
       L"exercise", restartedRequester.membership->id,
       registered.objectInstanceHandle, restoredCancellation.cancellationId,
-      efficiencyOnly);
+      restartedEfficiencyOnly);
   REQUIRE(delivered.has_value());
   REQUIRE(delivered->objectInstanceHandle == registered.objectInstanceHandle);
-  REQUIRE(delivered->confirmedAttributeHandles == efficiencyOnly);
+  REQUIRE(delivered->confirmedAttributeHandles == restartedEfficiencyOnly);
   REQUIRE(delivered->followupWorkItems.empty());
   REQUIRE_FALSE(restarted.beginAttributeOwnershipAcquisitionCancellation(
       L"exercise", restartedRequester.membership->id,
       registered.objectInstanceHandle, restoredCancellation.cancellationId,
-      efficiencyOnly));
+      restartedEfficiencyOnly));
 
   auto restoredOwnerState = restarted.attributeOwnedByFederate(
       L"exercise", restartedOwner.membership->id,
-      registered.objectInstanceHandle, *efficiency);
+      registered.objectInstanceHandle, *restartedEfficiency);
   REQUIRE(restoredOwnerState.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE(restoredOwnerState.ownedByRequestingFederate);
   auto restoredRequesterState = restarted.attributeOwnedByFederate(
       L"exercise", restartedRequester.membership->id,
-      registered.objectInstanceHandle, *efficiency);
+      registered.objectInstanceHandle, *restartedEfficiency);
   REQUIRE(restoredRequesterState.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE_FALSE(restoredRequesterState.ownedByRequestingFederate);

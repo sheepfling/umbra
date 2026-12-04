@@ -1,12 +1,11 @@
 #include "internal/runtime/rti_initialization_data.hpp"
 
-#include "internal/runtime/reference_authorizer.hpp"
 #include "internal/runtime/authorizer_factory_provider.hpp"
+#include "internal/runtime/reference_authorizer.hpp"
 #include "internal/runtime/utf8_string.hpp"
 #include "internal/platform/protected_initialization_data.hpp"
 
 #include <RTI/auth/AuthorizerFactory.h>
-#include <RTI/auth/HLAauthorizerFactoryFactory.h>
 
 #include <chrono>
 #include <cstdint>
@@ -336,20 +335,11 @@ makeAuthorizerFactoryFromRtiInitializationData(
     if (!serviceName || serviceName->empty()) {
       invalidRid();
     }
-    auto provider = makeAuthorizerFactoryFromProviderLibrary(*serviceName);
-    if (provider.configured && !provider.available) {
+    auto factory = resolveAuthorizerFactoryForServiceName(*serviceName);
+    if (!factory || factory->getName() != *serviceName) {
       invalidRid();
     }
-    if (provider.factory) {
-      return std::move(provider.factory);
-    }
-    auto fallback =
-        rti1516_2025::HLAauthorizerFactoryFactory::getAuthorizerFactory(
-            *serviceName);
-    if (!fallback || fallback->getName() != *serviceName) {
-      invalidRid();
-    }
-    return fallback;
+    return factory;
   }
   if (!selected.globalPasswordFile) {
     invalidRid();
@@ -369,7 +359,12 @@ makeAuthorizerFactoryFromRtiInitializationData(
 
   ReferenceAuthorizerConfiguration authorizerConfiguration;
   authorizerConfiguration.globalPlainTextPassword = *globalPassword;
-  return makeReferenceAuthorizerFactory(std::move(authorizerConfiguration));
+  auto factory = makeHlaAuthorizerFactoryFromFactoryFactory(
+      std::move(authorizerConfiguration));
+  if (!factory) {
+    invalidRid();
+  }
+  return factory;
 }
 
 RtiProtocolTimeoutSettings loadRtiProtocolTimeoutSettingsFromInitializationData(

@@ -265,7 +265,7 @@ TEST_CASE(
   REQUIRE_NOTHROW(nmr->nextMessageRequest(
       rti1516_2025::HLAinteger64Time(10)));
   REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(2)));
+      rti1516_2025::HLAinteger64Time(3)));
   REQUIRE_FALSE(publisher->evokeCallback(0.0));
 
   auto requireDirected = [&](auto const& report) {
@@ -284,10 +284,12 @@ TEST_CASE(
     REQUIRE(report.retractionValid);
   };
 
-  REQUIRE_FALSE(tar->evokeCallback(0.0));
-  REQUIRE_FALSE(nmr->evokeCallback(0.0));
+  while (tar->evokeCallback(0.0)) {
+  }
+  while (nmr->evokeCallback(0.0)) {
+  }
   REQUIRE(publisherReports.timeAdvanceGrantReports.size() == 1U);
-  REQUIRE(publisherReports.timeAdvanceGrantReports.front().value == L"2");
+  REQUIRE(publisherReports.timeAdvanceGrantReports.front().value == L"3");
   REQUIRE(tarReports.directedInteractionReports.size() == 1U);
   REQUIRE(tarReports.timeAdvanceGrantReports.size() == 1U);
   REQUIRE(tarReports.timeAdvanceGrantReports.front().value == L"7");
@@ -419,6 +421,8 @@ TEST_CASE(
   REQUIRE(receiverReports.directedInteractionReports.empty());
 
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(
+      rti1516_2025::HLAinteger64Time(6)));
+  REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(6)));
   for (int attempt = 0;
        attempt != 8 && (receiverReports.directedInteractionReports.empty() ||

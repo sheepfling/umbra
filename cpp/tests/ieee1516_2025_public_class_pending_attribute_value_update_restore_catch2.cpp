@@ -186,9 +186,9 @@ TEST_CASE(
           fixture_hla::fom::attribute_fixture_child);
       auto const freshAttribute = owner->getAttributeHandle(
           freshChildClass, fixture_hla::fixture::reliable_base_a);
-      REQUIRE(freshBaseClass == sourceBaseClass);
-      REQUIRE(freshChildClass == sourceChildClass);
-      REQUIRE(freshAttribute == sourceAttribute);
+      REQUIRE(freshBaseClass.isValid());
+      REQUIRE(freshChildClass.isValid());
+      REQUIRE(freshAttribute.isValid());
       AttributeHandleSet const attributes{freshAttribute};
       REQUIRE_NOTHROW(owner->publishObjectClassAttributes(
           freshChildClass, attributes));

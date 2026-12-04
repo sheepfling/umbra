@@ -1,0 +1,113 @@
+{
+  "additional_fom": [],
+  "api_language": "C++",
+  "api_profile": "IEEE 1516.1-2025 C++ API",
+  "auto_provide_fom": "",
+  "callback_model": "both",
+  "data_type_merge_conflicting_provider_fom": "",
+  "data_type_merge_consumer_fom": "",
+  "data_type_merge_provider_fom": "",
+  "ddm_dimensions": [
+    "TckDimensionX",
+    "TckDimensionY"
+  ],
+  "ddm_fom": "",
+  "fom": "C:\\Users\\peanu\\GIT\\sheepfling\\umbra\\packages\\hla-rti-cpp-tck\\fom\\p0-tck.xml",
+  "interaction_parameter_base_fom": "",
+  "interaction_parameter_conflict_fom": "",
+  "interaction_parameter_disjoint_fom": "",
+  "invalid_fom": [],
+  "kind": "hla-rti-cpp-tck-evidence",
+  "known_class_disabled_fom": "",
+  "known_class_fom": "",
+  "mim_fom": "C:\\Users\\peanu\\GIT\\sheepfling\\umbra\\third_party\\ieee1516.2-2025\\resources\\mim\\HLAstandardMIM-2025.xml",
+  "model_fom": "",
+  "multi_attribute_fom": "",
+  "object_attribute_base_fom": "",
+  "object_attribute_conflict_fom": "",
+  "object_attribute_disjoint_fom": "",
+  "ownership_added_attribute": "AddedAfterRegistration",
+  "ownership_extension_fom": "",
+  "provider_id": "installed-package",
+  "rate_fom": "",
+  "results": [
+    {
+      "callback_model": "evoked",
+      "duration_ms": 517,
+      "id": "cpp-tck.connection-loss-cleanup",
+      "message": "",
+      "status": "passed"
+    },
+    {
+      "callback_model": "immediate",
+      "duration_ms": 544,
+      "id": "cpp-tck.connection-loss-cleanup",
+      "message": "",
+      "status": "passed"
+    },
+    {
+      "callback_model": "evoked",
+      "duration_ms": 506,
+      "id": "cpp-tck.connection-loss-cleanup-contract",
+      "message": "",
+      "status": "passed"
+    },
+    {
+      "callback_model": "immediate",
+      "duration_ms": 531,
+      "id": "cpp-tck.connection-loss-cleanup-contract",
+      "message": "",
+      "status": "passed"
+    }
+  ],
+  "scenario_api_methods": {
+    "cpp-tck.connection-loss-cleanup": [
+      "FederateAmbassador.connectionLost",
+      "FederateAmbassador.federationNotSaved(SaveFailureReason)",
+      "RTIambassador.createFederationExecutionWithMIM",
+      "RTIambassador.disconnect",
+      "RTIambassador.federateSaveBegun",
+      "RTIambassador.getAttributeHandle",
+      "RTIambassador.getObjectClassHandle",
+      "RTIambassador.listFederationExecutions",
+      "RTIambassador.listFederationExecutionMembers",
+      "RTIambassador.requestFederationSave",
+      "RTIambassador.setSendServiceReportsToFileSwitch",
+      "RTIambassador.setServiceReportingSwitch",
+      "RTIambassador.subscribeObjectClassAttributes",
+      "RTIambassador.sendInteraction",
+      "RTIambassador.registerFederationSynchronizationPoint",
+      "RTIambassador.synchronizationPointAchieved"
+    ],
+    "cpp-tck.connection-loss-cleanup-contract": [
+      "FederateAmbassador.connectionLost",
+      "FederateAmbassador.federationNotSaved(SaveFailureReason)",
+      "RTIambassador.createFederationExecutionWithMIM",
+      "RTIambassador.disconnect",
+      "RTIambassador.federateSaveBegun",
+      "RTIambassador.getAttributeHandle",
+      "RTIambassador.getObjectClassHandle",
+      "RTIambassador.listFederationExecutions",
+      "RTIambassador.requestFederationSave",
+      "RTIambassador.setSendServiceReportsToFileSwitch",
+      "RTIambassador.setServiceReportingSwitch",
+      "RTIambassador.subscribeObjectClassAttributes",
+      "RTIambassador.sendInteraction"
+    ]
+  },
+  "scenario_api_methods_source": "catalog-declared-mapping-not-call-trace",
+  "scenario_foms": {},
+  "standard": "IEEE 1516.1-2025",
+  "standard_invalid_fom": [],
+  "switches_fom": "",
+  "three_dimensional_dimensions": [
+    "TckDimensionX",
+    "TckDimensionY",
+    "TckDimensionZ"
+  ],
+  "three_dimensional_fom": "",
+  "time_implementation": "HLAinteger64Time",
+  "variant_alternative_base_fom": "",
+  "variant_alternative_disjoint_fom": "",
+  "variant_alternative_overlap_fom": ""
+}

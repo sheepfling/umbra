@@ -1,0 +1,34 @@
+{
+  "api_language": "C++",
+  "api_profile": "IEEE 1516.1-2025 C++ API",
+  "callback_model": "immediate",
+  "kind": "hla-rti-cpp-tck-evidence",
+  "results": [
+    {
+      "callback_model": "evoked",
+      "id": "cpp-tck.federation-list-services",
+      "status": "passed"
+    },
+    {
+      "callback_model": "immediate",
+      "id": "cpp-tck.federation-list-services",
+      "status": "passed"
+    }
+  ],
+  "scenario_api_methods": {
+    "cpp-tck.federation-list-services": [
+      "RTIambassador.listFederationExecutions",
+      "RTIambassador.listFederationExecutionMembers",
+      "RTIambassador.createFederationExecution",
+      "RTIambassador.joinFederationExecution",
+      "RTIambassador.resignFederationExecution",
+      "RTIambassador.destroyFederationExecution",
+      "RTIambassador.disconnect",
+      "FederateAmbassador.reportFederationExecutions",
+      "FederateAmbassador.reportFederationExecutionMembers",
+      "FederateAmbassador.reportFederationExecutionDoesNotExist"
+    ]
+  },
+  "scenario_api_methods_source": "catalog-declared-mapping-not-call-trace",
+  "standard": "IEEE 1516.1-2025"
+}

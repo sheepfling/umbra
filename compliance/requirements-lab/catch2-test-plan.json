@@ -7,6 +7,32 @@
   "notes": "This is planning input, not evidence. Disconnect has a real catalog entry and passed raw JUnit sidecar evidence; it now awaits protected review. Resign membership and a bounded resign-action ownership/object-disposition sliceâ€”including final-federate directive-2 handling and continuation of assumption search after later eligibilityâ€”getTimeFactory, federate lookup, object-class lookup, interaction-class lookup, inherited-attribute lookup, inherited-parameter lookup, dimension lookup/upper-bound services, interaction declaration state, ordinary and regional declaration relevance advisories and their per-federate switches, bounded receive-order directed-interaction declaration/delivery, object-class attribute declaration state, unnamed object-instance registration/discovery and known-instance lookups, bounded regional object registration/association/subscription and overlap-filtered no-time reflection, limited receive-order Send Interaction/Receive Interaction, Update Attribute Values/Reflect Attribute Values, object-instance/object-class Request Attribute Value Update/Provide Attribute Value Update delivery, bounded 2025 ownership acquisition/divestiture transitions and callbacks, the mandatory transportation-type lookup pair, federation-list/report callbacks, initial time-role control, no-TSO Query GALT/Query LITS, and limited no-TSO GALT/NRG TAR scheduling have real Catch2 coverage in Umbra's non-installable embedded development profile, but they have no catalog record, JUnit sidecar, protected review, production package, or conformance claim.",
   "tests": [
     {
+      "id": "umbra-positive-fom-model-identification-fixture-guard",
+      "primary_lane": "fom-fixture-quality",
+      "focus_lane": "model-identification-table-fixture-completeness",
+      "selected_cpp_api_surface_ids": [],
+      "selected_requirements_lab_requirement_ids": [],
+      "test_case": "Positive FOM fixtures retain their Model Identification entries",
+      "tags": [
+        "internal",
+        "fom-fixture",
+        "no-normative-mapping"
+      ],
+      "status": "implemented-fixture-guard-not-conformance-evidence",
+      "source_location": "cpp/tests/fom_model_identification_table_catch2.cpp:133",
+      "assertions": 124,
+      "callback_models": [],
+      "delivery_modes": [
+        "parse-tck-positive-fom-fixture",
+        "parse-pinned-ieee1516.2-2025-restaurant-fom"
+      ],
+      "standard_sections": [],
+      "requirements_lab_api_surface_status": "This test parses two checked-in XML fixtures only. It does not exercise the official C++ RTI API or validate arbitrary FOM/SOM authoring obligations, intentionally selects no normative requirement mapping or standard section, and is not C++ TCK or conformance evidence.",
+      "next_action": "Keep this as an internal fixture-quality guard. Do not use it to remove the existing external-responsibility dispositions for IEEE 1516.2-2025 §§4.1.2 and 4.1.3; the public Create scenario separately tests only the valid Model Identification Name path.",
+      "ctest_target": "umbra_fom_composer_catch2",
+      "ctest_filter": "^umbra\\.fom_composer\\.catch2\\.Positive FOM fixtures retain their Model Identification entries$"
+    },
+    {
       "id": "umbra-private-tls-socket-negotiates-tls-13",
       "primary_lane": "tls-transport-foundation",
       "focus_lane": "tls-13-socket-handshake",
@@ -12098,7 +12124,7 @@
         "requirement-candidate-content-clauses-08-time-management-page-192-l63-17",
         "requirement-candidate-content-clauses-08-time-management-page-193-l58-12"
       ],
-      "test_case": "Embedded ordinary timestamped attribute update survives time-constrained re-enable",
+      "test_case": "Disabling time constrained delivers the queued timestamped update as receive order",
       "tags": [
         "integration",
         "development-profile",
@@ -12106,7 +12132,7 @@
         "time-management",
         "timestamped-attribute-update",
         "tso",
-        "re-enable",
+        "time-constrained-disable-tso-to-ro",
         "rti.service.update-attribute-values",
         "rti.service.subscribe-object-class-attributes",
         "rti.service.enable-time-regulation",
@@ -12134,7 +12160,7 @@
         "hla-1516.1-2025:clause-8.7"
       ],
       "requirements_lab_api_surface_status": "The official C++ Connect/Create/Join, object declaration, order-control, timestamped Update Attribute Values, time-role, Time Advance Request, Evoke Callback, and reflection/grant callback surfaces are exercised through the embedded development profile under HLA_EVOKED. The seven selected Lab candidates directly anchor the update/timestamp contract, TSO queueing, Enable/Disable Time Constrained lifecycle, and callback/grant boundary. This is bounded development-profile evidence, not Requirements Lab validation or conformance evidence.",
-      "next_action": "This focused 46-assertion native C++ case queues one ordinary timestamped attribute passel, disables and callback-gated re-enables Time Constrained before the grant, and proves exactly one Reflect Attribute Values callback before the matching Time Advance Grant with value/tag/producer/time/order/retraction metadata intact. Keep regional/default-source variants, alternate advances, save/restore, transport, package/JUnit/protected-review evidence, validation, interoperability, and conformance separate."
+      "next_action": "This native C++ case queues one timestamped attribute passel, disables Time Constrained, verifies §8.7 delivers it once through the receive-order callback, then re-enables the role and confirms no timestamped replay occurs before the safe grant. This is development-profile behavior evidence, not Requirements Lab validation or conformance evidence."
     },
     {
       "id": "umbra-cpp-unregulated-federate-timestamped-attribute-update-integration",
@@ -13239,7 +13265,7 @@
       ],
       "standard_sections": [],
       "requirements_lab_api_surface_status": "Internal architecture evidence only. The test also verifies that Create forwards the FOM designator when the logical-time implementation argument is omitted, allowing coordinator-owned default selection. The fault stops one ingress listener while both listeners share one ProcessFederationService and registry; it verifies that isolated public clients receive connectionLost and only the shared coordinator remains usable. It does not create two independent RTI segments capable of continuing, so it is not direct §4.1.6 p. 49 l. 163 evidence or a conformance claim.",
-      "next_action": "Verified 2026-11-02: an installable production coordinator runtime and executable now exist, and the separate-process public API smoke below exercises one client against that runtime. This partition test itself remains one shared authority with two ingress listeners; it does not demonstrate independent client processes, coordinator-loss recovery, or alternate-segment arbitration. Next run multiple independently launched public clients against the production runtime and characterize authority loss without implying HA. Keep §4.1.6 p. 49 l. 163 unmapped.",
+      "next_action": "Verified 2026-11-22: the installed production coordinator serves two independently launched public 2025 API clients (11 assertions), and its terminal stop produces connectionLost for both joined public clients (12 assertions). Both focused process cases use the temporary standards-consistent Restaurant FOM copy required by RL-456; the pinned official example remains unchanged. This still uses one authoritative service and does not test alternate-segment arbitration. Next: implement dependency-free coordinator-controlled fencing/selection for independent segments and add a public C++ TCK scenario. Keep §4.1.6 p. 49 l. 163 unmapped until that outcome is exercised.",
       "ctest_target": "umbra_ieee1516_2025_connection_catch2",
       "ctest_filter": "^umbra\\.ieee1516_2025\\.connection_catch2\\.Public C\\+\\+ clients on one partition lose access while the shared coordinator continues$"
     },
@@ -13274,7 +13300,7 @@
       ],
       "standard_sections": [],
       "requirements_lab_api_surface_status": "Internal architecture evidence only. The production coordinator runs in a separate OS process; the Catch2 process and a second independently launched public C++ RTIambassador both connect to its TCP endpoint and join one federation concurrently. The child resigns and disconnects while the parent remains joined, and the test verifies two service-report files. This does not test coordinator-loss recovery, failover, alternate-authority arbitration, interoperability, Requirements Lab validation, or conformance. No normative requirement mapping is claimed.",
-      "next_action": "This verifies two public client processes sharing one production coordinator. Next characterize coordinator-stop behavior for joined clients; record only observed connection-loss behavior and do not claim failover or independent-segment arbitration. Keep §4.1.6 p. 49 l. 163 unmapped until its exact condition is established.",
+      "next_action": "Verified 2026-11-22 with the focused MinGW process-boundary executable: 11 assertions pass for two independently launched public clients joining one coordinator-owned federation. The test remains private architecture evidence and does not claim failover. The paired coordinator-stop case now verifies terminal connectionLost for both clients; next implement and test one-authority segment fencing without external consensus/database dependencies.",
       "ctest_target": "umbra_process_boundary_private_catch2",
       "ctest_filter": "^umbra\\.process_boundary_private\\.catch2\\.Production coordinator runtime serves two independent public 2025 API clients$",
       "ctest_label": "process-profile-runtime"
@@ -13308,7 +13334,7 @@
       ],
       "standard_sections": [],
       "requirements_lab_api_surface_status": "Internal process-runtime regression evidence only. The test verifies that stopping the production coordinator causes each joined public client to receive connectionLost through HLA_EVOKED, and that an internal failed receive poll does not escape Evoke Multiple before the queued standard callback is delivered. It does not test recovery, failover, independent-segment arbitration, or IEEE 1516.1-2025 §4.1.6 p. 49 l. 163. No normative requirement mapping is claimed.",
-      "next_action": "This fixes and verifies callback delivery for the single authoritative coordinator's terminal stop. Continue with a bounded portable C++ TCK gap; keep this internal case out of normative requirement coverage and preserve §4.1.6 p. 49 l. 163 as unmapped.",
+      "next_action": "Verified 2026-11-22 with the focused MinGW process-boundary executable: 12 assertions pass when the production coordinator stops while two independently launched public clients are joined; each receives connectionLost through HLA_EVOKED. The standards-consistent temporary FOM copy avoids RL-456 without changing the official example or validator. This is terminal-stop evidence only—not recovery, failover, or §4.1.6 p. 49 l. 163 coverage. Next: implement dependency-free coordinator-controlled fencing/selection for independent segments, then exercise exactly one survivor through a public C++ TCK adapter.",
       "ctest_target": "umbra_process_boundary_private_catch2",
       "ctest_filter": "^umbra\\.process_boundary_private\\.catch2\\.Production coordinator stop reports connectionLost to joined independent public clients$",
       "ctest_label": "process-profile-runtime"
@@ -13528,7 +13554,7 @@
       ],
       "test_case": "Embedded MOM reflects the default automatic-resign action and its restoration",
       "source_location": "cpp/tests/ieee1516_2025_automatic_resign_mom_attribute_catch2.cpp:284",
-      "assertions": 65,
+      "assertions": 66,
       "callback_models": [
         "HLA_EVOKED"
       ],
@@ -22489,7 +22515,6 @@
         "api.2025.cpp.rtiambassador.gettimefactory.eba6ba05f07c"
       ],
       "selected_requirements_lab_requirement_ids": [
-        "requirement-candidate-content-clauses-11-management-object-model-page-359-l246-81",
         "requirement-candidate-content-clauses-11-management-object-model-page-378-l129-42"
       ],
       "test_case": "Embedded getTimeFactory returns the joined federation's selected time factory",
@@ -22509,7 +22534,6 @@
         "api.2025.cpp.rtiambassador.gettimefactory.eba6ba05f07c"
       ],
       "selected_requirements_lab_requirement_ids": [
-        "requirement-candidate-content-clauses-11-management-object-model-page-359-l246-81",
         "requirement-candidate-content-clauses-11-management-object-model-page-378-l129-42"
       ],
       "test_case": "RTIambassador obtains the selected logical-time factory after a configured process join",
@@ -22523,7 +22547,6 @@
         "server-selected-logical-time-implementation"
       ],
       "standard_sections": [
-        "hla-1516.1-2025:clause-12.11.2",
         "hla-1516.1-2025:clause-12.12.1.1"
       ],
       "tags": [
@@ -41615,6 +41638,8 @@
     },
     {
       "id": "umbra-cpp-attribute-ownership-divestiture-if-wanted-integration",
+      "primary_lane": "ownership-management",
+      "focus_lane": "attribute-ownership-divestiture-if-wanted-pending",
       "selected_cpp_api_surface_ids": [
         "api.2025.cpp.rtiambassador.attributeownershipdivestitureifwanted.3755f17bccdb",
         "api.2025.cpp.rtiambassador.attributeownershipacquisition.44262cda900b",
@@ -41634,6 +41659,7 @@
         "requirement-candidate-content-clauses-07-ownership-management-page-154-l66-21"
       ],
       "test_case": "Embedded Attribute Ownership Divestiture If Wanted transfers only to 2025 pending acquirers",
+      "source_location": "cpp/tests/attribute_ownership_divestiture_if_wanted_pending_catch2.cpp:136",
       "tags": [
         "development-profile",
         "ownership-management",
@@ -41650,6 +41676,8 @@
     },
     {
       "id": "umbra-cpp-attribute-ownership-divestiture-if-wanted-mixed-acquirer-integration",
+      "primary_lane": "ownership-management",
+      "focus_lane": "multi-federate-callback-ordering",
       "selected_cpp_api_surface_ids": [
         "api.2025.cpp.rtiambassador.attributeownershipdivestitureifwanted.3755f17bccdb",
         "api.2025.cpp.rtiambassador.attributeownershipacquisition.44262cda900b",
@@ -41670,6 +41698,7 @@
         "requirement-candidate-content-clauses-07-ownership-management-page-160-l101-27"
       ],
       "test_case": "Embedded Attribute Ownership Divestiture If Wanted orders mixed 2025 acquirers by request",
+      "source_location": "cpp/tests/attribute_ownership_divestiture_if_wanted_mixed_acquirer_catch2.cpp:141",
       "tags": [
         "development-profile",
         "ownership-management",
@@ -41684,7 +41713,8 @@
         "federate.callback.attribute-ownership-unavailable"
       ],
       "status": "implemented-in-noninstallable-development-profile",
-      "next_action": "This bounded serial profile chooses the earliest accepted request across one If Available and one later regular requester, keeps the later request in the selected owner's callback queue, and proves draining the first recipient does not drain the later recipient. It is not a standards-level arbitration priority, nor a complete divestiture, RTI-owned, resign-disposition, save/restore, DDM, timestamped, remote-transport, package, catalog, or conformance claim."
+      "assertions": 58,
+      "next_action": "This bounded serial profile chooses the earliest accepted request across one If Available and one later regular requester, delivers the acquisition notification before the retained regular release request, and proves draining the first recipient does not drain the later recipient. It is not a standards-level arbitration priority, nor a complete divestiture, RTI-owned, resign-disposition, save/restore, DDM, timestamped, remote-transport, package, catalog, or conformance claim."
     },
     {
       "id": "umbra-cpp-negotiated-attribute-ownership-divestiture-integration",
@@ -42237,7 +42267,7 @@
       ],
       "test_case": "Embedded directed delivery accepts a declared custom FOM transportation",
       "source_location": "cpp/tests/ieee1516_2025_federation_management_catch2.cpp:4",
-      "assertions": 44,
+      "assertions": 45,
       "callback_models": [
         "HLA_EVOKED"
       ],
@@ -43008,7 +43038,8 @@
         "repeatability"
       ],
       "status": "implemented-private-foundation-not-conformance-evidence",
-      "requirements_lab_api_surface_status": "Private allocator evidence only. It verifies that typed FDD identity keys reuse the same first available CSPRNG-generated handle across repeated allocations and allocator copies, while distinct names/categories remain distinct. The allocator reserves values 1 and 2 for Umbra's predefined transportation handles; this test does not invoke the public API and carries no normative, validation, interoperability, or conformance claim. Public C++ TCK evidence separately exercises repeatability across two federation executions."
+      "requirements_lab_api_surface_status": "Private allocator evidence only. It verifies that typed FDD identity keys reuse the same first available CSPRNG-generated handle across repeated allocations and allocator copies, while distinct names/categories remain distinct. The allocator reserves values 1 and 2 for Umbra's predefined transportation handles; this test does not invoke the public API and carries no normative, validation, interoperability, or conformance claim. Public C++ TCK evidence separately exercises repeatability across two federation executions.",
+      "next_action": "Retain this as internal allocator determinism evidence with no normative mapping; use the separate public C++ TCK scenario for handle-repeatability requirement coverage."
     },
     {
       "id": "umbra-cpp-fom-predefined-transportation-handle-reservation-internal",
@@ -46002,7 +46033,7 @@
         "requirement-candidate-content-clauses-08-time-management-page-184-l91-26",
         "requirement-candidate-content-clauses-08-time-management-page-185-l17-5"
       ],
-      "test_case": "Embedded timestamped directed interaction survives time-constrained re-enable",
+      "test_case": "Disabling time constrained delivers the queued directed interaction as receive order",
       "tags": [
         "integration",
         "development-profile",
@@ -46011,7 +46042,7 @@
         "time-management",
         "timestamped-directed-interaction",
         "tso",
-        "re-enable",
+        "time-constrained-disable-tso-to-ro",
         "rti.service.publish-object-class-directed-interactions",
         "rti.service.subscribe-object-class-directed-interactions",
         "rti.service.send-directed-interaction",
@@ -46024,7 +46055,7 @@
         "federate.callback.time-advance-grant"
       ],
       "status": "implemented-in-noninstallable-development-profile",
-      "next_action": "This bounded lifecycle case queues one non-regional timestamped directed interaction, disables and callback-gated re-enables the constrained recipient, then drives a matching Time Advance Request. It proves the joined-federate queue identity remains stable, the directed callback occurs exactly once before the grant, and the official target/tag/producer/timestamp/order/retraction fields survive the transition. It does not claim alternate advance modes, directed DDM, selector mutation during re-enable, save/restore, resignation, remote transport, package/JUnit/protected-review evidence, or conformance; RL-134 records that the Lab lacks this cross-service lifecycle relation."
+      "next_action": "This native C++ case queues one directed TSO message, disables Time Constrained, verifies §8.7 delivers it once through the receive-order callback with target/tag/producer intact, then re-enables the role and confirms no timestamped replay occurs before a safe grant. This is development-profile behavior evidence, not Requirements Lab validation or conformance evidence."
     },
     {
       "id": "umbra-cpp-timestamped-directed-interaction-multi-recipient-source-resignation-integration",
@@ -80368,7 +80399,6 @@
         "requirement-candidate-content-clauses-04-federation-management-page-048-l24-7",
         "requirement-candidate-sections-semantic-clause-4b-page-068-l33-2",
         "requirement-candidate-sections-semantic-clause-4b-page-068-l41-3",
-        "requirement-candidate-sections-semantic-clause-4c-page-070-l98-2",
         "requirement-candidate-sections-semantic-clause-4c-page-072-l120-1",
         "requirement-candidate-sections-semantic-clause-4c-page-074-l64-5",
         "requirement-candidate-sections-semantic-clause-4c-page-076-l60-4",
@@ -80395,7 +80425,7 @@
       "status": "implemented-private-2010-compatibility-not-conformance-evidence",
       "assertions": 98,
       "requirements_lab_api_surface_status": "internal 2010 compatibility validation, catalog metadata, and wire-encoding normalization are not exported as standalone Requirements-Lab API surfaces",
-      "next_action": "This focused RPR compatibility case loads the standard MIM and all sixteen RPR modules through the explicit rpr_2010 path, composes a valid 2010 lookup catalog with one expected warning, and checks representative custom array, fixed-record, variant-record, padding, byte-order, and representation metadata while strict mode remains unsupported for those custom encodings. The selected mappings identify the relevant OMT data-type/encoding sections, but the adapter metadata is private compatibility evidence; it does not claim 2025 FOM conformance, public Create/Join behavior, package/JUnit/protected-review evidence, interoperability, Lab validation, or conformance.",
+      "next_action": "This focused RPR compatibility case loads the standard MIM and all sixteen RPR modules through the explicit rpr_2010 path, composes a valid 2010 lookup catalog with one expected warning, and checks representative custom array, fixed-record, variant-record, padding, byte-order, and representation metadata while strict mode remains unsupported for those custom encodings. The selected mappings identify structural OMT data-type/encoding sections exercised by the assertions; the p. 70 Encoding-semantics prose row is intentionally not mapped because this test does not inspect or validate author-written prose. Adapter metadata is private 2010 compatibility evidence; it does not claim 2025 FOM conformance, public Create/Join behavior, package/JUnit/protected-review evidence, interoperability, Lab validation, or conformance.",
       "source_location": "cpp/tests/external_siso_fom_catch2.cpp:394",
       "ctest_target": null,
       "ctest_filter": null
@@ -93164,7 +93194,7 @@
         "requirement-candidate-content-clauses-05-declaration-management-page-083-l35-11"
       ],
       "standard_sections": [
-        "hla-1516.1-2025:clause-5.1.3"
+      "hla-1516.1-2025:clause-5.1.2"
       ],
       "test_case": "Embedded object discovery keeps its class after a more-specific subscription",
       "source_location": "cpp/tests/object_instance_registration_discovery_catch2.cpp:240",
@@ -93188,7 +93218,7 @@
         "federate.callback.discover-object-instance"
       ],
       "status": "implemented-in-noninstallable-development-profile",
-      "requirements_lab_api_surface_status": "The official 2025 C++ API case discovers a Server instance at its subscribed Employee superclass, then adds a Server subscription. The existing discovery class and Get Known Object Class Handle result stay Employee, with no duplicate Discover Object Instance callback. This directly exercises the no-change part of the pinned 5.1.3 candidate; the exception after Local Delete is not exercised. The focused MinGW case passed ten exact repeats; it is development-profile evidence, not Requirements Lab validation or conformance.",
+    "requirements_lab_api_surface_status": "The official 2025 C++ API case discovers a Server instance at its subscribed Employee superclass, then adds a Server subscription. The existing discovery class and Get Known Object Class Handle result stay Employee, with no duplicate Discover Object Instance callback. This directly exercises the no-change part of the pinned page-83 line-35 candidate mapped to §5.1.2; the exception after Local Delete is not exercised. The focused MinGW case passed ten exact repeats; it is development-profile evidence, not Requirements Lab validation or conformance.",
       "next_action": "Exercise the Local Delete exception and other discovery changes in separate focused cases; keep package, interoperability, and conformance gates separate."
     },
     {
@@ -93206,7 +93236,7 @@
         "requirement-candidate-content-clauses-05-declaration-management-page-083-l8-2"
       ],
       "standard_sections": [
-        "hla-1516.1-2025:clause-5.1.3"
+      "hla-1516.1-2025:clause-5.1.2"
       ],
       "test_case": "Embedded registered object class stays fixed across subscriber class views",
       "source_location": "cpp/tests/object_instance_registration_discovery_catch2.cpp:309",
@@ -93230,7 +93260,7 @@
         "federate.callback.discover-object-instance"
       ],
       "status": "implemented-in-noninstallable-development-profile",
-      "requirements_lab_api_surface_status": "The official 2025 C++ case registers one Server object. Employee and Server subscribers discover that same handle through different class views, and the registrant's Get Known Object Class Handle result remains Server before and after the subscribers add, remove, or change subscriptions. This is public evidence for the pinned 5.1.3 single immutable registered-class rule across these declaration changes, not proof of private registry state under all persistence, remote, or membership paths. The 47-assertion case passed ten exact MinGW repeats and its source target passed 3/3; it is development-profile evidence, not Requirements Lab validation or conformance.",
+    "requirements_lab_api_surface_status": "The official 2025 C++ case registers one Server object. Employee and Server subscribers discover that same handle through different class views, and the registrant's Get Known Object Class Handle result remains Server before and after the subscribers add, remove, or change subscriptions. This is public evidence for the pinned page-83 line-8 requirement mapped to §5.1.2, not proof of private registry state under all persistence, remote, or membership paths. The 47-assertion case passed ten exact MinGW repeats and its source target passed 3/3; it is development-profile evidence, not Requirements Lab validation or conformance.",
       "next_action": "Exercise registered-class identity across save/restore and process transport separately; keep package, interoperability, and conformance gates separate."
     },
     {
@@ -96717,7 +96747,7 @@
       "ctest_filter": "^umbra\\.ddm_conveyed_region_designator_snapshot\\.catch2\\.Embedded 2025 timestamped conveyed region designators remain callback snapshots$",
       "status": "implemented-in-noninstallable-development-profile",
       "requirements_lab_api_surface_status": "This public C++ HLA_EVOKED timestamped Receive Interaction case maps only the page-225 l96 copy-stability requirement: it queries the receiver-visible designator during callback delivery, changes and commits the publisher source region, and verifies the conveyed copy retains its send-time range until callback return. It covers one embedded timestamped interaction route; timestamped reflection, configured-process routing, validation, and conformance remain open.",
-      "next_action": "Verified 2026-10-17: MinGW target umbra_ddm_conveyed_region_designator_snapshot_catch2 builds and all three focused CTests pass; the timestamped case reports 44 assertions. Direct mapping is page-225 l96 -> IEEE 1516.1-2025 §9.1.7 under the RL-345 source-backed correction; timestamped reflected attributes and configured-process callback copies remain open. The pinned Lab export remains §9.1.8."
+      "next_action": "Verified 2026-11-24: MinGW target umbra_ddm_conveyed_region_designator_snapshot_catch2 builds and the exact timestamped interaction selector passes with 45 assertions. Direct mapping is page-225 l96 -> IEEE 1516.1-2025 §9.1.7 under the RL-345 source-backed correction; timestamped reflected attributes and configured-process callback copies remain open. The pinned Lab export remains §9.1.8."
     },
     {
       "id": "umbra-cpp-ddm-tso-reflect-attribute-region-designator-callback-snapshot",
@@ -96741,7 +96771,7 @@
       "requirement_section_mapping_overrides": [],
       "test_case": "Embedded 2025 timestamped conveyed region designators remain callback snapshots during Reflect Attribute Values",
       "source_location": "cpp/tests/ddm_conveyed_region_designator_tso_reflect_snapshot_lifetime_catch2.cpp:174",
-      "assertions": 51,
+      "assertions": 52,
       "callback_models": [
         "HLA_EVOKED"
       ],
@@ -96772,7 +96802,7 @@
       "ctest_filter": "^umbra\\.ddm_conveyed_region_designator_snapshot\\.catch2\\.Embedded 2025 timestamped conveyed region designators remain callback snapshots during Reflect Attribute Values$",
       "status": "implemented-in-noninstallable-development-profile",
       "requirements_lab_api_surface_status": "This public C++ HLA_EVOKED timestamped Reflect Attribute Values case maps only the page-225 l96 callback-copy stability requirement: during delivery it queries the conveyed designator, changes and commits the publisher's source range, and verifies the callback-visible copy remains queryable at its send-time bounds. It covers the embedded timestamped attribute-reflection route only; configured-process routing, broader DDM, validation, interoperability, and conformance remain open. Development-profile evidence only.",
-      "next_action": "Verified 2026-10-17: the focused MinGW target and exact CTest pass (51 assertions). The embedded timestamped attribute reflection path now creates receiver-visible callback-scoped copies from the queued send-time snapshot. This maps only requirement-candidate-content-clauses-09-data-distribution-management-page-225-l96-30 -> IEEE 1516.1-2025 §9.1.7 under the RL-345 source-backed correction. Configured-process callback copies remain a separate open lane; the pinned Lab export remains §9.1.8; no validation or conformance is claimed."
+      "next_action": "Verified 2026-11-24: the focused MinGW target and exact CTest pass (52 assertions). The embedded timestamped attribute reflection path creates receiver-visible callback-scoped copies from the queued send-time snapshot. This maps only requirement-candidate-content-clauses-09-data-distribution-management-page-225-l96-30 -> IEEE 1516.1-2025 §9.1.7 under the RL-345 source-backed correction. Configured-process callback copies remain a separate open lane; the pinned Lab export remains §9.1.8; no validation or conformance is claimed."
     },
     {
       "id": "umbra-cpp-ddm-process-tso-reflect-attribute-region-designator-callback-snapshot",
@@ -97595,9 +97625,7 @@
       "primary_lane": "time-representation-argument-name",
       "focus_lane": "process-create-time-representation-name",
       "selected_cpp_api_surface_ids": [],
-      "selected_requirements_lab_requirement_ids": [
-        "requirement-candidate-content-clauses-12-programming-language-mappings-page-396-l147-48"
-      ],
+      "selected_requirements_lab_requirement_ids": [],
       "test_case": "Private process Create Federation Execution codec preserves HLA time type names",
       "source_location": "cpp/tests/process_federation_service_codec_catch2.cpp:479",
       "assertions": 8,
@@ -97607,9 +97635,7 @@
         "time-representation-name"
       ],
       "callback_gate_modes": [],
-      "standard_sections": [
-        "hla-1516.1-2025:clause-12.13.3.3"
-      ],
+      "standard_sections": [],
       "tags": [
         "unit",
         "internal-only",
@@ -97621,12 +97647,12 @@
         "time-representation-argument-name"
       ],
       "status": "implemented-internal-process-boundary-not-conformance-evidence",
-      "requirements_lab_api_surface_status": "The focused internal test feeds the standard names HLAinteger64Time and HLAfloat64Time into Umbra's private process Create request codec, round-trips the serialized request, and asserts the exact name strings are preserved. This is bounded local process-codec evidence for IEEE 1516.1-2025 §12.13.3.3, not portable public-API TCK evidence, external federate-protocol interoperability, validation, or conformance; the official C++ API exposes no raw request bytes.",
+      "requirements_lab_api_surface_status": "This internal test feeds HLAinteger64Time and HLAfloat64Time into Umbra's private process Create request codec and checks that the private payload round-trips those names. It does not encode or inspect the IEEE Federate Protocol. Keep the case as an internal regression with no normative requirement or section mapping; it is not C++ TCK coverage, external protocol interoperability, validation, or conformance evidence.",
       "ctest_target": "umbra_process_boundary_private_catch2",
       "ctest_filter": "^umbra\\.process_boundary_private\\.catch2\\.Private process Create Federation Execution codec preserves HLA time type names$",
       "ctest_label": "time-representation-argument-name",
       "verification_status": "passed-focused-minGW-ctest",
-      "next_action": "Keep this exact process Create argument-name check green. Do not count it as portable TCK coverage or an external protocol conformance result."
+      "next_action": "Keep this private codec regression green with no normative mapping. Do not count it as Federate Protocol or portable C++ TCK coverage."
     },
     {
       "id": "umbra-process-federation-service-codec-tso-attribute-callback-group-markers-internal",

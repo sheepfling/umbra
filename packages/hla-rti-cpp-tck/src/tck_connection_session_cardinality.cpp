@@ -195,6 +195,9 @@ void scenarioOneTransportConnectionPerFederateSession(
     require(
         observation.reason == 0U,
         "A successful Connect call received an unsuccessful CTRL_NEW_SESSION_STATUS");
+    require(
+        observation.direction == "rti-to-federate",
+        "CTRL_NEW_SESSION_STATUS must be sent from the RTI to the federate");
     ++successfulStatusCount;
     require(
         observation.sessionId != noSessionId,
@@ -255,6 +258,7 @@ void scenarioOneTransportConnectionPerFederateSession(
       finalSequenceByConnectionAndDirection;
   std::size_t callRequests = 0U;
   std::size_t callResponses = 0U;
+  std::size_t heartbeatResponses = 0U;
   std::map<std::size_t, std::vector<std::uint32_t>>
       callRequestSequencesByConnection;
   std::map<std::size_t, std::vector<std::uint32_t>>
@@ -288,7 +292,12 @@ void scenarioOneTransportConnectionPerFederateSession(
     finalSequenceByConnectionAndDirection[sequenceKey] =
         observation.sequenceNumber;
 
-    if (observation.messageType == 20U) {
+    if (observation.messageType == 4U) {
+      require(
+          observation.direction == "rti-to-federate",
+          "CTRL_HEARTBEAT_RESPONSE must be sent from the RTI to the federate");
+      ++heartbeatResponses;
+    } else if (observation.messageType == 20U) {
       require(
           observation.direction == "federate-to-rti",
           "HLA_CALL_REQUEST must travel from the federate to the RTI");
@@ -317,6 +326,9 @@ void scenarioOneTransportConnectionPerFederateSession(
       callRequests > 0U && callResponses > 0U,
       "The session exercise did not observe both HLA_CALL_REQUEST and "
       "HLA_CALL_RESPONSE service traffic");
+  require(
+      heartbeatResponses > 0U,
+      "The session exercise did not observe an RTI-originated CTRL_HEARTBEAT_RESPONSE");
   require(
       callRequestSequencesByConnection.size() ==
           callResponseAcknowledgedSequencesByConnection.size(),
@@ -402,11 +414,11 @@ void scenarioOneTransportConnectionPerFederateSession(
     if (observation.messageType == 5U) {
       require(
           observation.direction == "federate-to-rti",
-          "CTRL_CLOSE must be sent from the federate to the RTI");
+          "CTRL_TERMINATE_SESSION must be sent from the federate to the RTI");
       require(
           terminateSessionIndexByConnection.emplace(
               observation.connectionIndex, index).second,
-          "A federate session sent more than one CTRL_CLOSE");
+          "A federate session sent more than one CTRL_TERMINATE_SESSION");
       terminateSessionIdByConnection[observation.connectionIndex] =
           observation.sessionId;
       terminateSessionSequenceByConnection[observation.connectionIndex] =
@@ -414,11 +426,11 @@ void scenarioOneTransportConnectionPerFederateSession(
     } else if (observation.messageType == 6U) {
       require(
           observation.direction == "rti-to-federate",
-          "CTRL_CLOSE_ACK must be sent from the RTI to the federate");
+          "CTRL_SESSION_TERMINATED must be sent from the RTI to the federate");
       require(
           sessionTerminatedIndexByConnection.emplace(
               observation.connectionIndex, index).second,
-          "A federate session received more than one CTRL_CLOSE_ACK");
+          "A federate session received more than one CTRL_SESSION_TERMINATED");
       sessionTerminatedIdByConnection[observation.connectionIndex] =
           observation.sessionId;
       sessionTerminatedAcknowledgementByConnection[
@@ -456,21 +468,21 @@ void scenarioOneTransportConnectionPerFederateSession(
     require(
         responseIndex != sessionTerminatedIndexByConnection.end() &&
             closeIndex != federateCloseIndexByConnection.end(),
-        "CTRL_CLOSE did not receive both a matching response and a federate close event");
+        "CTRL_TERMINATE_SESSION did not receive its response and federate close event");
     require(
         sessionTerminatedIdByConnection.at(connectionIndex) ==
             terminateSessionIdByConnection.at(connectionIndex),
-        "CTRL_CLOSE_ACK did not use the terminating federate session ID");
+        "CTRL_SESSION_TERMINATED did not use the terminating federate session ID");
     require(
         sessionTerminatedAcknowledgementByConnection.at(connectionIndex) ==
             terminateSessionSequenceByConnection.at(connectionIndex),
-        "CTRL_CLOSE_ACK did not acknowledge its corresponding CTRL_CLOSE sequence");
+        "CTRL_SESSION_TERMINATED did not acknowledge its corresponding CTRL_TERMINATE_SESSION sequence");
     require(
         requestIndex < responseIndex->second,
-        "CTRL_CLOSE_ACK was observed before its CTRL_CLOSE request");
+        "CTRL_SESSION_TERMINATED was observed before its CTRL_TERMINATE_SESSION request");
     require(
         responseIndex->second < closeIndex->second,
-        "The federate closed its transport before receiving CTRL_CLOSE_ACK");
+        "The federate closed its transport before receiving CTRL_SESSION_TERMINATED");
   }
 }
 

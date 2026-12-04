@@ -39,6 +39,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -331,6 +332,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -379,7 +384,10 @@ FederationDefinition composedProcessDefinition(
   auto result = composer.compose(modules);
   if (result.status != FomCompositionStatus::valid || !result.catalog ||
       !result.fdd) {
-    throw std::runtime_error("The public process FOM did not compose.");
+    throw std::runtime_error(
+        "The public process FOM did not compose (status " +
+        std::to_string(static_cast<unsigned int>(result.status)) + "): " +
+        result.diagnostics);
   }
   return {
       std::move(result.modules),
@@ -471,15 +479,18 @@ TEST_CASE(
   REQUIRE(listener);
   auto const port = listener->address().port;
   REQUIRE(port != 0U);
-
   std::exception_ptr serverError;
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto federationDefinition = composedProcessDefinition();
+      ProcessFederationServiceOptions options{true};
+      umbra::test::configureProcessFomPreparation(
+          options, federationDefinition);
       ProcessFederationService service(
           registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{true});
+          std::move(federationDefinition),
+          std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"process-federation-restore-status-immediate-server", 0x9761U},
@@ -529,6 +540,10 @@ TEST_CASE(
       serveExpected(
           TransportServiceOperation::resign_federation_execution,
           "The immediate restore-status server lost Resign.");
+      umbra::test::serveProcessSessionTermination(
+          session,
+          handler,
+          "The immediate restore-status server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {

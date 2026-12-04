@@ -2,6 +2,7 @@
 
 #include "internal/fom/hla_names.hpp"
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -167,7 +168,8 @@ TEST_CASE(
   auto publisher = makeRti();
   auto receiver = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule =
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const valueBytes[] = {0xB1, 0x6E};
   unsigned char const tagBytes[] = {0x54, 0x53, 0x4F, 0x2D, 0x41};
   VariableLengthData const tag(tagBytes, sizeof(tagBytes));
@@ -310,7 +312,8 @@ TEST_CASE(
   auto requester = makeRti();
   auto peer = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule =
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const firstValueBytes[] = {0x41U, 0x54U, 0x31U};
   unsigned char const secondValueBytes[] = {0x41U, 0x54U, 0x32U};
   unsigned char const tagBytes[] = {0x45U, 0x41U};
@@ -417,7 +420,8 @@ TEST_CASE(
   auto requester = makeRti();
   auto peer = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule =
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const incomingValueBytes[] = {0x46U, 0x51U, 0x52U, 0x41U};
   unsigned char const outgoingValueBytes[] = {0x46U, 0x51U, 0x52U, 0x42U};
   unsigned char const tagBytes[] = {0x46U, 0x51U, 0x52U};

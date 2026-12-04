@@ -38,6 +38,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -330,6 +331,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -483,8 +488,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+        auto definition = composedDirectedProcessDefinition();
+        ProcessFederationServiceOptions serviceOptions;
+        umbra::test::configureProcessFomPreparation(
+            serviceOptions, definition);
       ProcessFederationService service(
-          registry, composedDirectedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), std::move(serviceOptions));
 
       auto senderConnection = listener->accept(
           nullptr,
@@ -496,7 +505,7 @@ TEST_CASE(
       auto serveExpected = [&](ProcessTransportSession& session,
                                auto const& handler,
                                TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
+        return umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
             session, handler,
             [&](TransportServiceMessage const& request) {
               if (request.operation != operation) {
@@ -632,6 +641,10 @@ TEST_CASE(
         throw std::runtime_error(
             "The public directed-interaction server lost directed Receive or Resign.");
       }
+      umbra::test::serveProcessSessionTermination(
+          sender,
+          senderHandler,
+          "The public directed-interaction server lost sender termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

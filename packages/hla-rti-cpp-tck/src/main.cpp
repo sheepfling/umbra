@@ -22445,6 +22445,7 @@ std::vector<std::string> allScenarioIds() {
       "cpp-tck.connection-fault-join-response-replay",
       "cpp-tck.connection-fault-federate-request-replay",
       "cpp-tck.connection-fault-rti-closed-resume-fails",
+      "cpp-tck.connection-fault-resume-history-boundary-fails",
       "cpp-tck.connection-fault-registration-response-replay",
       "cpp-tck.connection-fault-create-federation-response-replay",
       "cpp-tck.connection-fault-reservation-response-replay",
@@ -23348,6 +23349,11 @@ int run(Options const& options) {
         result.message =
             "requires an adapter-managed process message-history fault fixture";
       } else if (scenario == "cpp-tck.connection-fault-rti-closed-resume-fails" &&
+                 !options.messageHistoryRecoveryServerManaged) {
+        result.status = "skipped";
+        result.message =
+            "requires an adapter-managed process message-history fault fixture";
+      } else if (scenario == "cpp-tck.connection-fault-resume-history-boundary-fails" &&
                  !options.messageHistoryRecoveryServerManaged) {
         result.status = "skipped";
         result.message =

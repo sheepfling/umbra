@@ -209,13 +209,17 @@ TEST_CASE(
     REQUIRE(publisherReports.federationRestoredReportCount == 1U);
     REQUIRE(receiverReports.federationRestoredReportCount == 1U);
 
-    auto const restoredBounds = publisher->getRangeBounds(sourceRegion, dimension);
+    auto const restoredDimension = publisher->getDimensionHandle(
+        umbra::test::hla::wide::fixture::umbra_region_x);
+    REQUIRE(restoredDimension.isValid());
+    auto const restoredBounds =
+        publisher->getRangeBounds(sourceRegion, restoredDimension);
     REQUIRE(restoredBounds.getLowerBound() == 2UL);
     REQUIRE(restoredBounds.getUpperBound() == 4UL);
     // This mutation verifies the restored region owner was rebound to the live
     // publisher, not left pointing at the saved registry's federate identity.
     REQUIRE_NOTHROW(publisher->setRangeBounds(
-        sourceRegion, dimension, RangeBounds(1UL, 4UL)));
+        sourceRegion, restoredDimension, RangeBounds(1UL, 4UL)));
     REQUIRE_NOTHROW(publisher->commitRegionModifications(
         RegionHandleSet{sourceRegion}));
 

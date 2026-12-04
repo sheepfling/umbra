@@ -464,7 +464,9 @@ def run_lane_catalog(inputs: LaneCatalogInputs) -> query_rti_work.JsonObject:
             "requirement_section_pair_count"
         )
         != 3
-        or "gaps --family portable-cpp-tck-2025"
+        or "no actionable direct-coverage gap"
+        not in str(object_queue_row.get("next_action") or "")
+        or "select a distinct source-backed provider behavior"
         not in str(object_queue_row.get("next_action") or "")
     ):
         raise AssertionError("object/ownership queue handoff drifted")
@@ -785,6 +787,20 @@ def run_lane_catalog(inputs: LaneCatalogInputs) -> query_rti_work.JsonObject:
         scenario_ids = query_rti_work.strings(latest.get("scenario_ids"))
         scenario_rows = [tck_scenarios.get(scenario_id) for scenario_id in scenario_ids]
         active_handoff = index.get("active_handoff")
+        active_handoff_scenario = (
+            tck_scenarios.get(str(active_handoff.get("plan_id")))
+            if isinstance(active_handoff, dict)
+            else None
+        )
+        active_handoff_source = (
+            str(active_handoff.get("source_location") or "").replace("\\", "/")
+            if isinstance(active_handoff, dict)
+            else ""
+        )
+        active_handoff_source_path = active_handoff_source.split("#", 1)[0]
+        active_handoff_source_exists = bool(active_handoff_source_path) and (
+            query_rti_work.REPOSITORY_ROOT / active_handoff_source_path
+        ).is_file()
         direct_command = latest.get("direct_command")
         scenario_ids_in_command = (
             re.findall(r"--scenario\s+([^\s]+)", direct_command)
@@ -815,23 +831,39 @@ def run_lane_catalog(inputs: LaneCatalogInputs) -> query_rti_work.JsonObject:
                 for scenario in scenario_rows
             )
             or not isinstance(active_handoff, dict)
-            or active_handoff.get("plan_id") != latest.get("plan_id")
-            or active_handoff.get("source_location") != latest.get("source_location")
+            or not isinstance(active_handoff_scenario, dict)
+            or active_handoff_scenario.get("promotion") != "promoted"
+            or not active_handoff_source_exists
             or not requirement_ids
             or not set(requirement_ids).issubset(direct_mappings)
             or latest.get("requirements") != len(requirement_ids)
             or latest.get("standard_sections")
             != len(query_rti_work.strings(latest.get("standard_section_ids")))
             or latest.get("standard_section_ids") != [canonical_section]
-            or latest.get("ctest_cases")
-            != latest.get("direct_adapter_cases")
+            or latest.get("direct_adapter_cases")
+            != len(scenario_ids)
+            * len(query_rti_work.strings(latest.get("callback_models")))
             or len(query_rti_work.strings(latest.get("callback_models"))) != 2
-            or not isinstance(latest.get("ctest_command"), str)
+            or not isinstance(latest.get("ctest_cases"), int)
+            or latest.get("ctest_cases") < 0
+            or (
+                latest.get("ctest_cases") > 0
+                and (
+                    latest.get("ctest_cases")
+                    != latest.get("direct_adapter_cases")
+                    or not isinstance(latest.get("ctest_command"), str)
+                )
+            )
             or not isinstance(latest.get("evidence_check_command"), str)
             or not isinstance(latest.get("requirement_check_command"), str)
         ):
             raise AssertionError(
-                "latest portable C++ TCK slice does not resolve to its promoted catalog scenarios"
+                "latest portable C++ TCK slice does not resolve to its promoted catalog scenarios "
+                f"(plan={latest.get('plan_id')}, scenarios={scenario_ids}, "
+                f"handoff={active_handoff.get('plan_id') if isinstance(active_handoff, dict) else None}, "
+                f"ctest_cases={latest.get('ctest_cases')}, "
+                f"direct_adapter_cases={latest.get('direct_adapter_cases')}, "
+                f"requirements={requirement_ids}, direct_mappings={sorted(direct_mappings)})"
             )
     else:
         raise AssertionError(

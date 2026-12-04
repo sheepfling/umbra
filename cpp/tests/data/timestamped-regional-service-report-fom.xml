@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<objectModel xmlns="http://standards.ieee.org/IEEE1516-2025"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://standards.ieee.org/IEEE1516-2025 IEEE1516-DIF-2025.xsd">
+  <modelIdentification>
+    <name>Timestamped Regional Service Report</name>
+    <type>FOM</type>
+  </modelIdentification>
+  <interactions>
+    <interactionClass>
+      <name>HLAinteractionRoot</name>
+      <interactionClass>
+        <name>CustomerTransactions</name>
+        <sharing>Publish</sharing>
+        <transportation>HLAreliable</transportation>
+        <order>TimeStamp</order>
+        <semantics>Test interaction hierarchy.</semantics>
+        <interactionClass>
+          <name>FoodServed</name>
+          <sharing>Publish</sharing>
+          <transportation>HLAreliable</transportation>
+          <order>TimeStamp</order>
+          <semantics>Test regional food-service interactions.</semantics>
+          <interactionClass>
+            <name>MainCourseServed</name>
+            <sharing>Publish</sharing>
+            <dimensions>
+              <dimension>ServerId</dimension>
+            </dimensions>
+            <transportation>HLAreliable</transportation>
+            <order>TimeStamp</order>
+            <semantics>Test timestamped regional interaction.</semantics>
+            <parameter>
+              <name>TemperatureOk</name>
+              <dataType>HLAboolean</dataType>
+              <semantics>Test interaction parameter.</semantics>
+            </parameter>
+          </interactionClass>
+        </interactionClass>
+      </interactionClass>
+    </interactionClass>
+  </interactions>
+  <dimensions>
+    <dimension>
+      <name>ServerId</name>
+      <inputDataTypes>
+        <dataType>HLAcount</dataType>
+      </inputDataTypes>
+      <inputDataDescription>Test server coordinate.</inputDataDescription>
+      <upperBound>20</upperBound>
+      <normalization>Linear test coordinate.</normalization>
+      <outputDataSemantics>Test server coordinate.</outputDataSemantics>
+      <value>[0..20)</value>
+    </dimension>
+  </dimensions>
+</objectModel>

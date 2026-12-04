@@ -188,7 +188,7 @@ TEST_CASE(
     std::thread server([&] {
       try {
         EmbeddedFederationRegistry registry;
-        ProcessFederationService service(
+        auto service = umbra::test::makePreparedProcessFederationService<ProcessFederationService>(
             registry,
             composedProcessDefinition(),
             ProcessFederationServiceOptions{callbackModel == HLA_IMMEDIATE});
@@ -383,6 +383,12 @@ TEST_CASE(
         if (requesterSessionError) {
           std::rethrow_exception(requesterSessionError);
         }
+        umbra::test::serveProcessSessionTermination(
+            provider, providerBaseHandler,
+            "The ieee1516-2025-connection-process-class-request-attribute-value-update-catch2 test lost session termination.");
+        umbra::test::serveProcessSessionTermination(
+            requester, requesterBaseHandler,
+            "The ieee1516-2025-connection-process-class-request-attribute-value-update-catch2 test lost session termination.");
         service.detach(provider);
         service.detach(requester);
         providerConnection->close();

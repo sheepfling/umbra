@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "hla_test_names.hpp"
+#include "process_public_service_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -389,9 +390,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry,
-          composedProcessOwnershipDefinition());
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              umbra::detail::ProcessFederationServiceOptions{});
       auto connection = listener->accept(
           nullptr,
           {"process-ownership-if-available-server", 0xA703U},
@@ -443,6 +447,10 @@ TEST_CASE(
       // A pushed notification may be ready before Evoke issues a process
       // poll. The exact poll count is not the ownership contract.
       serveExpected(TransportServiceOperation::resign_federation_execution, true);
+      umbra::test::serveProcessSessionTermination(
+          session,
+          handler,
+          "The process ownership-if-available server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {

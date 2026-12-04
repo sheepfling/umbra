@@ -82,8 +82,11 @@ TEST_CASE(
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.interactionTransportationTypeChangeWorkItems.empty());
 
+  auto const restartedTakeOrder = restarted.interactionClassHandleFor(
+      L"exercise", "HLAinteractionRoot.ServerAction.TakeOrder");
+  REQUIRE(restartedTakeOrder.has_value());
   auto declaration = restarted.interactionClassDeclarationFor(
-      L"exercise", subscriberId, *takeOrder);
+      L"exercise", subscriberId, *restartedTakeOrder);
   REQUIRE(declaration.has_value());
   REQUIRE_FALSE(declaration->published);
   REQUIRE(declaration->subscriptionActive.has_value());
@@ -164,8 +167,11 @@ TEST_CASE(
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.interactionTransportationTypeChangeWorkItems.empty());
 
+  auto const restartedTakeOrder = restarted.interactionClassHandleFor(
+      L"exercise", "HLAinteractionRoot.ServerAction.TakeOrder");
+  REQUIRE(restartedTakeOrder.has_value());
   auto declaration = restarted.interactionClassDeclarationFor(
-      L"exercise", subscriberId, *takeOrder);
+      L"exercise", subscriberId, *restartedTakeOrder);
   REQUIRE(declaration.has_value());
   REQUIRE_FALSE(declaration->published);
   REQUIRE(declaration->subscriptionActive.has_value());
@@ -253,10 +259,16 @@ TEST_CASE(
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.interactionTransportationTypeChangeWorkItems.empty());
 
+  auto const restartedActiveClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *activeClass);
+  auto const restartedPassiveClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *passiveClass);
+  REQUIRE(restartedActiveClass.has_value());
+  REQUIRE(restartedPassiveClass.has_value());
   auto activeDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", subscriberId, *activeClass);
+      L"exercise", subscriberId, *restartedActiveClass);
   auto passiveDeclaration = restarted.interactionClassDeclarationFor(
-      L"exercise", subscriberId, *passiveClass);
+      L"exercise", subscriberId, *restartedPassiveClass);
   REQUIRE(activeDeclaration.has_value());
   REQUIRE(activeDeclaration->subscriptionActive.has_value());
   REQUIRE(*activeDeclaration->subscriptionActive);

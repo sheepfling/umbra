@@ -123,9 +123,9 @@ void runTimestampedRegionalUpdateFileReportScenario(bool disconnectReceiver) {
   REQUIRE(close > open + 1U);
   auto const messageId = retractionValue.substr(open + 1U, close - open - 1U);
   auto const expectedRecord = std::string{
-      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":33,"HLAargumentName":"Message retraction designator","HLAargumentValue":"MessageRetractionHandle<)" +
+      R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":62,"HLAargumentValue":{"retractionHandleIsValid":true,"handle":"MessageRetractionHandle<)" +
       messageId +
-      R"(>"}],"HLAservice":"UpdateAttributeValues","HLAsuppliedArguments":[{"HLAargumentType":37,"HLAargumentName":"Object instance designator","HLAargumentValue":")" +
+      R"(>"}}],"HLAservice":"UpdateAttributeValues","HLAsuppliedArguments":[{"HLAargumentType":37,"HLAargumentName":"Object instance designator","HLAargumentValue":")" +
       objectValue +
       R"("},{"HLAargumentType":2,"HLAargumentName":"Constrained set of attribute designator and value pairs","HLAargumentValue":{")" +
       attributeValue +

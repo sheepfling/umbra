@@ -48,32 +48,22 @@ CATCH_TRANSLATE_EXCEPTION(rti1516_2025::Exception const& error) {
 
 #if defined(UMBRA_ENABLE_EMBEDDED_FEDERATION_MANAGEMENT)
 #include "ieee1516_2025_connection_process_test_support.hpp"
+#include "internal/federation/process_federation_service_host.hpp"
 
 
 #if defined(UMBRA_ENABLE_EMBEDDED_FEDERATION_MANAGEMENT)
 TEST_CASE(
     "RTIambassador selects a configured tcp process endpoint through the official address field",
     "[integration][foundation][connection][transport][process-boundary][public-endpoint][tcp][2025][tcp-public-rtiambassador-connect]") {
-  using umbra::detail::ProcessTransportListener;
-
-  auto listener = ProcessTransportListener::listen({"127.0.0.1", 0U});
-  REQUIRE(listener);
-  auto const port = listener->address().port;
+  umbra::detail::EmbeddedFederationRegistry registry;
+  umbra::detail::ProcessFederationServiceHost host(
+      registry,
+      umbra::detail::FederationDefinition{},
+      {"127.0.0.1", 0U},
+      {"process-endpoint-test-server", 0x9101U});
+  host.start();
+  auto const port = host.address().port;
   REQUIRE(port != 0U);
-
-  std::exception_ptr serverError;
-  std::thread server([&] {
-    try {
-      auto connection = listener->accept(
-          nullptr,
-          {"process-endpoint-test-server", 0x9101U},
-          [](std::wstring) {},
-          [](std::wstring) { return false; });
-      connection->close();
-    } catch (...) {
-      serverError = std::current_exception();
-    }
-  });
 
   TestFederateAmbassador federate;
   auto rti = makeRti();
@@ -90,15 +80,8 @@ TEST_CASE(
   } catch (...) {
     clientError = std::current_exception();
   }
-  if (listener) {
-    listener.reset();
-  }
-  if (server.joinable()) {
-    server.join();
-  }
-  if (serverError) {
-    std::rethrow_exception(serverError);
-  }
+  host.stop();
+  REQUIRE_NOTHROW(host.rethrowIfFailed());
   if (clientError) {
     std::rethrow_exception(clientError);
   }
@@ -116,6 +99,7 @@ TEST_CASE(
   using umbra::detail::FomModuleKind;
   using umbra::detail::PrevalidatedFomModule;
   using umbra::detail::ProcessFederationService;
+  using umbra::detail::ProcessFederationServiceOptions;
   using umbra::detail::ProcessTransportListener;
   using umbra::detail::ProcessTransportServiceDispatcher;
   using umbra::detail::ProcessTransportSession;
@@ -143,7 +127,10 @@ TEST_CASE(
           umbra::detail::FomSourceCompatibility::strict,
           {}});
       definition.logicalTimeImplementationName = L"HLAinteger64Time";
-      ProcessFederationService service(registry, std::move(definition));
+      ProcessFederationServiceOptions serviceOptions;
+      umbra::test::configureProcessFomPreparation(serviceOptions, definition);
+      ProcessFederationService service(
+          registry, std::move(definition), std::move(serviceOptions));
       auto connection = listener->accept(
           nullptr,
           {"process-public-endpoint-server", 0x9201U},
@@ -570,8 +557,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      umbra::detail::ProcessFederationServiceOptions options;
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"process-time-advance-invalid-time-server", 0x9206U},
@@ -597,6 +587,9 @@ TEST_CASE(
         throw std::runtime_error(
             "The process invalid-time server lost a temporal request.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process invalid-time server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -749,10 +742,12 @@ TEST_CASE(
     std::thread server([&] {
       try {
         EmbeddedFederationRegistry registry;
+        auto definition = composedProcessDefinition();
         ProcessFederationServiceOptions options;
         options.pushReceiveOrderEvents = callbackModel == HLA_IMMEDIATE;
+        umbra::test::configureProcessFomPreparation(options, definition);
         ProcessFederationService service(
-            registry, composedProcessDefinition(), options);
+            registry, std::move(definition), std::move(options));
         auto connection = listener->accept(
             nullptr,
             {"public-process-transportation-instance-server", 0x9603U},
@@ -761,7 +756,7 @@ TEST_CASE(
         ProcessTransportSession session(connection);
         auto handler = service.handlerFor(session);
         auto serveExpected = [&](TransportServiceOperation operation) {
-          return umbra::test::servePrimaryProcessRequest(
+          return umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
               session, handler,
               [&](TransportServiceMessage const& request) {
                 if (request.operation != operation) {
@@ -772,7 +767,8 @@ TEST_CASE(
                       std::to_string(static_cast<unsigned>(request.operation)) + ").");
                 }
                 return handler(request);
-              });
+              },
+              operation);
         };
 
         if (!serveExpected(TransportServiceOperation::create_federation_execution)) {
@@ -809,6 +805,9 @@ TEST_CASE(
           throw std::runtime_error(
               "The public process transportation-instance server lost a declaration, callback, or Resign operation.");
         }
+        umbra::test::serveProcessSessionTermination(
+            session, handler,
+            "The public process transportation-instance server lost session termination.");
         service.detach(session);
         connection->close();
       } catch (...) {
@@ -941,8 +940,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      umbra::detail::ProcessFederationServiceOptions options;
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"public-process-federation-mom-switches-server", 0x9E02U},
@@ -951,7 +953,7 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serveExpected = [&](TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
+        return umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
             session, handler,
             [&](TransportServiceMessage const& request) {
               if (request.operation != operation) {
@@ -959,7 +961,8 @@ TEST_CASE(
                     "The process federation MOM set-switches server received an unexpected operation.");
               }
               return handler(request);
-            });
+            },
+            operation);
       };
       auto requireAutoProvide = [&](bool expected) {
         auto const member = registry.memberByName(federationName, federateName);
@@ -997,6 +1000,9 @@ TEST_CASE(
         throw std::runtime_error(
             "The process federation MOM set-switches server did not receive resignation.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process federation MOM set-switches server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -1192,8 +1198,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composeExtensionDefinition();
+      ProcessFederationServiceOptions options;
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composeExtensionDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"public-process-mom-extension-parameter-server", 0x9E21U},
@@ -1202,7 +1211,7 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serveExpected = [&](TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
+        return umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
             session, handler,
             [&](TransportServiceMessage const& request) {
               if (request.operation != operation) {
@@ -1210,7 +1219,8 @@ TEST_CASE(
                     "The process MOM extension server received an unexpected operation.");
               }
               return handler(request);
-            });
+            },
+            operation);
       };
       if (!serveExpected(TransportServiceOperation::create_federation_execution) ||
           !serveExpected(TransportServiceOperation::join_federation_execution) ||
@@ -1244,6 +1254,9 @@ TEST_CASE(
         throw std::runtime_error(
             "The process MOM extension server did not receive the complete sequence.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process MOM extension server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -1417,8 +1430,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions options;
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry, std::move(definition), std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"public-process-mom-service-report-interlock-server", 0x9E02U},
@@ -1427,7 +1443,7 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serveExpected = [&](TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
+        return umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
             session, handler,
             [&](TransportServiceMessage const& request) {
               if (request.operation != operation) {
@@ -1438,7 +1454,8 @@ TEST_CASE(
                     std::to_string(static_cast<unsigned>(request.operation)) + ".");
               }
               return handler(request);
-            });
+            },
+            operation);
       };
       if (!serveExpected(TransportServiceOperation::create_federation_execution) ||
           !serveExpected(TransportServiceOperation::join_federation_execution) ||
@@ -1460,6 +1477,9 @@ TEST_CASE(
         throw std::runtime_error(
             "The process MOM service-report interlock server did not receive the complete sequence.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process MOM service-report interlock server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -1609,10 +1629,13 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions options{true};
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
           registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{true});
+          std::move(definition),
+          std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"public-process-mom-exception-report-server", 0x9E03U},
@@ -1621,7 +1644,7 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serveExpected = [&](TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
+        return umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
             session, handler,
             [&](TransportServiceMessage const& request) {
               if (request.operation != operation) {
@@ -1629,7 +1652,8 @@ TEST_CASE(
                     "The process MOM exception-report server received an unexpected operation.");
               }
               return handler(request);
-            });
+            },
+            operation);
       };
       if (!serveExpected(TransportServiceOperation::create_federation_execution) ||
           !serveExpected(TransportServiceOperation::join_federation_execution) ||
@@ -1654,6 +1678,9 @@ TEST_CASE(
         throw std::runtime_error(
             "The process MOM exception-report server did not receive the complete sequence.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process MOM exception-report server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {

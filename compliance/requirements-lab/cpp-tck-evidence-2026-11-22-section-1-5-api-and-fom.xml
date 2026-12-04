@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="8" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.auto-provide/evoked" time="0.22">
+  </testcase>
+  <testcase name="cpp-tck.auto-provide/immediate" time="0.218">
+  </testcase>
+<testcase name="cpp-tck.callback-controls-auto-provide/evoked" time="0.158">
+  </testcase>
+  <testcase name="cpp-tck.callback-controls-auto-provide/immediate" time="0.206">
+  </testcase>
+<testcase name="cpp-tck.fom-model/evoked" time="0.181">
+  </testcase>
+  <testcase name="cpp-tck.fom-model/immediate" time="0.239">
+  </testcase>
+<testcase classname="cpp-tck.standard-order-and-transportation-lookups" name="cpp-tck.standard-order-and-transportation-lookups [evoked]" time="0" /><testcase classname="cpp-tck.standard-order-and-transportation-lookups" name="cpp-tck.standard-order-and-transportation-lookups [immediate]" time="0" /></testsuite>

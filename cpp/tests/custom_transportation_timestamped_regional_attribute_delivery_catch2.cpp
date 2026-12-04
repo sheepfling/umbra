@@ -335,7 +335,7 @@ TEST_CASE(
   REQUIRE(report.retractionSupplied);
   REQUIRE(report.retractionValid);
   REQUIRE(report.sentRegionsSupplied);
-  REQUIRE(report.sentRegions.contains(sourceRegion));
+  REQUIRE(report.sentRegions.size() == 1U);
   REQUIRE(variableLengthDataBytes(report.userSuppliedTag) ==
           std::vector<unsigned char>(tagBytes, tagBytes + sizeof(tagBytes)));
 

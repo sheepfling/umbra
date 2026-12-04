@@ -51,6 +51,7 @@
 #include "internal/handles/parameter_handle.hpp"
 #include "internal/handles/region_handle.hpp"
 #include "internal/handles/transportation_type_handle.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 namespace {
 
 using rti1516_2025::CallbackModel;
@@ -331,6 +332,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -468,8 +473,11 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions{};
+      umbra::test::configureProcessFomPreparation(serviceOptions, definition);
+      ProcessFederationService service(registry, std::move(definition),
+                                       std::move(serviceOptions));
       auto connection = listener->accept(
           nullptr,
           {"process-time-factory-server", 0x9200U},
@@ -479,14 +487,15 @@ TEST_CASE(
       auto handler = service.handlerFor(session);
       auto serveExpected = [&](TransportServiceOperation operation,
                                char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {
                     throw std::runtime_error(description);
                   }
                   return handler(request);
-                })) {
+                },
+                operation)) {
           throw std::runtime_error(description);
         }
       };
@@ -499,6 +508,9 @@ TEST_CASE(
       serveExpected(
           TransportServiceOperation::resign_federation_execution,
           "The process time-factory server lost Resign.");
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process time-factory server did not acknowledge Terminate Session.");
       service.detach(session);
       connection->close();
     } catch (...) {

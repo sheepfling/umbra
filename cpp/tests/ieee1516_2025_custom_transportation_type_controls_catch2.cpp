@@ -207,39 +207,39 @@ TEST_CASE(
 
   auto collectHandleEncodings = [](rti1516_2025::RTIambassador& ambassador) {
     auto const objectClass =
-        ambassador.getObjectClassHandle(L"HLAobjectRoot.TckHandleObject");
+        ambassador.getObjectClassHandle(fixture_hla::fom::tck_handle_object);
     auto const objectChild = ambassador.getObjectClassHandle(
-        L"HLAobjectRoot.TckHandleObject.TckHandleObjectChild");
+        fixture_hla::fom::tck_handle_object_child);
     auto const attribute =
-        ambassador.getAttributeHandle(objectClass, L"TckHandleAttribute");
+        ambassador.getAttributeHandle(objectClass, fixture_hla::fixture::tck_handle_attribute);
     auto const childAttribute =
-        ambassador.getAttributeHandle(objectChild, L"TckHandleChildAttribute");
+        ambassador.getAttributeHandle(objectChild, fixture_hla::fixture::tck_handle_child_attribute);
     auto const interaction = ambassador.getInteractionClassHandle(
-        L"HLAinteractionRoot.TckHandleInteraction");
+        fixture_hla::fom::tck_handle_interaction);
     auto const interactionChild = ambassador.getInteractionClassHandle(
-        L"HLAinteractionRoot.TckHandleInteraction.TckHandleInteractionChild");
+        fixture_hla::fom::tck_handle_interaction_child);
     auto const parameter =
-        ambassador.getParameterHandle(interaction, L"TckHandleParameter");
+        ambassador.getParameterHandle(interaction, fixture_hla::fixture::tck_handle_parameter);
     auto const childParameter = ambassador.getParameterHandle(
-        interactionChild, L"TckHandleChildParameter");
+        interactionChild, fixture_hla::fixture::tck_handle_child_parameter);
 
     std::vector<std::string> encodings{
-        encodedHandleKey(ambassador.getObjectClassHandle(L"HLAobjectRoot")),
+        encodedHandleKey(ambassador.getObjectClassHandle(fixture_hla::standard::object_root)),
         encodedHandleKey(objectClass),
         encodedHandleKey(objectChild),
         encodedHandleKey(attribute),
         encodedHandleKey(childAttribute),
-        encodedHandleKey(ambassador.getInteractionClassHandle(L"HLAinteractionRoot")),
+        encodedHandleKey(ambassador.getInteractionClassHandle(fixture_hla::standard::interaction_root)),
         encodedHandleKey(interaction),
         encodedHandleKey(interactionChild),
         encodedHandleKey(parameter),
         encodedHandleKey(childParameter),
-        encodedHandleKey(ambassador.getDimensionHandle(L"TckHandleDimension")),
-        encodedHandleKey(ambassador.getDimensionHandle(L"TckHandleDimensionSecond")),
-        encodedHandleKey(ambassador.getTransportationTypeHandle(L"HLAreliable")),
-        encodedHandleKey(ambassador.getTransportationTypeHandle(L"HLAbestEffort")),
+        encodedHandleKey(ambassador.getDimensionHandle(fixture_hla::fixture::tck_handle_dimension)),
+        encodedHandleKey(ambassador.getDimensionHandle(fixture_hla::fixture::tck_handle_dimension_second)),
+        encodedHandleKey(ambassador.getTransportationTypeHandle(fixture_hla::standard::reliable_transportation)),
+        encodedHandleKey(ambassador.getTransportationTypeHandle(fixture_hla::standard::best_effort_transportation)),
         encodedHandleKey(
-            ambassador.getTransportationTypeHandle(L"TckHandleTransportation")),
+            ambassador.getTransportationTypeHandle(fixture_hla::fixture::tck_handle_transportation)),
     };
     return encodings;
   };

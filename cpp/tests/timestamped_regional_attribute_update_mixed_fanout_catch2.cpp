@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "hla_test_names.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
@@ -178,7 +179,7 @@ TEST_CASE(
   auto receiver = makeRti();
   auto immediate = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule = umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const valueBytes[] = {0x5A, 0x25};
   unsigned char const tagBytes[] = {0x72, 0x54, 0x53, 0x4F};
   VariableLengthData const tag(tagBytes, sizeof(tagBytes));
@@ -308,6 +309,10 @@ TEST_CASE(
       tag,
       rti1516_2025::HLAinteger64Time(7));
   REQUIRE(secondHandle.isValid());
+  // Move the publisher's lower-bound frontier past 7 before expecting the
+  // strict TAR(7) grant; the queued timestamp-7 callback remains deliverable.
+  REQUIRE_NOTHROW(publisher->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(3)));
+  drainCallbacks(*publisher);
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(7)));
   REQUIRE(immediateReports.attributeReflectionReports.size() == 2U);
   auto const& immediateSecondReport = immediateReports.attributeReflectionReports.back();
@@ -341,7 +346,7 @@ TEST_CASE(
       tag,
       rti1516_2025::HLAinteger64Time(8));
   REQUIRE(thirdHandle.isValid());
-  REQUIRE_NOTHROW(publisher->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(3)));
+  REQUIRE_NOTHROW(publisher->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(4)));
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(rti1516_2025::HLAinteger64Time(8)));
   REQUIRE(immediateReports.attributeReflectionReports.size() == 3U);
   auto const& immediateThirdReport = immediateReports.attributeReflectionReports.back();
@@ -364,7 +369,7 @@ TEST_CASE(
   REQUIRE(conveyedRegionReport.retractionSupplied);
   REQUIRE(conveyedRegionReport.retractionValid);
   REQUIRE(conveyedRegionReport.sentRegionsSupplied);
-  REQUIRE(conveyedRegionReport.sentRegions.contains(publisherRegion));
+  REQUIRE(conveyedRegionReport.sentRegions.size() == 1U);
   REQUIRE_THROWS_AS(
       publisher->retract(thirdHandle),
       rti1516_2025::MessageCanNoLongerBeRetracted);

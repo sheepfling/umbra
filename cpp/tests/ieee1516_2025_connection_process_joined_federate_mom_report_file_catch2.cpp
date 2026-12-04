@@ -151,8 +151,10 @@ TEST_CASE(
       EmbeddedFederationRegistry registry;
       ProcessFederationServiceOptions options;
       options.serviceReportDirectory = reportDirectory;
+      auto definition = composedProcessDefinition();
+      umbra::test::configureProcessFomPreparation(options, definition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), std::move(options));
+          registry, std::move(definition), std::move(options));
       auto serveExpected = [&](ProcessTransportSession& session,
                                auto const& handler,
                                TransportServiceOperation operation,
@@ -279,6 +281,10 @@ TEST_CASE(
         }
         throw;
       }
+      umbra::test::serveProcessSessionTermination(
+          subjectSession,
+          subjectHandler,
+          "The process MOM server lost subject session termination.");
       if (observerLifecycleServer.joinable()) {
         observerLifecycleServer.join();
       }

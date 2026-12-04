@@ -215,9 +215,8 @@ TEST_CASE(
   REQUIRE(restartedObjectClass);
   REQUIRE(restartedInteractionClass);
   REQUIRE(restartedMarker);
-  REQUIRE(*restartedObjectClass == *objectClass);
-  REQUIRE(*restartedInteractionClass == *interactionClass);
-  REQUIRE(*restartedMarker == *marker);
+  std::set<std::uint64_t> const restartedDirectedOnly{
+      *restartedInteractionClass};
 
   auto restoredRoute = restarted.planReceiveOrderDirectedInteraction(
       L"exercise", publisherId, registered.objectInstanceHandle,
@@ -234,7 +233,7 @@ TEST_CASE(
 
   REQUIRE(restarted.unsubscribeObjectClassDirectedInteractions(
       L"exercise", unsubscribedId, *restartedObjectClass,
-      std::optional<std::set<std::uint64_t>>{directedOnly}) ==
+      std::optional<std::set<std::uint64_t>>{restartedDirectedOnly}) ==
       umbra::detail::DirectedInteractionDeclarationStatus::applied);
   auto routeAfterUnsubscribe = restarted.planReceiveOrderDirectedInteraction(
       L"exercise", publisherId, registered.objectInstanceHandle,

@@ -393,9 +393,11 @@ MessageRetractionHandle UmbraRtiAmbassador::deleteObjectInstance(
       umbra::detail::formatMomNull()};
   if (provideRetraction) {
     returnedArgument = {
-        umbra::detail::MomArgumentType::message_retraction_handle,
+        umbra::detail::MomArgumentType::message_retraction_return,
         L"Message retraction designator",
-        umbra::detail::formatMomMessageRetractionHandle(enqueueResult.messageId)};
+        umbra::detail::formatMomMessageRetractionReturn(
+            true,
+            enqueueResult.messageId)};
   }
   appendSuccessfulServiceReportToFileIfSelected(
       L"DeleteObjectInstance",

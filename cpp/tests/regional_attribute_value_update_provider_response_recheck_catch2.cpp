@@ -3,6 +3,8 @@
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
 
+#include "restaurant_fom_test_fixture.hpp"
+
 #include <atomic>
 #include <filesystem>
 #include <functional>
@@ -111,9 +113,7 @@ std::wstring nextFederationName() {
 }
 
 std::wstring restaurantFom() {
-  return (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
-          "third_party" / "ieee1516.2-2025" / "resources" /
-          "examples" / "RestaurantFOMmodule-2025.xml")
+  return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities()
       .wstring();
 }
 

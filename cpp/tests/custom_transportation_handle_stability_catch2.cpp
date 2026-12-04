@@ -80,8 +80,10 @@ TEST_CASE(
 
   auto const existing = member->getTransportationTypeHandle(
       fixture_hla::fixture::umbra_transportation_fixture);
-  auto const reliable = member->getTransportationTypeHandle(L"HLAreliable");
-  auto const bestEffort = member->getTransportationTypeHandle(L"HLAbestEffort");
+  auto const reliable =
+      member->getTransportationTypeHandle(standard_hla::mom::reliable);
+  auto const bestEffort =
+      member->getTransportationTypeHandle(standard_hla::mom::best_effort);
   REQUIRE(existing.isValid());
   REQUIRE(reliable.isValid());
   REQUIRE(bestEffort.isValid());
@@ -90,8 +92,10 @@ TEST_CASE(
   REQUIRE(existing != bestEffort);
   REQUIRE(member->getTransportationTypeName(existing) ==
       fixture_hla::fixture::umbra_transportation_fixture);
-  REQUIRE(member->getTransportationTypeName(reliable) == L"HLAreliable");
-  REQUIRE(member->getTransportationTypeName(bestEffort) == L"HLAbestEffort");
+  REQUIRE(member->getTransportationTypeName(reliable) ==
+      standard_hla::mom::reliable);
+  REQUIRE(member->getTransportationTypeName(bestEffort) ==
+      standard_hla::mom::best_effort);
 
   REQUIRE_NOTHROW(extension->joinFederationExecution(
       L"transport-stable-extension",
@@ -104,12 +108,12 @@ TEST_CASE(
   // must preserve it for every already-joined and newly-joined federate.
   REQUIRE(member->getTransportationTypeHandle(
       fixture_hla::fixture::umbra_transportation_fixture) == existing);
-  REQUIRE(member->getTransportationTypeHandle(L"HLAreliable") == reliable);
-  REQUIRE(member->getTransportationTypeHandle(L"HLAbestEffort") == bestEffort);
+  REQUIRE(member->getTransportationTypeHandle(standard_hla::mom::reliable) == reliable);
+  REQUIRE(member->getTransportationTypeHandle(standard_hla::mom::best_effort) == bestEffort);
   REQUIRE(member->getTransportationTypeName(existing) ==
       fixture_hla::fixture::umbra_transportation_fixture);
-  REQUIRE(extension->getTransportationTypeHandle(L"HLAreliable") == reliable);
-  REQUIRE(extension->getTransportationTypeHandle(L"HLAbestEffort") == bestEffort);
+  REQUIRE(extension->getTransportationTypeHandle(standard_hla::mom::reliable) == reliable);
+  REQUIRE(extension->getTransportationTypeHandle(standard_hla::mom::best_effort) == bestEffort);
   REQUIRE(extension->getTransportationTypeHandle(
       fixture_hla::fixture::umbra_transportation_fixture) == existing);
   REQUIRE(extension->getTransportationTypeName(existing) ==

@@ -183,7 +183,7 @@ TEST_CASE(
   REQUIRE_NOTHROW(
       returnedArgument.decode(report.parameterValues.at(reportParameters[4])));
   REQUIRE(dynamic_cast<rti1516_2025::HLAinteger32BE const&>(returnedArgument.get(0U)).get() ==
-          33);
+          62);
   REQUIRE(dynamic_cast<rti1516_2025::HLAunicodeString const&>(returnedArgument.get(1U)).get() ==
           L"Message retraction designator");
   auto const retractionText = retraction.toString();
@@ -193,16 +193,13 @@ TEST_CASE(
   REQUIRE(retractionClose > retractionOpen + 1U);
   auto const momRetraction =
       dynamic_cast<rti1516_2025::HLAunicodeString const&>(returnedArgument.get(2U)).get();
-  constexpr std::wstring_view momRetractionPrefix = L"\"MessageRetractionHandle<";
-  REQUIRE(momRetraction.rfind(std::wstring{momRetractionPrefix}, 0U) == 0U);
-  REQUIRE(momRetraction.size() > momRetractionPrefix.size() + 1U);
-  REQUIRE(momRetraction[momRetraction.size() - 2U] == L'>');
-  REQUIRE(momRetraction.back() == L'\"');
-  REQUIRE(
-      momRetraction.substr(
-          momRetractionPrefix.size(),
-          momRetraction.size() - momRetractionPrefix.size() - 2U) ==
-      retractionText.substr(retractionOpen + 1U, retractionClose - retractionOpen - 1U));
+  auto const expectedMomRetraction =
+      L"{\"retractionHandleIsValid\":true,\"handle\":\"MessageRetractionHandle<" +
+      retractionText.substr(
+          retractionOpen + 1U,
+          retractionClose - retractionOpen - 1U) +
+      L">\"}";
+  REQUIRE(momRetraction == expectedMomRetraction);
   rti1516_2025::HLAunicodeString decodedException;
   REQUIRE_NOTHROW(decodedException.decode(report.parameterValues.at(reportParameters[5])));
   REQUIRE(decodedException.get().empty());

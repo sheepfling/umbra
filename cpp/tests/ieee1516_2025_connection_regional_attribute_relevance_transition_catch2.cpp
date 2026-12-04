@@ -113,10 +113,14 @@ TEST_CASE(
     std::thread server([&] {
       try {
         EmbeddedFederationRegistry registry;
+        auto federationDefinition = composedProcessDefinition();
+        ProcessFederationServiceOptions serviceOptions{true};
+        umbra::test::configureProcessFomPreparation(
+            serviceOptions, federationDefinition);
         ProcessFederationService service(
             registry,
-            composedProcessDefinition(),
-            ProcessFederationServiceOptions{true});
+            std::move(federationDefinition),
+            std::move(serviceOptions));
         auto senderConnection = listener->accept(
             nullptr,
             {"public-process-regional-attribute-relevance-server", 0xA601U},
@@ -249,6 +253,14 @@ TEST_CASE(
             receiverHandler,
             TransportServiceOperation::resign_federation_execution,
             "The public regional advisory server lost receiver Resign.");
+        umbra::test::serveProcessSessionTermination(
+            sender,
+            senderHandler,
+            "The public regional advisory server lost owner session termination.");
+        umbra::test::serveProcessSessionTermination(
+            receiver,
+            receiverHandler,
+            "The public regional advisory server lost receiver session termination.");
         service.detach(sender);
         service.detach(receiver);
         senderConnection->close();

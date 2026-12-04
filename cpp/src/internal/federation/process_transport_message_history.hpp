@@ -101,7 +101,9 @@ class ProcessTransportSequenceState final {
 // one. The listener binds it to the same peer endpoint on each connection.
 class ProcessTransportSessionState final {
  public:
-  explicit ProcessTransportSessionState(std::uint64_t sessionId = 0U);
+  explicit ProcessTransportSessionState(
+      std::uint64_t sessionId = 0U,
+      std::uint32_t firstOutgoingSequenceNumber = 0U);
 
   void assignSessionId(std::uint64_t sessionId);
   void bindPeerEndpointId(std::string const& endpointId);

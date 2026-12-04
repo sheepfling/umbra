@@ -2,6 +2,7 @@
 
 #include "internal/federation/embedded_transport.hpp"
 #include "internal/fom/hla_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -136,10 +137,8 @@ TEST_CASE(
   auto lost = makeRti();
   auto surviving = makeRti();
   auto const federationName = std::wstring{L"connection-loss-object-deletion-tso"};
-  auto const fomModule = (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
-                          "third_party" / "ieee1516.2-2025" / "resources" /
-                          "examples" / "RestaurantFOMmodule-2025.xml")
-                             .wstring();
+  auto const fomModule =
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const tagBytes[] = {0x44, 0x45, 0x4C, 0x2D, 0x54, 0x53, 0x4F};
   VariableLengthData const tag(tagBytes, sizeof(tagBytes));
 
@@ -255,10 +254,8 @@ TEST_CASE(
   auto lost = makeRti();
   auto surviving = makeRti();
   auto const federationName = std::wstring{L"connection-loss-object-deletion-tso-automatic"};
-  auto const fomModule = (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
-                          "third_party" / "ieee1516.2-2025" / "resources" /
-                          "examples" / "RestaurantFOMmodule-2025.xml")
-                             .wstring();
+  auto const fomModule =
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const tagBytes[] = {0x44, 0x45, 0x4C, 0x2D, 0x41, 0x55, 0x54, 0x4F};
   VariableLengthData const tag(tagBytes, sizeof(tagBytes));
 
@@ -382,10 +379,8 @@ TEST_CASE(
   auto lost = makeRti();
   auto surviving = makeRti();
   auto const federationName = std::wstring{L"connection-loss-object-deletion-tso-less-than"};
-  auto const fomModule = (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
-                          "third_party" / "ieee1516.2-2025" / "resources" /
-                          "examples" / "RestaurantFOMmodule-2025.xml")
-                             .wstring();
+  auto const fomModule =
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring();
   unsigned char const tagBytes[] = {0x44, 0x45, 0x4C, 0x2D, 0x4C, 0x54, 0x53, 0x4F};
   VariableLengthData const tag(tagBytes, sizeof(tagBytes));
 

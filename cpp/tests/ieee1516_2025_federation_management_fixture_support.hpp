@@ -1,8 +1,15 @@
 #pragma once
 #include "ieee1516_2025_federation_management_test_support.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 namespace {
 std::filesystem::path resourcePath(std::filesystem::path const& relativePath) {
+  if (relativePath ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    // Keep ordinary behavior tests on the narrowly corrected temporary copy;
+    // the pinned IEEE example remains unchanged for source-audit cases.
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) /
          "third_party" /
          "ieee1516.2-2025" /

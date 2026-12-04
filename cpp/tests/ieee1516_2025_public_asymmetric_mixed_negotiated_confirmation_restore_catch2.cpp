@@ -136,9 +136,11 @@ TEST_CASE(
     auto const initialReportText = readTextFile(sourceReportFile);
 
     sourceObjectClass = owner->getObjectClassHandle(
-        L"HLAobjectRoot.UmbraAttributeFixtureBase.UmbraAttributeFixtureChild");
-    sourceEfficiency = owner->getAttributeHandle(sourceObjectClass, L"ReliableBaseA");
-    sourceCheerfulness = owner->getAttributeHandle(sourceObjectClass, L"ReliableBaseB");
+        fixture_hla::fom::attribute_fixture_child);
+    sourceEfficiency =
+        owner->getAttributeHandle(sourceObjectClass, fixture_hla::fixture::reliable_base_a);
+    sourceCheerfulness =
+        owner->getAttributeHandle(sourceObjectClass, fixture_hla::fixture::reliable_base_b);
     REQUIRE(sourceObjectClass.isValid());
     REQUIRE(sourceEfficiency.isValid());
     REQUIRE(sourceCheerfulness.isValid());
@@ -350,6 +352,13 @@ TEST_CASE(
         L"subscriber",
         federationName));
     REQUIRE(freshOwnerHandle == sourceOwnerHandle);
+    sourceObjectClass = owner->getObjectClassHandle(
+        fixture_hla::fom::attribute_fixture_child);
+    sourceEfficiency = owner->getAttributeHandle(sourceObjectClass, fixture_hla::fixture::reliable_base_a);
+    sourceCheerfulness = owner->getAttributeHandle(sourceObjectClass, fixture_hla::fixture::reliable_base_b);
+    REQUIRE(sourceObjectClass.isValid());
+    REQUIRE(sourceEfficiency.isValid());
+    REQUIRE(sourceCheerfulness.isValid());
     suppressDeclarationRelevanceAdvisories(*owner);
     suppressDeclarationRelevanceAdvisories(*requester);
     AttributeHandleSet const mixedAttributes{sourceEfficiency, sourceCheerfulness};

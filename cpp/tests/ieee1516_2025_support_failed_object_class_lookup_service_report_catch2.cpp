@@ -57,7 +57,7 @@ TEST_CASE(
   auto const expectedRecords =
       std::string{
           R"({"HLAserialNumber":0,"HLAreturnedArgument":[null],"HLAservice":"GetObjectClassHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Object class name","HLAargumentValue":"HLAobjectRoot.Missing"}],"HLAsuccessIndicator":false,"HLAexception":"NameNotFound: The supplied object class name is not defined in this federation execution."})"} +
-      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":36,"HLAargumentValue":")" +
       serverValue +
       R"("}],"HLAservice":"GetObjectClassHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Object class name","HLAargumentValue":"HLAobjectRoot.Employee.Server"}],"HLAsuccessIndicator":true,"HLAexception":null})";
   REQUIRE(readTextFile(reportFile) == initialText + expectedRecords);

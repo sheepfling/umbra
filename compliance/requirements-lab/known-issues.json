@@ -4047,9 +4047,9 @@
       },
       "symptom": "Candidate p298-r019 stops its encoding at Record<retractionHandleIsValid:Boolean and marks the example unspecified. Candidate p298-r020 detaches the second field and example as standalone encodings. The pinned row contains the complete two-field Record<retractionHandleIsValid:Boolean, handle:MessageRetractionHandle> and the example with retractionHandleIsValid true and handle MessageRetractionHandle<2345>.",
       "impact": "The exported requirement omits part of the record contract and its concrete handle representation, so a test based only on the candidate could miss a required field or encode an incomplete value.",
-      "workaround": "Preserve the stable candidate ID and use the complete pinned page row for local mapping. Keep this as private Table 5 encoding evidence; the official C++ RTIambassador::retract API returns void, so do not invent or expose a replacement public return type. Do not edit or resynchronize the unchanged Lab export.",
+      "workaround": "Preserve the stable candidate IDs and use the complete pinned page row for local mapping. The official standard MIM enumerates MessageRetractionReturn as HLAargumentType 62, and HLAreturnedArgument carries each service narrative's return values; test the type-62 composite through a successful public C++ timestamped service report. Keep type 33 for the direct MessageRetractionHandle supplied to Retract, whose C++ return is void. Do not change or resynchronize the unchanged Lab export.",
       "reproduction": "Run python tools/query_rti_work.py requirement p298-r019 --summary --compact and p298-r020; compare both candidates with the MessageRetractionReturn row in topics/ieee/hla-1516.1-2025/output/semantic/content-block-content-15161-page-298.tex.",
-      "verification": "The bounded queries reproduce a truncated parent record and detached handle/example candidate. The pinned row gives Record<retractionHandleIsValid:Boolean, handle:MessageRetractionHandle> and the complete true/MessageRetractionHandle<2345> example. This is a Requirements Lab extraction defect, not IEEE errata or provider-conformance evidence. No Requirements Lab resynchronization was performed.",
+      "verification": "The bounded queries reproduce a truncated parent record and detached handle/example candidate. The pinned row gives Record<retractionHandleIsValid:Boolean, handle:MessageRetractionHandle> and the complete true/MessageRetractionHandle<2345> example. The official MIM defines MessageRetractionReturn as type 62 and specifies HLAreturnedArgument as the textual service return. On 2026-11-21, the promoted C++ TCK primary and contract scenarios for timestamped UpdateAttributeValues, Send Directed Interaction, DeleteObjectInstance, and SendInteraction passed under HLA_EVOKED and HLA_IMMEDIATE (16/16 direct executions); they check the type-62 composite and returned handle. The UpdateAttributeValues scenario separately checks Retract's supplied type-33 handle and void return. Focused Catch2 formatter, regulated directed-file, and non-regulated directed-file cases passed (3/3). This local evidence does not repair the Lab extraction or establish conformance. No Requirements Lab resynchronization was performed.",
       "detected": "2026-10-31"
     },
     {
@@ -4292,7 +4292,7 @@
     },
     {
       "id": "RL-411",
-      "status": "open",
+      "status": "resolved-in-umbra",
       "kind": "traceability-cross-cutting-requirement-standalone-coverage",
       "title": "Page-223 DDM replacement framing is counted as a standalone behavior gap",
       "affected_requirement_ids": [
@@ -4308,14 +4308,14 @@
       },
       "symptom": "The candidate states that the expanded DDM definitions and constraints replace their correspondingly numbered DM definitions in §§5.1.2 and 5.1.3. The pinned corpus classifies it as detailed, cross-cutting, and without a one-to-one API surface, but the global Catch2 gap query still counts it as one standalone uncovered behavioral requirement after the other 27 §9.1.5 records are mapped.",
       "impact": "Coverage reports conflate an aggregate interpretation/crosswalk rule with a missing service behavior. Mapping the rule to any single API test would overstate evidence; leaving it unexplained makes the 27/28 result look like one ordinary implementation gap.",
-      "workaround": "Keep the candidate unmapped to an individual behavioral test. Preserve direct mappings for the concrete §9.1.5 obligations and track this rule as an explicit cross-cutting/document-level coverage question until the Lab or Umbra coverage workflow can represent aggregate replacement-rule evidence separately from callable behavior. Do not invent a one-service test claim or resynchronize unchanged Lab inputs.",
+      "workaround": "Use the promoted portable C++ TCK DDM unsubscribe scenario as a bounded representative witness for one expanded DDM-over-DM definition. Its catalog note expressly limits the claim: it does not cover all §9.1.5 expansions or all of §§5.1.2/5.1.3. Treat this as scoped local coverage evidence, not an exhaustive test of the cross-cutting replacement rule or conformance evidence. Preserve the stable Lab ID and do not resynchronize unchanged Lab inputs.",
       "reproduction": "Run python tools/query_rti_work.py gaps --document hla-1516.1-2025 --clause clause-9.1.5 --summary --compact and python tools/query_rti_work.py gaps requirement-candidate-content-clauses-09-data-distribution-management-page-223-l10-3 --json --limit 1.",
-      "verification": "The exact pinned requirement query reports source lines 10-15, coverage_kind=cross-cutting, api_surface_scope=cross-cutting, and no one-to-one callable declaration. The bounded §9.1.5 gap query reports this as the sole globally uncovered Catch2-plan requirement (27/28 mapped). No standalone behavioral test or direct mapping was added because that would claim more than a single service case can prove. This is a Requirements Lab/Umbra traceability-modeling issue, not IEEE errata, provider nonconformance, or conformance evidence. No Requirements Lab resynchronization was performed.",
+      "verification": "The exact pinned requirement remains classified cross-cutting without a one-to-one callable declaration. The portable C++ TCK catalog now has promoted direct mappings for the page-223 candidate, and the exact tck-gaps query reports 1/1 mapped. The primary and contract scenario notes define the mapping as a representative witness for one expanded DDM-over-DM definition, explicitly not exhaustive coverage of all §9.1.5 replacements or §§5.1.2/5.1.3. Umbra's coverage decision is therefore scoped representative evidence; no exhaustive behavioral or conformance claim is made. No Requirements Lab resynchronization or requirement-ID rewrite was performed.",
       "detected": "2026-10-31"
     },
     {
       "id": "RL-412",
-      "status": "open",
+      "status": "resolved-in-umbra",
       "kind": "traceability-cross-cutting-requirement-standalone-coverage",
       "title": "Page-291 MOM no-other-activity framing is counted as a standalone behavior gap",
       "affected_requirement_ids": [
@@ -4331,14 +4331,14 @@
       },
       "symptom": "The candidate is the broad rule that MOM activity is limited to ordinary instance registration/deletion, attribute updates, and interactions. The pinned corpus classifies it as detailed and cross-cutting with no one-to-one callable API, but the §11.4.1 TCK gap query counts it as a standalone uncovered behavior after the three concrete 'among other things' prohibitions are mapped separately.",
       "impact": "The coverage count presents a global absence-of-other-activity rule as an ordinary service-level implementation gap. Mapping it to the ownership-transfer case or another single prohibited behavior would overstate what that bounded test proves; treating the three examples as exhaustive would also contradict the source's 'among other things' framing.",
-      "workaround": "Keep the general candidate unmapped to an individual behavioral test. Preserve direct mappings for the separately stated ownership-transfer, transportation/order-type, and DDM prohibitions. Track the broad rule as a cross-cutting/document-level coverage question until the coverage workflow can represent aggregate evidence or the rule's complete testable scope is established. Do not claim exhaustive absence of other MOM activity or resynchronize unchanged Lab inputs.",
+      "workaround": "Use the promoted portable C++ TCK category-c interaction scenario as a bounded witness that an uncategorized MOM interaction is routed as ordinary federate traffic rather than treated as MOM control activity. Its mapping note explicitly says this does not prove the universal no-other-MOM-activity rule in full. Keep the concrete prohibition mappings separate and make no exhaustive or conformance claim. Preserve the stable Lab ID and do not resynchronize unchanged Lab inputs.",
       "reproduction": "Run python tools/query_rti_work.py requirement requirement-candidate-content-clauses-11-management-object-model-page-291-l74-24 --json and python tools/query_rti_work.py tck-gaps --document hla-1516.1-2025 --clause clause-11.4.1 --limit 12 --verbose.",
-      "verification": "The exact requirement query reports coverage_kind=cross-cutting, api_surface_scope=cross-cutting, and no one-to-one callable declaration. The bounded §11.4.1 TCK query reports this as the sole absent candidate (25/26 mapped). The page-291 source continues with 'among other things' and separately names ownership transfer, transport/order modification, and DDM use; those concrete behaviors have promoted scenario mappings, but they do not prove the universal residual rule. No direct mapping or new standalone test was added. This is a traceability-modeling issue, not IEEE errata, provider nonconformance, or conformance evidence. No Requirements Lab resynchronization was performed.",
+      "verification": "The exact pinned requirement remains cross-cutting, and the page-291 source continues with 'among other things', so the examples are not exhaustive. The portable C++ TCK now has a promoted direct mapping for this candidate; its scenario note limits the evidence to one uncategorized category-c interaction routed as ordinary traffic and explicitly disclaims proof of the universal residual rule. Umbra's coverage decision is a bounded representative witness, not exhaustive coverage. No Requirements Lab resynchronization or requirement-ID rewrite was performed.",
       "detected": "2026-11-01"
     },
     {
       "id": "RL-413",
-      "status": "open",
+      "status": "resolved-in-umbra",
       "kind": "traceability-cross-cutting-requirement-standalone-coverage",
       "title": "Page-216 default-region dimension rule remains a standalone actionable gap",
       "affected_requirement_ids": [
@@ -4354,14 +4354,14 @@
       },
       "symptom": "The exact requirement states that the default region has every FDD dimension regardless of the associated class attribute or interaction class. Its pinned metadata marks coverage_kind and api_surface_scope as cross-cutting, with no one-to-one callable declaration, yet the §9.1.1 TCK gap query counts it as one actionable uncovered requirement. Its stable requirement ID/source path still labels page 216 as Clause 8 although the requirement record assigns Clause 9.1.1. This is a new candidate outside RL-380's enumerated IDs and is logged as a recurrence rather than rewriting that resolved issue.",
       "impact": "Treating the full implicit-region dimension set as a single service-level test target can overstate public API evidence: the official API does not expose a handle or query that enumerates the dimensions of the RTI-provided default region. The Clause 8 source label also makes this DDM rule harder to find and can mislead requirement-to-test navigation.",
-      "workaround": "Preserve the stable Lab ID and canonical §9.1.1 mapping. Keep the record unmapped to an individual public API test unless a test can distinguish the complete all-FDD-dimensions rule; retain focused routing tests as evidence for their narrower observed behavior. Track aggregate/cross-cutting coverage separately and do not resynchronize unchanged Lab inputs.",
+      "workaround": "Keep the canonical §9.1.1 mapping and use the promoted default-region attribute and interaction TCK scenarios as bounded evidence of default-region routing. Their notes limit dimension coverage to the adapter-supplied FOM and explicitly avoid an exhaustive all-FDD-dimensions claim. Treat this as scoped local coverage, not proof of every dimension in the implicit region or conformance evidence. Preserve the stable Lab ID and do not resynchronize unchanged Lab inputs.",
       "reproduction": "Run `python tools/query_rti_work.py requirement requirement-candidate-content-clauses-08-time-management-page-216-l129-40 --json` and `python tools/query_rti_work.py tck-gaps --clause clause-9.1.1 --limit 1 --verbose`; compare the candidate's source label with its canonical clause and the visible page-216 DDM heading.",
-      "verification": "The exact requirement query returns coverage_kind=cross-cutting, api_surface_scope=cross-cutting, source path content/clauses/08-time-management-page-216.tex, and standard_section hla-1516.1-2025:clause-9.1.1. The bounded TCK query reports 0/1 directly mapped and actionable=1. The embedded registry's regionOverlapsDefault implementation and focused default-region routing tests exercise concrete overlap behavior, but they do not expose or enumerate every dimension of the implicit region through the public API. No direct mapping or conformance claim was added. No Requirements Lab resynchronization was performed.",
+      "verification": "The exact requirement query returns coverage_kind=cross-cutting and canonical standard_section hla-1516.1-2025:clause-9.1.1. The promoted portable C++ TCK catalog maps it directly through the timestamped default-region attribute and interaction scenarios; the exact tck-gaps query reports 1/1 mapped. The scenario notes state that dimension coverage is limited to the adapter-supplied FOM and does not prove every dimension of the implicit region. Umbra's decision is scoped routing evidence, not exhaustive coverage or conformance evidence. No Requirements Lab resynchronization or requirement-ID rewrite was performed.",
       "detected": "2026-11-01"
     },
     {
       "id": "RL-414",
-      "status": "open",
+      "status": "resolved-in-umbra",
       "kind": "traceability-no-guarantee-disposition-unsupported",
       "title": "Section 6.1.13 no-minimum-rate rule has no neutral TCK disposition",
       "affected_requirement_ids": [
@@ -4377,9 +4377,9 @@
       },
       "symptom": "The pinned statement says, `No minimum update rate shall be guaranteed to a joined federate.` A particular implementation's message delivery or omission cannot provide a positive behavioral oracle for this non-guarantee, but the portable C++ TCK gap query reports the row as an actionable 0/1 requirement gap. The catalog verifier accepts only the `external-responsibility` disposition status, which is not an accurate owner for this RTI no-guarantee rule.",
       "impact": "The workflow pressures test authors either to invent an unsupported delivery assertion or to misclassify an RTI requirement as external responsibility. Leaving the gap unexplained also obscures why it should not be promoted as ordinary behavioral evidence.",
-      "workaround": "Keep p112-l81-24 unmapped and do not infer a minimum rate from any observed delivery. Do not use external-responsibility as a substitute. A future neutral non-testable/no-guarantee disposition must remain distinct from direct coverage and conformance; no such schema is introduced by this issue record.",
+      "workaround": "Keep the requirement unmapped to direct test coverage and use the supported no-public-cpp-api-trigger disposition. This records the absence of a deterministic public C++ TCK oracle without waiving the RTI obligation, claiming a test pass, or replacing it with external responsibility. Do not infer a minimum rate from observed delivery.",
       "reproduction": "Run `python tools/query_rti_work.py requirement requirement-candidate-content-clauses-06-object-management-page-112-l81-24 --verbose` and `python tools/query_rti_work.py tck-gaps requirement-candidate-content-clauses-06-object-management-page-112-l81-24 --limit 1 --verbose`; inspect the `requirement_dispositions` validation in tools/cpp_tck.py.",
-      "verification": "The exact requirement query returns the no-minimum statement with no mapped Catch2 case; the exact TCK query reports 0/1 mapped and actionable=1. The C++ catalog validator requires every disposition status to equal `external-responsibility`; no neutral no-guarantee status exists. p112-l81-24 remains unmapped. This is a traceability workflow limitation, not IEEE errata, provider nonconformance, or conformance evidence. No Requirements Lab resynchronization was performed.",
+      "verification": "The exact TCK query reports 0/1 direct mappings, 1 dispositioned, and 0 actionable; the portable C++ catalog records status=no-public-cpp-api-trigger and explicitly states that this is not test-pass, implementation-validation, waiver, or conformance evidence. A finite timing run cannot provide a deterministic oracle for the negative no-minimum-rate guarantee. Umbra's coverage decision is a testability disposition, not coverage. No Requirements Lab resynchronization was performed.",
       "detected": "2026-11-01"
     },
     {
@@ -4931,11 +4931,12 @@
       "id": "RL-432",
       "status": "open",
       "kind": "requirements-lab-support-service-section-misattribution-recurred",
-      "title": "Evoke Callback timeout requirement maps to the preceding grant-switch reference charts",
+      "title": "Evoke Callback requirements map to preceding grant-switch reference charts",
       "affected_requirement_ids": [
         "requirement-candidate-content-clauses-10-support-services-page-284-l71-20",
         "requirement-candidate-content-clauses-10-support-services-page-284-l71-20-precision",
         "requirement-candidate-content-clauses-10-support-services-page-284-l74-21",
+        "requirement-candidate-content-clauses-10-support-services-page-284-l77-22",
         "requirement-candidate-content-clauses-10-support-services-page-284-l77-22-true",
         "requirement-candidate-content-clauses-10-support-services-page-284-l80-23"
       ],
@@ -4954,11 +4955,11 @@
           "lines": "2265-2266"
         }
       ],
-      "symptom": "The stable page-284 requirement stating that Evoke Callback waits when no callback is pending is exported under §10.56.6. The page layout labels §10.56.6 as Reference state charts for the preceding Get Non-Regulated Grant Switch service, then starts §10.57 Evoke Callback before the wait statement.",
-      "impact": "Requirement and TCK queries can attribute public evokeCallback timeout behavior to an unrelated reference-state-chart subsection and conceal the actual §10.57 service coverage.",
+      "symptom": "The page-284 requirements for Evoke Callback, including wait behavior and the Boolean pending-callback indicator, are exported under §10.56.6. The page layout labels §10.56.6 as Reference state charts for the preceding Get Non-Regulated Grant Switch service, then starts §10.57 Evoke Callback before those service requirements.",
+      "impact": "Requirement and TCK queries can attribute public evokeCallback wait and pending-indicator behavior to an unrelated reference-state-chart subsection and conceal the actual §10.57 service coverage.",
       "workaround": "Preserve the stable requirement ID and pinned Lab artifacts. Map directly asserted C++ TCK behavior to canonical §10.57 and cite RL-432; do not claim §10.56.6 coverage or rewrite/resynchronize unchanged Lab inputs.",
       "reproduction": "Run python tools/query_rti_work.py requirement requirement-candidate-content-clauses-10-support-services-page-284-l71-20 --summary --compact; inspect content-15161-page-284.layout_body in topics/ieee/hla-1516.1-2025/semantic/content-blocks.json and compare the service number with RTIambassador::evokeCallback in the pinned 2025 C++ header.",
-      "verification": "The parsed page-284 layout body bookmarks §10.56.6 as Reference state charts, starts §10.57 Evoke Callback, and places the no-pending-callback wait text under that service heading. The official C++ API labels evokeCallback §10.57 at lines 2265-2266. This is a recurrence of the callback-service section/API misattribution tracked by RL-422, separately recorded for this affected requirement; it is a Requirements Lab crosswalk defect, not IEEE errata or conformance evidence. The licensed PDF was not independently re-read, and no Lab resynchronization or requirement-ID rewrite was performed.",
+      "verification": "The parsed page-284 layout body bookmarks §10.56.6 as Reference state charts, starts §10.57 Evoke Callback, and places the no-pending-callback wait and pending-indicator requirements under that service heading. The official C++ API labels evokeCallback §10.57 at lines 2265-2266. This is a recurrence of the callback-service section/API misattribution tracked by RL-422, separately recorded for these affected requirements; it is a Requirements Lab crosswalk defect, not IEEE errata or conformance evidence. The licensed PDF was not independently re-read, and no Lab resynchronization or requirement-ID rewrite was performed.",
       "recurrence_of": "RL-422",
       "related_issue_ids": [
         "RL-323",
@@ -5670,7 +5671,7 @@
     },
     {
       "id": "RL-450",
-      "status": "open",
+      "status": "resolved-in-umbra",
       "kind": "traceability-source-section-mismatch",
       "title": "Page-83 registered-class evidence note cites §5.1.3 while the pinned candidate maps to §5.1.2",
       "affected_requirement_ids": [
@@ -5693,14 +5694,14 @@
       ],
       "symptom": "The exact requirement query maps the page-83 line-8 candidate ‘Every object instance shall have one federation-wide registered class that cannot change’ to §5.1.2, and the promoted C++ TCK row uses that direct mapping. The same Catch2 case card's Requirements-Lab API-surface note describes the immutable registered-class rule as §5.1.3.",
       "impact": "The conflicting section citation can shift Java and other TCK traceability away from the pinned candidate's direct §5.1.2 mapping.",
-      "workaround": "Use the exact pinned requirement query and C++ TCK direct mapping for this candidate. Preserve the stable requirement ID and do not resynchronize or rewrite the Requirements Lab data; ask the Lab to reconcile the conflicting API-surface note.",
+      "workaround": "Use the pinned page-83 line-8 requirement and direct §5.1.2 mapping in the C++ Catch2 plan, C++ TCK catalog, and Java TCK catalog. The Catch2 plan section and API-surface evidence note now cite §5.1.2 consistently. Preserve the stable requirement ID and do not resynchronize or rewrite the Requirements Lab data.",
       "reproduction": "Run `python tools/query_rti_work.py requirement requirement-candidate-content-clauses-05-declaration-management-page-083-l8-2 --verbose --limit 3`; compare the requirement source and clause mapping with the API-surface note for `umbra-cpp-registered-object-class-immutability`.",
-      "verification": "The pinned query reports source content/clauses/05-declaration-management-page-083.tex:8, clause 5.1.2, and the exact requirement statement. The paired C++ TCK primary and contract both map the same requirement ID to §5.1.2; the API-surface note says §5.1.3. The Java scenario's direct mapping was corrected to §5.1.2. No Requirements Lab resynchronization or requirement-ID rewrite was performed.",
+      "verification": "The pinned query reports source content/clauses/05-declaration-management-page-083.tex:8 and clause 5.1.2. The C++ Catch2 plan row now selects §5.1.2 and its evidence note names the page-83 line-8 candidate as §5.1.2; the paired C++ primary/contract and Java scenario map the same requirement ID directly to §5.1.2. The conflicting local §5.1.3 citation is removed. No Requirements Lab resynchronization or requirement-ID rewrite was performed.",
       "detected": "2026-11-17"
     },
     {
       "id": "RL-451",
-      "status": "open",
+      "status": "resolved-in-umbra",
       "kind": "traceability-source-section-mismatch",
       "title": "Page-83 discovery-stability evidence note cites §5.1.3 while the pinned candidate maps to §5.1.2",
       "affected_requirement_ids": [
@@ -5723,13 +5724,189 @@
       ],
       "symptom": "The exact requirement query maps the page-83 candidate ‘Once an object instance is discovered, its discovered class shall not change’ to §5.1.2, and the promoted C++ TCK row uses that direct mapping. The related Catch2 case card's Requirements-Lab API-surface note calls it a pinned §5.1.3 candidate.",
       "impact": "The conflicting section citation can shift Java and other TCK traceability away from the pinned candidate's direct §5.1.2 mapping.",
-      "workaround": "Use the exact pinned requirement query and C++ TCK direct mapping for this candidate. Preserve the stable requirement ID and do not resynchronize or rewrite the Requirements Lab data; ask the Lab to reconcile the conflicting API-surface note.",
+      "workaround": "Use the pinned page-83 line-35 requirement and direct §5.1.2 mapping in the C++ Catch2 plan, C++ TCK catalog, and Java TCK catalog. The Catch2 plan section and API-surface evidence note now cite §5.1.2 consistently. Preserve the stable requirement ID and do not resynchronize or rewrite the Requirements Lab data.",
       "reproduction": "Run `python tools/query_rti_work.py requirement requirement-candidate-content-clauses-05-declaration-management-page-083-l35-11 --verbose --limit 2`; compare the requirement source and clause mapping with the API-surface note for `umbra-cpp-discovered-class-stability-after-specific-subscription`.",
-      "verification": "The pinned query reports source content/clauses/05-declaration-management-page-083.tex:32, clause 5.1.2, and the exact requirement statement. The paired C++ TCK primary and contract both map the same requirement ID to §5.1.2; the API-surface note says §5.1.3. The Java scenario's direct mapping was corrected to §5.1.2. No Requirements Lab resynchronization or requirement-ID rewrite was performed.",
+      "verification": "The pinned query reports source content/clauses/05-declaration-management-page-083.tex:32 and clause 5.1.2. The C++ Catch2 plan row now selects §5.1.2 and its evidence note names the page-83 line-35 candidate as §5.1.2; the paired C++ primary/contract and Java scenario map the same requirement ID directly to §5.1.2. The conflicting local §5.1.3 citation is removed. No Requirements Lab resynchronization or requirement-ID rewrite was performed.",
       "related_issue_ids": [
         "RL-450"
       ],
       "detected": "2026-11-17"
+    },
+    {
+      "id": "RL-452",
+      "status": "open",
+      "kind": "requirements-lab-incomplete-normative-statement",
+      "title": "Page-77 variant-record table-format candidate starts with a page-tail fragment",
+      "affected_requirement_ids": [
+        "requirement-candidate-sections-semantic-clause-4c-page-077-l54-1"
+      ],
+      "exported_clause": "4",
+      "normative_clause": "4",
+      "document_id": "hla-1516.2-2025",
+      "sources": [
+        {
+          "path": "topics/ieee/hla-1516.2-2025/semantic/requirements.json",
+          "lines": "1523–1525",
+          "page": 77
+        },
+        {
+          "path": "topics/ieee/hla-1516.2-2025/semantic/content-blocks.json",
+          "lines": "content-15162-page-076 and content-15162-page-077",
+          "page": "76–77"
+        }
+      ],
+      "symptom": "The exact candidate begins with the dangling word ‘alternatives.’, which continues a sentence cut at the end of the page-76 content block, then joins it to a separate page-77 sentence about the Table 39 format. The Table 39 sentence itself is complete, but the returned candidate is not self-contained.",
+      "impact": "The exact query can make the previous-page fragment look like part of the Table 39 requirement and complicates requirement-to-test scoping. This is a minor extraction/usability issue, not evidence of an RTI defect or missing testable behavior.",
+      "workaround": "Read the page-76 and page-77 semantic content blocks together. Preserve the stable requirement ID and its external-responsibility disposition; do not map unrelated RTI encoding tests to this authoring-format statement.",
+      "reproduction": "Run `python tools/query_rti_work.py tck-gaps 'requirement-candidate-sections-semantic-clause-4c-page-077-l54-1' --document hla-1516.2-2025 --json`; compare with `content-15162-page-076` and `content-15162-page-077` in the Requirements Lab semantic content blocks.",
+      "verification": "The pinned query statement starts with ‘alternatives.’. The page-76 content block ends the preceding sentence with ‘same’, and page 77 starts with ‘alternatives. The two encodings…’. This is a page-boundary extraction/usability defect, not IEEE errata. No Requirements Lab resynchronization or requirement-ID rewrite was performed.",
+      "related_issue_ids": [
+        "RL-449"
+      ],
+      "detected": "2026-11-20"
+    },
+    {
+      "id": "RL-453",
+      "status": "open",
+      "kind": "semantic-extraction-subsection-boundary",
+      "title": "Page-225 switch-immutability candidate has a wrong content-block link and orphan statement prefix",
+      "affected_requirement_ids": [
+        "requirement-candidate-content-clauses-09-data-distribution-management-page-225-l120-37"
+      ],
+      "exported_clause": "9.1.8",
+      "normative_clause": "8.1.8",
+      "document_id": "hla-1516.1-2025",
+      "sources": [
+        {
+          "path": "topics/ieee/hla-1516.1-2025/semantic/requirements.json",
+          "lines": "27080–27120",
+          "page": 225
+        },
+        {
+          "path": "topics/ieee/hla-1516.1-2025/semantic/content-elements.json",
+          "lines": "content-element-content-15161-page-187-paragraph-001",
+          "page": 187
+        },
+        {
+          "path": "topics/ieee/hla-1516.1-2025/semantic/requirements.json",
+          "lines": "requirement-candidate-content-clauses-08-time-management-page-187-l22-5",
+          "page": 187
+        }
+      ],
+      "symptom": "The stable candidate ID identifies §9.1.8 p. 225, whose full page independently contains the Allow Relaxed DDM rule that its federation-wide setting shall not be modifiable during execution. However, the exported statement begins with the detached fragment ‘Execution service invocation for federation execution.’ and its content-block reference points to the identical immutability sentence in §8.1.8 p. 187 for the separate Delay Subscription Evaluation Switch. This is a malformed source/content linkage, not evidence that the p. 225 requirement is false or absent.",
+      "impact": "Gap queries can conflate two distinct immutable federation-wide switches and incorrectly suppress the §9.1.8 requirement as a duplicate of §8.1.8. The full p. 225 text supports a separate Allow Relaxed DDM obligation; the malformed extraction still needs correction in the Lab.",
+      "workaround": "Preserve both stable Lab IDs and do not resynchronize the pinned export. Map the p. 187 candidate to §8.1.8 and the p. 225 candidate to §9.1.8 using each full source page. The C++ TCK verifies that standard federation-wide HLAsetSwitches declares HLAautoProvide but no HLAallowRelaxedDDM parameter; do not treat the p. 225 ID as extraction-defect-only or claim validation beyond this standard API setter surface.",
+      "reproduction": "Run `python tools/query_rti_work.py requirement requirement-candidate-content-clauses-09-data-distribution-management-page-225-l120-37 --summary --compact`; compare its `content-element-content-15161-page-187-paragraph-001` pointer against the complete page-225 semantic layout and the `§9.1.8 Allow Relaxed DDM` heading. Both pages contain the same immutability sentence but refer to separate switch settings.",
+      "verification": "The pinned page-225 full text contains the Allow Relaxed DDM setting sentence under the §9.1.8 heading; page 187 contains the same sentence under §8.1.8 for Delay Subscription Evaluation. IEEE 1516.2-2025 HLAstandardMIM-2025.xml defines the federation-wide HLAsetSwitches parameter HLAautoProvide only (lines 2536-2547), not HLAallowRelaxedDDM. The focused C++ TCK now checks that HLAallowRelaxedDDM lookup on that setter interaction raises NameNotFound. RL-453 remains open for the malformed Lab statement/content-block linkage; no Lab resynchronization was performed.",
+      "related_issue_ids": [
+        "RL-252",
+        "RL-258",
+        "RL-259",
+        "RL-345"
+      ],
+      "detected": "2026-11-20"
+    },
+    {
+      "id": "RL-454",
+      "status": "open",
+      "kind": "semantic-extraction-context-omission",
+      "title": "Page-396 §12.13.3.3 candidate omits its Federate Protocol applicability condition",
+      "affected_requirement_ids": [
+        "requirement-candidate-content-clauses-12-programming-language-mappings-page-396-l147-48",
+        "requirement-candidate-content-clauses-12-programming-language-mappings-page-396-l159-52",
+        "requirement-candidate-content-clauses-12-programming-language-mappings-page-396-l168-55"
+      ],
+      "exported_clause": "12.13.3.3",
+      "normative_clause": "12.13.3.3",
+      "document_id": "hla-1516.1-2025",
+      "sources": [
+        {
+          "path": "topics/ieee/hla-1516.1-2025/semantic/requirements.json",
+          "lines": "requirement-candidate-content-clauses-12-programming-language-mappings-page-396-l147-48",
+          "page": 396
+        },
+        {
+          "path": "topics/ieee/hla-1516.1-2025/semantic/content-blocks.json",
+          "lines": "content-15161-page-396",
+          "page": 396
+        }
+      ],
+      "symptom": "The three p. 396 candidates for Time Representation names, opaque Handle arguments, and Conveyed Regions omit the introductory scope sentence in §12.13.3.3: ‘The following apply to HLA service arguments when invoked over the federate protocol.’ The condition governs the complete listed set of rules.",
+      "impact": "These candidates read as general C++ service-argument requirements rather than Federate Protocol wire-argument rules. This blurs the distinction between the public C++ binding and the separate Federate Protocol API, and can prompt invalid public-API test mappings. It is a Requirements Lab extraction/context issue, not an IEEE standards defect or evidence of an RTI defect.",
+      "workaround": "Preserve the stable requirement ID and do not resynchronize the pinned export. Interpret the requirement as conditional on invoking services over the Federate Protocol. Keep the no-public-C++-API-trigger disposition; do not treat Umbra’s private process codec or a public C++ API call as external protocol evidence.",
+      "reproduction": "Run `python tools/query_rti_work.py requirement requirement-candidate-content-clauses-12-programming-language-mappings-page-396-l147-48 --summary --compact`; compare the returned statement with the introductory scope sentence and item (c) in `content-15161-page-396` in the Requirements Lab semantic content blocks.",
+      "verification": "The pinned page-396 content block places ‘when invoked over the federate protocol’ immediately before the list of service-argument rules. All three stable candidate statements omit that applicability condition. No requirement ID or pinned Lab data was changed, and no C++ TCK coverage or conformance is claimed.",
+      "related_issue_ids": [],
+      "detected": "2026-11-21"
+    },
+    {
+      "id": "RL-455",
+      "status": "open",
+      "kind": "semantic-extraction-redundant-scope-sentence",
+      "title": "Page-411 transport-layer lead-in is extracted as a standalone requirement",
+      "affected_requirement_ids": [
+        "requirement-candidate-content-clauses-12-programming-language-mappings-page-411-l14-4"
+      ],
+      "exported_clause": "12.13.5",
+      "normative_clause": "12.13.5",
+      "document_id": "hla-1516.1-2025",
+      "sources": [
+        {
+          "path": "topics/ieee/hla-1516.1-2025/semantic/requirements.json",
+          "lines": "requirement-candidate-content-clauses-12-programming-language-mappings-page-411-l14-4",
+          "page": 411
+        },
+        {
+          "path": "topics/ieee/hla-1516.1-2025/semantic/content-blocks.json",
+          "lines": "content-15161-page-411",
+          "page": 411
+        }
+      ],
+      "symptom": "The candidate ‘The following rules shall apply to the transport layer’ is the lead-in to the immediately following protocol, address, default-port, and RID requirements; it states no separate behavior or observable outcome. It is nevertheless emitted as its own uncovered requirement row.",
+      "impact": "The extra row makes §12.13.5 appear to have a standalone uncovered requirement even though the transport rules are tracked individually. The 10 concrete rules have direct C++ TCK mappings and saved evidence; the extra row distorts the residual count and invites an invalid test mapping to a framing sentence. It is a Lab extraction/classification issue, not an IEEE standards defect or evidence that the transport implementation conforms.",
+      "workaround": "Preserve the stable ID and do not resynchronize the pinned export. Keep the framing sentence separately dispositioned without claiming a test pass; retain the transport protocol, address/port, and RID rules as separate testable requirement rows. Do not infer execution evidence from catalog mappings.",
+      "reproduction": "Run `python tools/query_rti_work.py requirement requirement-candidate-content-clauses-12-programming-language-mappings-page-411-l14-4 --summary --compact`; compare the result with `content-15161-page-411`, where the sentence introduces a list of concrete transport requirements. Query `tck-gaps --document hla-1516.1-2025 --clause 12.13.5 --summary --compact` to see the standalone row beside its mapped children.",
+      "verification": "The pinned §12.13.5 page immediately follows the lead-in with supported-transport requirements and address, default-port, and RID rules. The direct C++ TCK gap query reports only the lead-in candidate absent; 10 of the subsection's 11 candidates are catalog-mapped. `python tools/query_cpp_tck_evidence.py --results out/mgw/cpp-tck-federate-lost-mom-update-20261107-tck --section hla-1516.1-2025:clause-12.13.5` reports complete saved evidence for all 10 mapped requirements across 8 scenarios. This is local test evidence only, not interoperability or conformance.",
+      "related_issue_ids": [
+        "RL-439"
+      ],
+      "detected": "2026-11-21"
+    },
+    {
+      "id": "RL-456",
+      "status": "open",
+      "kind": "standard-example-normative-rule-contradiction",
+      "title": "FOM synchronization-capability rule conflicts with the official Restaurant example",
+      "affected_requirement_ids": [
+        "requirement-candidate-sections-semantic-clause-4b-page-062-l35-2",
+        "requirement-candidate-sections-semantic-clauses-5-6-page-093-l78-15"
+      ],
+      "exported_clause": "4; 6.2.10",
+      "normative_clause": "4; 6.2.10",
+      "document_id": "hla-1516.2-2025",
+      "sources": [
+        {
+          "path": "topics/ieee/hla-1516.2-2025/semantic/requirements.json",
+          "lines": "requirement-candidate-sections-semantic-clause-4b-page-062-l35-2",
+          "page": 62
+        },
+        {
+          "path": "topics/ieee/hla-1516.2-2025/semantic/requirements.json",
+          "lines": "requirement-candidate-sections-semantic-clauses-5-6-page-093-l78-15",
+          "page": 93
+        },
+        {
+          "path": "third_party/ieee1516.2-2025/resources/examples/RestaurantFOMmodule-2025.xml",
+          "lines": "631-650"
+        }
+      ],
+      "symptom": "The pinned Lab text says synchronization capability does not apply to FOMs or FOM modules and shall be NA. The official Restaurant FOM module instead uses Achieve for InitialPublish, InitialUpdate, and BeginTimeAdvance, and RegisterAchieve for PauseExecution.",
+      "impact": "A composer enforcing the stated FOM rule rejects the IEEE-provided example. Existing internal composition tests and timing fixtures that use the example as a valid module then fail before reaching their intended behavior. The Lab faithfully transcribes the rule; the contradiction is within the IEEE 1516.2-2025 source/example set.",
+      "workaround": "Keep the strict FOM rule and its direct C++ TCK test. For unrelated composition tests, use a temporary copy with only those four capability values changed to NA; preserve the official resource unchanged. Do not treat acceptance of the official example as conformance evidence, and do not map the source contradiction as a TCK pass.",
+      "reproduction": "Run `python tools/query_rti_work.py requirement requirement-candidate-sections-semantic-clause-4b-page-062-l35-2 --summary --compact`; compare the exact page-62 text with the four capability elements at lines 631-650 of the pinned Restaurant FOM module. The uncorrected example is rejected by `umbra_fom_composer_catch2` at BeginTimeAdvance.",
+      "verification": "The Requirements Lab page-62 text explicitly requires NA for FOM/FOM-module capabilities. The official XML contains the four non-NA values listed above. The promoted C++ TCK scenario cpp-tck.fom-tag-data-type-categories already accepts NA and rejects Register through public Create Federation Execution; saved 2026-11-21 package evidence is local-provider evidence only. This is an IEEE source/example inconsistency, not a Lab extraction defect, an erratum, or a claim of interoperability/conformance. No Lab resynchronization or requirement-ID rewrite was performed.",
+      "related_issue_ids": [],
+      "detected": "2026-11-22"
     }
   ]
 }

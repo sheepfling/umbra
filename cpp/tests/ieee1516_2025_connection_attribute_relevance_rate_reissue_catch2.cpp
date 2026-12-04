@@ -37,6 +37,8 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "process_service_report_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -359,7 +361,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -479,10 +481,14 @@ TEST_CASE(
     std::thread server([&] {
       try {
         EmbeddedFederationRegistry registry;
+        auto federationDefinition = composedProcessDefinition();
+        ProcessFederationServiceOptions serviceOptions{true};
+        umbra::test::configureProcessFomPreparation(
+            serviceOptions, federationDefinition);
         ProcessFederationService service(
             registry,
-            composedProcessDefinition(),
-            ProcessFederationServiceOptions{true});
+            std::move(federationDefinition),
+            std::move(serviceOptions));
         auto ownerConnection = listener->accept(
             nullptr,
             {"public-process-attribute-relevance-rate-reissue-server", 0xA801U},
@@ -507,6 +513,30 @@ TEST_CASE(
                         if (response.status != TransportServiceStatus::ok) {
                           throw std::runtime_error(
                               "The rate-reissue server could not serve a callback poll.");
+                        }
+                        servedPoll = true;
+                        return response;
+                      }
+                      bool const isReportSideband =
+                          request.operation ==
+                              TransportServiceOperation::report_service_exception ||
+                          request.operation ==
+                              TransportServiceOperation::report_failed_service_invocation ||
+                          request.operation ==
+                              TransportServiceOperation::report_successful_service_invocation ||
+                          request.operation ==
+                              TransportServiceOperation::report_successful_void_service_invocation ||
+                          request.operation ==
+                              TransportServiceOperation::recheck_exception_report ||
+                          request.operation ==
+                              TransportServiceOperation::acknowledge_tso_delivery ||
+                          request.operation ==
+                              TransportServiceOperation::acknowledge_push_attribute_update;
+                      if (isReportSideband && request.operation != operation) {
+                        auto response = handler(request);
+                        if (response.status != TransportServiceStatus::ok) {
+                          throw std::runtime_error(
+                              "The rate-reissue server could not serve a report sideband.");
                         }
                         servedPoll = true;
                         return response;
@@ -707,6 +737,18 @@ TEST_CASE(
         if (workerError) {
           std::rethrow_exception(workerError);
         }
+        umbra::test::serveProcessSessionTermination(
+            owner,
+            ownerHandler,
+            "The rate-reissue server lost owner session termination.");
+        umbra::test::serveProcessSessionTermination(
+            firstReceiver,
+            firstReceiverHandler,
+            "The rate-reissue server lost first receiver session termination.");
+        umbra::test::serveProcessSessionTermination(
+            secondReceiver,
+            secondReceiverHandler,
+            "The rate-reissue server lost second receiver session termination.");
         service.detach(owner);
         service.detach(firstReceiver);
         service.detach(secondReceiver);

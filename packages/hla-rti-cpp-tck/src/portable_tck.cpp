@@ -7512,13 +7512,32 @@ void runFederationMomStaticSwitchesScenario(
       L"HLAallowRelaxedDDM");
   auto const reliable = observer.rtiAmbassador().getTransportationTypeHandle(
       L"HLAreliable");
+  auto const federationSetSwitches = observer.rtiAmbassador().getInteractionClassHandle(
+      L"HLAinteractionRoot.HLAmanager.HLAfederation.HLAadjust.HLAsetSwitches");
+  auto const autoProvideParameter = observer.rtiAmbassador().getParameterHandle(
+      federationSetSwitches,
+      L"HLAautoProvide");
+  bool allowRelaxedDdmIsNotFederationMutable = false;
+  try {
+    static_cast<void>(observer.rtiAmbassador().getParameterHandle(
+        federationSetSwitches,
+        L"HLAallowRelaxedDDM"));
+  } catch (rti::NameNotFound const&) {
+    allowRelaxedDdmIsNotFederationMutable = true;
+  }
   require(
       federationClass.isValid() && advisoriesUseKnownClassAttribute.isValid() &&
           delaySubscriptionEvaluationAttribute.isValid() &&
           nonRegulatedGrantAttribute.isValid() && allowRelaxedDdmAttribute.isValid() &&
-          reliable.isValid() &&
+          reliable.isValid() && federationSetSwitches.isValid() &&
+          autoProvideParameter.isValid() && allowRelaxedDdmIsNotFederationMutable &&
           observer.rtiAmbassador().getObjectClassName(federationClass) ==
               L"HLAobjectRoot.HLAmanager.HLAfederation" &&
+          observer.rtiAmbassador().getInteractionClassName(federationSetSwitches) ==
+              L"HLAinteractionRoot.HLAmanager.HLAfederation.HLAadjust.HLAsetSwitches" &&
+          observer.rtiAmbassador().getParameterName(
+              federationSetSwitches,
+              autoProvideParameter) == L"HLAautoProvide" &&
           observer.rtiAmbassador().getAttributeName(
               federationClass,
               advisoriesUseKnownClassAttribute) == L"HLAadvisoriesUseKnownClass" &&
@@ -7534,7 +7553,7 @@ void runFederationMomStaticSwitchesScenario(
               allowRelaxedDdmAttribute) == L"HLAallowRelaxedDDM" &&
           observer.rtiAmbassador().getTransportationTypeName(reliable) ==
               L"HLAreliable",
-      "Federation MOM static-switch lookup did not round-trip standard MIM handles");
+      "Federation MOM static-switch lookup did not round-trip standard MIM handles or exposed Allow Relaxed DDM as mutable");
 
   rti::AttributeHandleSet const switchAttributes{
       advisoriesUseKnownClassAttribute,
@@ -17538,7 +17557,7 @@ int runRestoreMixedTsoFourMemberScenarios(int argc, char** argv) {
       argc, argv, restoreMixedTsoFourMemberScenario,
       restoreMixedTsoFourMemberContractId,
       scenarioRestoreMixedTsoFourMember,
-      scenarioRestoreMixedTsoFourMemberContract, true);
+      scenarioRestoreMixedTsoFourMemberContract, false);
 }
 
 int runRestoreTerminalTsoAttributeScenarios(int argc, char** argv) {
@@ -17554,7 +17573,7 @@ int runRestoreTerminalTsoInteractionScenarios(int argc, char** argv) {
       argc, argv, restoreTerminalTsoInteractionScenario,
       restoreTerminalTsoInteractionContractId,
       scenarioRestoreTerminalTsoInteraction,
-      scenarioRestoreTerminalTsoInteractionContract, true);
+      scenarioRestoreTerminalTsoInteractionContract, false);
 }
 
 int runRestoreTerminalTsoDirectedInteractionScenarios(int argc, char** argv) {

@@ -60,16 +60,16 @@ TEST_CASE(
   auto const serverValue = asAscii(server.toString());
   auto const expectedRecords =
       std::string{
-          R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":15,"HLAargumentName":"Federate handle","HLAargumentValue":")" +
+          R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":15,"HLAargumentValue":")" +
       federateValue +
       R"("}],"HLAservice":"GetFederateHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Federate name","HLAargumentValue":"federation-object-lookup-report-owner"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Federate name","HLAargumentValue":"federation-object-lookup-report-owner"}],"HLAservice":"GetFederateName","HLAsuppliedArguments":[{"HLAargumentType":15,"HLAargumentName":"Federate handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":1,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"federation-object-lookup-report-owner"}],"HLAservice":"GetFederateName","HLAsuppliedArguments":[{"HLAargumentType":15,"HLAargumentName":"Federate handle","HLAargumentValue":")" +
       federateValue +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":2,"HLAreturnedArgument":[{"HLAargumentType":36,"HLAargumentValue":")" +
       serverValue +
       R"("}],"HLAservice":"GetObjectClassHandle","HLAsuppliedArguments":[{"HLAargumentType":53,"HLAargumentName":"Object class name","HLAargumentValue":"HLAobjectRoot.Employee.Server"}],"HLAsuccessIndicator":true,"HLAexception":null})" +
-      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentName":"Object class name","HLAargumentValue":"HLAobjectRoot.Employee.Server"}],"HLAservice":"GetObjectClassName","HLAsuppliedArguments":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
+      R"({"HLAserialNumber":3,"HLAreturnedArgument":[{"HLAargumentType":53,"HLAargumentValue":"HLAobjectRoot.Employee.Server"}],"HLAservice":"GetObjectClassName","HLAsuppliedArguments":[{"HLAargumentType":36,"HLAargumentName":"Object class handle","HLAargumentValue":")" +
       serverValue +
       R"("}],"HLAsuccessIndicator":true,"HLAexception":null})"};
   REQUIRE(readTextFile(reportFile) == initialText + expectedRecords);

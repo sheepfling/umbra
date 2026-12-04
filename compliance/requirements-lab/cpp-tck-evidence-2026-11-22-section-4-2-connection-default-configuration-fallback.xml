@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.connection-default-configuration-fallback/evoked" time="0.154">
+  </testcase>
+  <testcase name="cpp-tck.connection-default-configuration-fallback/immediate" time="0.187">
+  </testcase>
+</testsuite>

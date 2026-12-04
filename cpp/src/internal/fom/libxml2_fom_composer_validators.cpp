@@ -1014,6 +1014,24 @@ bool validateTagDataTypeKinds(SemanticNode const &root, std::string &diagnostics
   return valid;
 }
 
+bool validateFomSynchronizationPointCapabilities(
+    SemanticNode const &root, std::string &diagnostics) {
+  bool valid = true;
+  walkNodes(root, fom_schema::element::object_model, [&](SemanticNode const &node, std::string const &path) {
+    if (!valid || node.localName != fom_schema::element::synchronization_point) {
+      return;
+    }
+    std::string const capability = scalarChildValue(node, "capability");
+    if (capability == fom_schema::value::not_applicable) {
+      return;
+    }
+    diagnostics = "Synchronization-point capability at " + path +
+                  " must be NA for a FOM or FOM module.";
+    valid = false;
+  });
+  return valid;
+}
+
 struct ObjectClassReferenceDefinition {
   std::string parentName;
   std::map<std::string, std::string> declaredAttributeTypes;
@@ -2333,9 +2351,8 @@ bool validateComposedFomModel(
   bool const strictDataTypeTableRules = standardEdition == FomStandardEdition::ieee1516_2025;
   // Keep this table-specific failure ahead of generic reserved-name checks;
   // the established NA-companion case intentionally uses a transport named NA.
-  // Synchronization-point capability is an IEEE 1516.2 DIF enumeration; valid
-  // 2025 modules use values such as Achieve and RegisterAchieve, so the schema
-  // rather than an NA-only rule governs this field.
+  // The shared DIF schema permits SOM capability values in a FOM; the 2025
+  // table rule is stricter and requires NA for FOM synchronization points.
   return validateAttributeNaCompanionFields(merged, diagnostics) &&
          (!strictDataTypeTableRules ||
           validateHlaNames(merged, FomModuleKind::fom, &reservedHlaNames, diagnostics)) &&
@@ -2364,6 +2381,8 @@ bool validateComposedFomModel(
          validateDataTypeRepresentationReferences(merged, diagnostics) &&
          (!strictDataTypeTableRules || validateTimeRepresentationDataTypeKinds(merged, diagnostics)) &&
          (!strictDataTypeTableRules || validateTagDataTypeKinds(merged, diagnostics)) &&
+         (!strictDataTypeTableRules ||
+          validateFomSynchronizationPointCapabilities(merged, diagnostics)) &&
          validateReferenceDataTypeClassReferences(merged, diagnostics) &&
          validateReferenceDataTypeAttributeReferences(merged, diagnostics) &&
          validateDirectedInteractionReferences(merged, diagnostics) &&

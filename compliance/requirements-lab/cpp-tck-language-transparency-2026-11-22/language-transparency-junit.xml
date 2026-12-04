@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.language-api-transparency/evoked" time="0.038">
+  </testcase>
+  <testcase name="cpp-tck.language-api-transparency/immediate" time="0.03">
+  </testcase>
+</testsuite>

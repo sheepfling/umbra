@@ -117,8 +117,8 @@ TEST_CASE(
     auto const initialReportText = readTextFile(sourceReportFile);
 
     sourceObjectClass = owner->getObjectClassHandle(
-        L"HLAobjectRoot.UmbraAttributeFixtureBase.UmbraAttributeFixtureChild");
-    sourceAttribute = owner->getAttributeHandle(sourceObjectClass, L"ReliableBaseA");
+        fixture_hla::fom::attribute_fixture_child);
+    sourceAttribute = owner->getAttributeHandle(sourceObjectClass, fixture_hla::fixture::reliable_base_a);
     REQUIRE(sourceObjectClass.isValid());
     REQUIRE(sourceAttribute.isValid());
     AttributeHandleSet const attributes{sourceAttribute};
@@ -273,7 +273,13 @@ TEST_CASE(
     REQUIRE(freshOwnerHandle == sourceOwnerHandle);
     suppressDeclarationRelevanceAdvisories(*owner);
     suppressDeclarationRelevanceAdvisories(*requester);
-    AttributeHandleSet const attributes{sourceAttribute};
+    auto const restoredObjectClass = owner->getObjectClassHandle(
+        fixture_hla::fom::attribute_fixture_child);
+    auto const restoredAttribute =
+        owner->getAttributeHandle(restoredObjectClass, fixture_hla::fixture::reliable_base_a);
+    REQUIRE(restoredObjectClass.isValid());
+    REQUIRE(restoredAttribute.isValid());
+    AttributeHandleSet const attributes{restoredAttribute};
 
     auto const filesAfterFreshJoin = serviceReportFiles(reportDirectory.path());
     REQUIRE(filesAfterFreshJoin.size() == 2U);
@@ -305,15 +311,16 @@ TEST_CASE(
 
     // A delivered confirmation is not replayed after restore; the owner keeps
     // the pending negotiated transfer until Confirm Divestiture is invoked.
-    REQUIRE(owner->isAttributeOwnedByFederate(sourceObjectInstance, sourceAttribute));
+    REQUIRE(owner->isAttributeOwnedByFederate(
+        sourceObjectInstance, restoredAttribute));
     REQUIRE_FALSE(requester->isAttributeOwnedByFederate(
-        sourceObjectInstance, sourceAttribute));
+        sourceObjectInstance, restoredAttribute));
     REQUIRE_NOTHROW(owner->confirmDivestiture(
         sourceObjectInstance, attributes, confirmationTag));
     REQUIRE_FALSE(owner->isAttributeOwnedByFederate(
-        sourceObjectInstance, sourceAttribute));
+        sourceObjectInstance, restoredAttribute));
     REQUIRE(requester->isAttributeOwnedByFederate(
-        sourceObjectInstance, sourceAttribute));
+        sourceObjectInstance, restoredAttribute));
     drainAll(*owner, *requester);
     REQUIRE(ownerReports.divestitureConfirmationReports.empty());
     REQUIRE(requesterReports.attributeOwnershipAcquisitionReports.size() == 1U);

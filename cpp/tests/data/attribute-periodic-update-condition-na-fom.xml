@@ -10,6 +10,7 @@
                 <dataType>HLAunicodeString</dataType>
                 <updateType>Periodic</updateType>
                 <updateCondition>NA</updateCondition>
+                <semantics>Test fixture for periodic update-condition validation.</semantics>
             </attribute>
         </objectClass>
     </objects>

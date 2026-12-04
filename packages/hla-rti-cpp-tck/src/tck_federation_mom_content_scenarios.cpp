@@ -1,10 +1,14 @@
 #include "tck_federation_mom_content_scenarios.hpp"
 #include "tck_main_scenarios.hpp"
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <regex>
 #include <sstream>
+#include <string_view>
+#include <system_error>
 #include <type_traits>
 
 namespace hla_rti_cpp_tck::detail {
@@ -40,6 +44,36 @@ bool disconnectServiceUsed(std::wstring const& fdd) {
   }
   require(found, "current FDD omitted the adapter's disconnect service row");
   return used;
+}
+
+bool declares2025FddSchemaFilename(std::wstring const& fdd) {
+  std::wregex const schemaLocationAttribute(
+      LR"((?:[A-Za-z_][A-Za-z_0-9.-]*:)?schemaLocation\s*=\s*(['"])([^'"]*)\1)");
+  for (std::wsregex_iterator match(
+           fdd.begin(), fdd.end(), schemaLocationAttribute),
+       end;
+       match != end;
+       ++match) {
+    std::wistringstream schemaLocations((*match)[2].str());
+    std::wstring namespaceName;
+    std::wstring location;
+    while (schemaLocations >> namespaceName >> location) {
+      constexpr std::wstring_view expectedNamespace =
+          L"http://standards.ieee.org/IEEE1516-2025";
+      constexpr std::wstring_view expectedFilename = L"IEEE1516-FDD-2025.xsd";
+      if (namespaceName != expectedNamespace ||
+          location.size() < expectedFilename.size()) {
+        continue;
+      }
+      if (location.compare(
+              location.size() - expectedFilename.size(),
+              expectedFilename.size(),
+              expectedFilename) == 0) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 std::wstring normalizedXmlText(std::wstring const& value) {
@@ -412,6 +446,9 @@ void scenarioFederationMomCurrentFdd(
 
   auto const baseFdd = requestCurrentFdd("the base current-FDD request");
   require(
+      declares2025FddSchemaFilename(baseFdd),
+      "the public HLAcurrentFDD response did not declare IEEE1516-FDD-2025.xsd for the 2025 FDD namespace");
+  require(
       baseFdd.find(L"TckObject") != std::wstring::npos,
       "the base current-FDD value omitted the adapter FOM declaration");
   require(
@@ -451,6 +488,9 @@ void scenarioFederationMomCurrentFdd(
   rti::HLAunicodeString refreshedFdd;
   refreshedFdd.decode(refreshedReflection.values.at(currentFddAttribute));
   auto const refreshedValue = refreshedFdd.get();
+  require(
+      declares2025FddSchemaFilename(refreshedValue),
+      "the composed HLAcurrentFDD response did not retain the 2025 FDD schema filename");
   require(
       refreshedValue.find(L"TckObject") != std::wstring::npos &&
           refreshedValue.find(L"TckExtensionObject") != std::wstring::npos &&
@@ -526,6 +566,64 @@ std::wstring localFileUrl(std::filesystem::path const& file) {
   }
   return {url.begin(), url.end()};
 }
+
+class ScopedTemporaryFom final {
+ public:
+  explicit ScopedTemporaryFom(std::filesystem::path const& source) {
+    std::ifstream input(source, std::ios::binary);
+    require(input.good(), "temporary FOM source could not be opened");
+    std::string xml{std::istreambuf_iterator<char>{input},
+                    std::istreambuf_iterator<char>{}};
+
+    auto const synchronizationsStart = xml.find("<synchronizations>");
+    auto const synchronizationsEnd = xml.find("</synchronizations>");
+    require(synchronizationsStart != std::string::npos &&
+                synchronizationsEnd != std::string::npos &&
+                synchronizationsEnd > synchronizationsStart,
+            "temporary Restaurant FOM has no synchronization section");
+    auto const sectionEnd = synchronizationsEnd +
+        std::string_view{"</synchronizations>"}.size();
+    std::string section = xml.substr(
+        synchronizationsStart, sectionEnd - synchronizationsStart);
+
+    // The official 2025 Restaurant example uses Achieve/RegisterAchieve here,
+    // although the normative FOM rule requires NA. Normalize only this test
+    // copy so the file-URL case tests the designator, not that example defect.
+    std::regex const capability(R"(<capability>\s*[^<]*\s*</capability>)");
+    std::string const normalized = std::regex_replace(
+        section, capability, "<capability>NA</capability>");
+    require(normalized != section,
+            "temporary Restaurant FOM had no synchronization capabilities to normalize");
+    xml.replace(synchronizationsStart, section.size(), normalized);
+
+    static std::uint64_t sequence = 0U;
+    auto const now = std::chrono::duration_cast<std::chrono::microseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    path_ = std::filesystem::temp_directory_path() /
+        ("hla-rti-cpp-tck-restaurant-file-url-" + std::to_string(now) + "-" +
+         std::to_string(++sequence) + ".xml");
+    std::ofstream output(path_, std::ios::binary | std::ios::trunc);
+    require(output.good(), "temporary normalized Restaurant FOM could not be created");
+    output.write(xml.data(), static_cast<std::streamsize>(xml.size()));
+    output.close();
+    require(output.good(), "temporary normalized Restaurant FOM could not be written");
+  }
+
+  ScopedTemporaryFom(ScopedTemporaryFom const&) = delete;
+  ScopedTemporaryFom& operator=(ScopedTemporaryFom const&) = delete;
+
+  ~ScopedTemporaryFom() {
+    std::error_code ignored;
+    std::filesystem::remove(path_, ignored);
+  }
+
+  [[nodiscard]] std::filesystem::path const& path() const noexcept {
+    return path_;
+  }
+
+ private:
+  std::filesystem::path path_;
+};
 
 void scenarioFederationMomFomModuleDesignatorListWithBase(
     Options const& options,
@@ -882,8 +980,9 @@ void scenarioFomFileUrlDesignator(Options const& options,
       restaurantFom != options.scenarioFoms.end() &&
           std::filesystem::is_regular_file(restaurantFom->second),
       "file URL FOM designator requires the adapter-supplied official 2025 Restaurant FOM");
+  ScopedTemporaryFom normalizedRestaurantFom(restaurantFom->second);
   scenarioFederationMomFomModuleDesignatorListWithBase(
-      options, model, localFileUrl(restaurantFom->second), false);
+      options, model, localFileUrl(normalizedRestaurantFom.path()), false);
 }
 
 void scenarioFomFileUrlDesignatorContract(Options const& options,

@@ -353,9 +353,9 @@ TEST_CASE(
       auto const freshIfAvailableRequesterAttribute =
           ifAvailableRequester->getAttributeHandle(
               freshIfAvailableRequesterClass, fixture_hla::fixture::reliable_base_b);
-      REQUIRE(freshObjectClass == sourceObjectClass);
-      REQUIRE(freshRegularAttribute == sourceRegularAttribute);
-      REQUIRE(freshIfAvailableAttribute == sourceIfAvailableAttribute);
+      REQUIRE(freshObjectClass.isValid());
+      REQUIRE(freshRegularAttribute.isValid());
+      REQUIRE(freshIfAvailableAttribute.isValid());
       REQUIRE_NOTHROW(owner->publishObjectClassAttributes(
           freshObjectClass,
           AttributeHandleSet{freshRegularAttribute, freshIfAvailableAttribute}));

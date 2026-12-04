@@ -2,11 +2,21 @@
 
 #include "internal/fom/hla_names.hpp"
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
 #include <RTI/time/HLAinteger64Interval.h>
 #include <RTI/time/HLAinteger64Time.h>
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
 
 #include <atomic>
 #include <filesystem>
@@ -53,7 +63,14 @@ std::vector<unsigned char> variableLengthDataBytes(
 
 std::wstring nextFederationName() {
   static std::atomic_uint64_t sequence{0U};
+  auto const processId =
+#if defined(_WIN32)
+      ::GetCurrentProcessId();
+#else
+      ::getpid();
+#endif
   return L"timed-live-tso-regional-attribute-multi-recipient-negotiated-regular-candidate-" +
+      std::to_wstring(processId) + L"-" +
       std::to_wstring(sequence.fetch_add(1U, std::memory_order_relaxed));
 }
 
@@ -348,9 +365,7 @@ UMBRA_REGULAR_CANDIDATE_TEST_CASE(
   auto clock = makeRti();
   auto const federationName = nextFederationName();
   auto const fomModule =
-      (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-       "ieee1516.2-2025" / "resources" / "examples" /
-       "RestaurantFOMmodule-2025.xml")
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities()
           .wstring();
   unsigned char const valueBytes[] = {0x44, 0x45, 0x4C, 0x45, 0x54, 0x45};
   unsigned char const tagBytes[] = {0x52, 0x45, 0x53, 0x54, 0x4F, 0x52, 0x45};

@@ -38,6 +38,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -360,7 +361,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -469,8 +470,14 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto federationDefinition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions;
+      umbra::test::configureProcessFomPreparation(
+          serviceOptions, federationDefinition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+          registry,
+          std::move(federationDefinition),
+          std::move(serviceOptions));
       auto senderConnection = listener->accept(
           nullptr,
           {"public-process-message-server", 0x9301U},
@@ -568,6 +575,10 @@ TEST_CASE(
       if (!umbra::test::servePrimaryProcessRequest(sender, senderHandler)) {
         throw std::runtime_error("The public process message server lost Resign.");
       }
+      umbra::test::serveProcessSessionTermination(
+          sender,
+          senderHandler,
+          "The public process message server lost session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

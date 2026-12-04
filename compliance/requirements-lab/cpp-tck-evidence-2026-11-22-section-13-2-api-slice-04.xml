@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.sent-tso-attribute-per-recipient-order-conversion/evoked" time="0.196">
+  </testcase>
+  <testcase name="cpp-tck.sent-tso-attribute-per-recipient-order-conversion/immediate" time="0.249">
+  </testcase>
+</testsuite>

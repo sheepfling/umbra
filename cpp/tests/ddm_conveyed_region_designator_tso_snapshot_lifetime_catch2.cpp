@@ -226,6 +226,8 @@ TEST_CASE(
 
   REQUIRE_NOTHROW(publisher->enableTimeRegulation(HLAinteger64Interval(0)));
   drainCallbacks(*publisher);
+  REQUIRE_NOTHROW(publisher->timeAdvanceRequest(HLAinteger64Time(1)));
+  drainCallbacks(*publisher);
   REQUIRE_NOTHROW(receiver->enableTimeConstrained());
   drainCallbacks(*receiver);
 

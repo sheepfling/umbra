@@ -6,6 +6,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <exception>
 #include <functional>
 #include <map>
@@ -36,6 +37,13 @@ struct ProcessFederationServiceHostOptions final {
   // inactive after RTI_TIMEOUT_HEART elapses without peer activity.
   std::function<void()> onSessionInactivatedForTesting;
   std::function<void()> onSessionResumedForTesting;
+  // Fires after a native socket is accepted and tracked, before its protocol
+  // handshake. This lets tests hold one startup while proving later accepts
+  // are not serialized behind it.
+  std::function<void()> onPendingSocketAcceptedForTesting;
+  // A process fixture can seed a new session near sequence rollover to test
+  // resume-history selection without sending billions of protocol frames.
+  std::optional<std::uint32_t> firstOutgoingSequenceNumberForTesting;
 };
 
 [[nodiscard]] ProcessFederationServiceHostOptions
@@ -112,7 +120,7 @@ class ProcessFederationServiceHost final {
   std::exception_ptr failure_;
   std::atomic_bool running_{false};
   bool started_ = false;
-  std::thread acceptThread_;
+  std::vector<std::thread> acceptThreads_;
   std::thread maintenanceThread_;
 };
 

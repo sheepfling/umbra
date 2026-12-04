@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="4" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.connection-loss-cleanup/evoked" time="0.517">
+  </testcase>
+<testcase name="cpp-tck.connection-loss-cleanup/immediate" time="0.544">
+  </testcase>
+<testcase name="cpp-tck.connection-loss-cleanup-contract/evoked" time="0.506">
+  </testcase>
+<testcase name="cpp-tck.connection-loss-cleanup-contract/immediate" time="0.531">
+  </testcase>
+</testsuite>

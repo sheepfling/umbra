@@ -50,6 +50,7 @@
 #include "internal/handles/object_instance_handle.hpp"
 #include "internal/handles/parameter_handle.hpp"
 #include "internal/handles/region_handle.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/handles/transportation_type_handle.hpp"
 namespace {
 
@@ -331,6 +332,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -469,8 +474,10 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions;
+      umbra::test::configureProcessFomPreparation(serviceOptions, definition);
+      ProcessFederationService service(registry, definition, serviceOptions);
       auto connection = listener->accept(
           nullptr,
           {"process-query-lookahead-server", 0x9205U},
@@ -479,7 +486,7 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serveExpected = [&](TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
+        return umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
             session, handler,
             [&](TransportServiceMessage const& request) {
               if (request.operation != operation) {
@@ -487,7 +494,8 @@ TEST_CASE(
                     "The process query-lookahead server received an unexpected operation.");
               }
               return handler(request);
-            });
+            },
+            operation);
       };
       if (!serveExpected(TransportServiceOperation::create_federation_execution) ||
           !serveExpected(TransportServiceOperation::join_federation_execution) ||
@@ -500,6 +508,9 @@ TEST_CASE(
         throw std::runtime_error(
             "The process query-lookahead server lost a temporal request.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process query-lookahead server did not acknowledge Terminate Session.");
       service.detach(session);
       connection->close();
     } catch (...) {

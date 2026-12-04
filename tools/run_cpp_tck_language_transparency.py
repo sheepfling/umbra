@@ -251,6 +251,9 @@ def main() -> int:
                 "federate_name": "java-tck-language-peer",
                 "received_cpp_messages": 2,
                 "callback_models": ["HLA_EVOKED", "HLA_IMMEDIATE"],
+                "federate_handle_equality_round_trip": (
+                    "passed in both directions for the C++ and Java joined federates"
+                ),
                 "result": "passed",
             }
             results.write_text(

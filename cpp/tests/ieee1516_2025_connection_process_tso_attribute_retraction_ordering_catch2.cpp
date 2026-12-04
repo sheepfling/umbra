@@ -150,7 +150,7 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
+      auto service = umbra::test::makePreparedProcessFederationService<ProcessFederationService>(
           registry, composedProcessDefinition(), ProcessFederationServiceOptions{});
       auto senderConnection = listener->accept(
           nullptr,
@@ -373,6 +373,12 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The process ordering server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The ieee1516-2025-connection-process-tso-attribute-retraction-ordering-catch2 test lost session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The ieee1516-2025-connection-process-tso-attribute-retraction-ordering-catch2 test lost session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();

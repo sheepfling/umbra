@@ -12,6 +12,7 @@
                 <updateCondition>On change</updateCondition>
                 <transportation>HLAreliable</transportation>
                 <order>Receive</order>
+                <semantics>Test fixture for invalid NA update-condition companion validation.</semantics>
             </attribute>
         </objectClass>
     </objects>

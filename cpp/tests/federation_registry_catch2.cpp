@@ -168,6 +168,10 @@ TEST_CASE(
   REQUIRE(restartedRequester.membership);
   REQUIRE(restartedOwner.membership->id == owner.membership->id);
   REQUIRE(restartedRequester.membership->id == requester.membership->id);
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedEfficiency.has_value());
+  std::set<std::uint64_t> const restartedEfficiencyOnly{*restartedEfficiency};
 
   REQUIRE(restarted.requestFederationRestore(
       L"exercise", restartedRequester.membership->id, saveLabel).status ==
@@ -188,7 +192,7 @@ TEST_CASE(
   REQUIRE(restoredWork.requestingFederateId == restartedRequester.membership->id);
   REQUIRE(restoredWork.providingFederateId == restartedOwner.membership->id);
   REQUIRE(restoredWork.objectInstanceHandle == registered.objectInstanceHandle);
-  REQUIRE(restoredWork.requestedAttributeHandles == efficiencyOnly);
+  REQUIRE(restoredWork.requestedAttributeHandles == restartedEfficiencyOnly);
   REQUIRE(restoredWork.userSuppliedTag == requestTag);
 
   auto provider = restarted.beginAttributeValueUpdateProvideRecipientFor(
@@ -199,7 +203,7 @@ TEST_CASE(
       restoredWork.objectInstanceHandle,
       restoredWork.requestedAttributeHandles);
   REQUIRE(provider.has_value());
-  REQUIRE(provider->requestedAttributeHandles == efficiencyOnly);
+  REQUIRE(provider->requestedAttributeHandles == restartedEfficiencyOnly);
   REQUIRE_FALSE(restarted.beginAttributeValueUpdateProvideRecipientFor(
       L"exercise",
       restoredWork.requestId,
@@ -326,6 +330,13 @@ TEST_CASE(
   REQUIRE(restartedRequester.membership);
   REQUIRE(restartedOwner.membership->id == owner.membership->id);
   REQUIRE(restartedRequester.membership->id == requester.membership->id);
+  auto const restartedServer = restarted.objectClassHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server");
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedServer.has_value());
+  REQUIRE(restartedEfficiency.has_value());
+  std::set<std::uint64_t> const restartedEfficiencyOnly{*restartedEfficiency};
 
   REQUIRE(restarted.requestFederationRestore(
       L"exercise", restartedRequester.membership->id, saveLabel).status ==
@@ -346,8 +357,8 @@ TEST_CASE(
   REQUIRE(restoredWork.requestingFederateId == restartedRequester.membership->id);
   REQUIRE(restoredWork.providingFederateId == restartedOwner.membership->id);
   REQUIRE(restoredWork.objectInstanceHandle == registered.objectInstanceHandle);
-  REQUIRE(restoredWork.requestedObjectClassHandle == *server);
-  REQUIRE(restoredWork.requestedAttributeHandles == efficiencyOnly);
+  REQUIRE(restoredWork.requestedObjectClassHandle == *restartedServer);
+  REQUIRE(restoredWork.requestedAttributeHandles == restartedEfficiencyOnly);
   REQUIRE(restoredWork.userSuppliedTag == requestTag);
 
   auto provider = restarted.beginAttributeValueUpdateClassProvideRecipientFor(
@@ -359,7 +370,7 @@ TEST_CASE(
       restoredWork.requestedObjectClassHandle,
       restoredWork.requestedAttributeHandles);
   REQUIRE(provider.has_value());
-  REQUIRE(provider->requestedAttributeHandles == efficiencyOnly);
+  REQUIRE(provider->requestedAttributeHandles == restartedEfficiencyOnly);
   REQUIRE_FALSE(restarted.beginAttributeValueUpdateClassProvideRecipientFor(
       L"exercise",
       restoredWork.requestId,
@@ -839,6 +850,12 @@ TEST_CASE(
   REQUIRE(restored.status ==
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.interactionTransportationTypeChangeWorkItems.empty());
+  auto const restartedObjectClass = reboundObjectClassHandle(
+      source, restarted, L"exercise", *objectClass);
+  auto const restartedInteractionClass = reboundInteractionClassHandle(
+      source, restarted, L"exercise", *interactionClass);
+  REQUIRE(restartedObjectClass.has_value());
+  REQUIRE(restartedInteractionClass.has_value());
 
   // The second commit proves the restored runtime maps serialize back to the
   // same directed pair instead of merely accepting the original image.
@@ -866,18 +883,18 @@ TEST_CASE(
               .publishedObjectClassDirectedInteractions.size() == 1U);
   REQUIRE(roundTripImage.interactionDeclarations[0]
               .publishedObjectClassDirectedInteractions.front()
-              .objectClassHandle == *objectClass);
+              .objectClassHandle == *restartedObjectClass);
   REQUIRE(roundTripImage.interactionDeclarations[0]
               .publishedObjectClassDirectedInteractions.front()
-              .interactionClassHandle == *interactionClass);
+              .interactionClassHandle == *restartedInteractionClass);
   REQUIRE(roundTripImage.interactionDeclarations[1]
               .subscribedObjectClassDirectedInteractions.size() == 1U);
   REQUIRE(roundTripImage.interactionDeclarations[1]
               .subscribedObjectClassDirectedInteractions.front()
-              .objectClassHandle == *objectClass);
+              .objectClassHandle == *restartedObjectClass);
   REQUIRE(roundTripImage.interactionDeclarations[1]
               .subscribedObjectClassDirectedInteractions.front()
-              .interactionClassHandle == *interactionClass);
+              .interactionClassHandle == *restartedInteractionClass);
   REQUIRE(roundTripImage.interactionDeclarations[1]
               .subscribedObjectClassDirectedInteractions.front()
               .active);
@@ -1183,6 +1200,15 @@ TEST_CASE(
   REQUIRE(restartedSubscriber.membership);
   REQUIRE(restartedPublisher.membership->id == publisherId);
   REQUIRE(restartedSubscriber.membership->id == subscriberId);
+  auto const restartedObjectClass = restarted.objectClassHandleFor(
+      L"exercise", "HLAobjectRoot.Food.Drink.Soda");
+  auto const restartedAttribute = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Food.Drink.Soda", "Flavor");
+  auto const restartedInteractionClass = restarted.interactionClassHandleFor(
+      L"exercise", "HLAinteractionRoot.ServerAction.TakeOrder");
+  REQUIRE(restartedObjectClass.has_value());
+  REQUIRE(restartedAttribute.has_value());
+  REQUIRE(restartedInteractionClass.has_value());
 
   REQUIRE(restarted.requestFederationRestore(
                L"exercise", publisherId, saveLabel).status ==
@@ -1202,10 +1228,11 @@ TEST_CASE(
   // A real edge after restore remains visible: disabling both subscriptions
   // produces exactly the matching Stop/Turn-Off transitions.
   REQUIRE(restarted.setObjectClassAttributeSubscription(
-               L"exercise", subscriberId, *objectClass, {*attribute}, false) ==
+               L"exercise", subscriberId, *restartedObjectClass,
+               {*restartedAttribute}, false) ==
       umbra::detail::ObjectClassAttributeDeclarationStatus::applied);
   REQUIRE(restarted.setInteractionClassSubscription(
-               L"exercise", subscriberId, *interactionClass, false) ==
+               L"exercise", subscriberId, *restartedInteractionClass, false) ==
       umbra::detail::InteractionClassDeclarationStatus::applied);
   auto transitions = restarted.planDeclarationAdvisories(L"exercise");
   REQUIRE(transitions.size() == 2U);

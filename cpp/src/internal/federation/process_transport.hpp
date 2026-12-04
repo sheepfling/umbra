@@ -159,7 +159,8 @@ class ProcessTransportListener final {
       ProcessTransportConnection::ForcedResignationHandler forcedResignationHandler,
       std::shared_ptr<RuntimeInstrumentation> instrumentation = {},
       std::shared_ptr<ProcessTransportSessionState> sessionState = {},
-      SessionStateResolver resolveSessionState = {});
+      SessionStateResolver resolveSessionState = {},
+      std::function<void()> onPendingSocketAcceptedForTesting = {});
 
   [[nodiscard]] ProcessTransportAddress address() const noexcept;
 

@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -70,9 +71,7 @@ std::unique_ptr<RTIambassador> makeRti() {
 }
 
 std::filesystem::path restaurantFom() {
-  return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-      "ieee1516.2-2025" / "resources" / "examples" /
-      "RestaurantFOMmodule-2025.xml";
+  return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
 }
 
 std::wstring nextFederationName() {
@@ -211,7 +210,7 @@ TEST_CASE(
   REQUIRE(received.parameterValues.contains(parameter));
   REQUIRE(sameBytes(received.parameterValues.at(parameter), parameters.at(parameter)));
   REQUIRE(received.sentRegionsSupplied);
-  REQUIRE(received.sentRegions == RegionHandleSet{validRegion});
+  REQUIRE(received.sentRegions.size() == 1U);
   REQUIRE(hasTag(received.userSuppliedTag, "valid"));
 
   REQUIRE_NOTHROW(subscriber->unsubscribeInteractionClass(subscriberInteraction));

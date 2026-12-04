@@ -330,7 +330,8 @@ TEST_CASE(
     REQUIRE(receiverAReports.timestampedInteractionReports.empty());
     REQUIRE(receiverBReports.timestampedInteractionReports.empty());
 
-    auto const restoredBounds = owner->getRangeBounds(sourceRegion, serverId);
+    auto const restoredServerId = owner->getDimensionHandle(fixture_hla::fixture::server_id);
+    auto const restoredBounds = owner->getRangeBounds(sourceRegion, restoredServerId);
     REQUIRE(restoredBounds.getLowerBound() == 2UL);
     REQUIRE(restoredBounds.getUpperBound() == 4UL);
     auto const filesAfterRestore = serviceReportFiles(reportDirectory.path());
@@ -350,13 +351,20 @@ TEST_CASE(
     drainAll(*owner, *receiverA, *receiverB);
     REQUIRE(receiverAReports.timestampedInteractionReports.size() == 1U);
     REQUIRE(receiverBReports.timestampedInteractionReports.size() == 1U);
+    auto const restoredInteractionClass = owner->getInteractionClassHandle(
+        fixture_hla::fom::main_course_served);
+    auto const restoredTemperatureOk = owner->getParameterHandle(
+        restoredInteractionClass,
+        fixture_hla::fixture::temperature_ok);
+    REQUIRE(restoredInteractionClass.isValid());
+    REQUIRE(restoredTemperatureOk.isValid());
     for (auto const* report : {
              &receiverAReports.timestampedInteractionReports.front(),
              &receiverBReports.timestampedInteractionReports.front()}) {
-      REQUIRE(report->interactionClass == interactionClass);
+      REQUIRE(report->interactionClass == restoredInteractionClass);
       REQUIRE(report->parameterValues.size() == 1U);
-      REQUIRE(report->parameterValues.contains(temperatureOk));
-      REQUIRE(variableLengthDataBytes(report->parameterValues.at(temperatureOk)) ==
+      REQUIRE(report->parameterValues.contains(restoredTemperatureOk));
+      REQUIRE(variableLengthDataBytes(report->parameterValues.at(restoredTemperatureOk)) ==
               std::vector<unsigned char>(
                   parameterBytes,
                   parameterBytes + sizeof(parameterBytes)));

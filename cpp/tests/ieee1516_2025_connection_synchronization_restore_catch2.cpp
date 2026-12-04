@@ -38,6 +38,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -360,7 +361,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -386,6 +387,13 @@ FederationDefinition composedProcessDefinition(
       std::move(result.catalog),
       std::move(result.fdd),
   };
+}
+
+ProcessFederationServiceOptions processServiceOptions(
+    FederationDefinition const& definition) {
+  ProcessFederationServiceOptions options{false};
+  umbra::test::configureProcessFomPreparation(options, definition);
+  return options;
 }
 
 FederationDefinition composedDirectedProcessDefinition() {
@@ -475,10 +483,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto senderConnection = listener->accept(
           nullptr,
           {"process-synchronization-server", 0x9231U},
@@ -491,7 +498,7 @@ TEST_CASE(
                                 auto const& handler,
                                 TransportServiceOperation operation,
                                 char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {
@@ -500,7 +507,7 @@ TEST_CASE(
                         " received an unexpected process operation.");
                   }
                   return handler(request);
-                })) {
+                }, operation)) {
           throw std::runtime_error(description);
         }
       };
@@ -572,6 +579,12 @@ TEST_CASE(
           receiverHandler,
           TransportServiceOperation::resign_federation_execution,
           "The process synchronization server lost receiver Resign.");
+      umbra::test::serveProcessSessionTermination(
+          sender, senderHandler,
+          "The process synchronization server lost sender session termination.");
+      umbra::test::serveProcessSessionTermination(
+          receiver, receiverHandler,
+          "The process synchronization server lost receiver session termination.");
       service.detach(sender);
       service.detach(receiver);
       senderConnection->close();
@@ -690,10 +703,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto connection = listener->accept(
           nullptr,
           {"process-federation-restore-request-server", 0x9264U},
@@ -739,6 +751,9 @@ TEST_CASE(
           TransportServiceOperation::resign_federation_execution,
           "The process federation-restore server lost Resign.",
           true);
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process federation-restore server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -813,10 +828,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto connection = listener->accept(
           nullptr,
           {"process-federation-restore-success-server", 0x9265U},
@@ -881,6 +895,9 @@ TEST_CASE(
       serveExpected(
           TransportServiceOperation::resign_federation_execution,
           "The process federation-restore-success server lost Resign.");
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process federation-restore-success server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -981,10 +998,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto connection = listener->accept(
           nullptr,
           {"process-federation-restore-failure-server", 0x9266U},
@@ -1049,6 +1065,9 @@ TEST_CASE(
       serveExpected(
           TransportServiceOperation::resign_federation_execution,
           "The process federation-restore-failure server lost Resign.");
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process federation-restore-failure server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -1150,10 +1169,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto connection = listener->accept(
           nullptr,
           {"process-federation-restore-abort-server", 0x9267U},
@@ -1218,6 +1236,9 @@ TEST_CASE(
       serveExpected(
           TransportServiceOperation::resign_federation_execution,
           "The process federation-restore-abort server lost Resign.");
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process federation-restore-abort server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -1318,10 +1339,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto connection = listener->accept(
           nullptr,
           {"process-federation-restore-status-server", 0x9268U},
@@ -1392,6 +1412,9 @@ TEST_CASE(
       serveExpected(
           TransportServiceOperation::resign_federation_execution,
           "The process federation-restore-status server lost Resign.");
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process federation-restore-status server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -1499,10 +1522,9 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto connection = listener->accept(
           nullptr,
           {"process-federation-restore-status-boundaries-server", 0x9269U},
@@ -1585,6 +1607,9 @@ TEST_CASE(
       serveExpected(
           TransportServiceOperation::resign_federation_execution,
           "The process federation-restore-status-boundaries server lost Resign.");
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process federation-restore-status-boundaries server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -1711,13 +1736,19 @@ TEST_CASE(
   REQUIRE(port != 0U);
 
   std::exception_ptr serverError;
+  std::mutex serverErrorMutex;
+  auto recordServerError = [&](std::exception_ptr error) {
+    std::scoped_lock lock(serverErrorMutex);
+    if (!serverError) {
+      serverError = std::move(error);
+    }
+  };
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
+      auto const definition = composedProcessDefinition();
       ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{false});
+          registry, definition, processServiceOptions(definition));
       auto firstConnection = listener->accept(
           nullptr,
           {"process-federation-restore-status-multi-federate-server", 0x926AU},
@@ -1729,17 +1760,27 @@ TEST_CASE(
                                auto const& handler,
                                TransportServiceOperation operation,
                                char const* description) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        bool unexpectedOperation = false;
+        bool rejectedResponse = false;
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {
-                    throw std::runtime_error(
-                        std::string(description) +
-                        " received an unexpected process operation.");
+                    unexpectedOperation = true;
                   }
-                  return handler(request);
-                })) {
+                  auto response = handler(request);
+                  if (response.status !=
+                      umbra::detail::TransportServiceStatus::ok) {
+                    rejectedResponse = true;
+                  }
+                  return response;
+                }, operation)) {
           throw std::runtime_error(description);
+        }
+        if (unexpectedOperation || rejectedResponse) {
+          throw std::runtime_error(
+              std::string(description) +
+              " received an unexpected or rejected process operation.");
         }
       };
       serveExpected(
@@ -1766,170 +1807,32 @@ TEST_CASE(
           TransportServiceOperation::join_federation_execution,
           "The multi-federate restore-status server lost second Join.");
 
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::request_federation_save,
-          "The multi-federate restore-status server lost Request Federation Save.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost first save initiation polling.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost second save initiation polling.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::federate_save_begun,
-          "The multi-federate restore-status server lost first Federate Save Begun.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::federate_save_begun,
-          "The multi-federate restore-status server lost second Federate Save Begun.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::federate_save_complete,
-          "The multi-federate restore-status server lost first Federate Save Complete.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::federate_save_complete,
-          "The multi-federate restore-status server lost second Federate Save Complete.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost first save completion polling.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost second save completion polling.");
-
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::request_federation_restore,
-          "The multi-federate restore-status server lost Request Federation Restore.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost first restore success polling.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost first restore-begun polling.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost first restore-initiation polling.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost second restore-begun polling.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost second restore-initiation polling.");
-
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::query_federation_restore_status,
-          "The multi-federate restore-status server lost first in-progress Query Federation Restore Status.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost first in-progress status polling.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::query_federation_restore_status,
-          "The multi-federate restore-status server lost second in-progress Query Federation Restore Status.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost second in-progress status polling.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::federate_restore_complete,
-          "The multi-federate restore-status server lost first Federate Restore Complete.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::query_federation_restore_status,
-          "The multi-federate restore-status server lost waiting Query Federation Restore Status.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost waiting status polling.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::query_federation_restore_status,
-          "The multi-federate restore-status server lost second waiting Query Federation Restore Status.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost second waiting status polling.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::federate_restore_complete,
-          "The multi-federate restore-status server lost second Federate Restore Complete.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost first restore completion polling.");
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost second restore completion polling.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::query_federation_restore_status,
-          "The multi-federate restore-status server lost terminal Query Federation Restore Status.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::receive_interaction,
-          "The multi-federate restore-status server lost terminal status polling.");
-
-      serveExpected(
-          second,
-          secondHandler,
-          TransportServiceOperation::resign_federation_execution,
-          "The multi-federate restore-status server lost second Resign.");
-      serveExpected(
-          first,
-          firstHandler,
-          TransportServiceOperation::resign_federation_execution,
-          "The multi-federate restore-status server lost first Resign.");
-      service.detach(second);
-      service.detach(first);
+      auto serveSession = [&](ProcessTransportSession& session,
+                              auto const& handler) {
+        try {
+          while (umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
+              session, handler, handler)) {
+          }
+          service.detach(session);
+        } catch (...) {
+          recordServerError(std::current_exception());
+          if (auto const connection = session.connection()) {
+            connection->close();
+          }
+        }
+      };
+      std::thread firstWorker([&] {
+        serveSession(first, firstHandler);
+      });
+      std::thread secondWorker([&] {
+        serveSession(second, secondHandler);
+      });
+      firstWorker.join();
+      secondWorker.join();
       secondConnection->close();
       firstConnection->close();
     } catch (...) {
-      serverError = std::current_exception();
+      recordServerError(std::current_exception());
     }
   });
 

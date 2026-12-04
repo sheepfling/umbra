@@ -40,6 +40,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -332,6 +333,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -514,8 +519,11 @@ TEST_CASE(
       EmbeddedFederationRegistry registry;
       ProcessFederationServiceOptions options;
       options.serviceReportDirectory = reportDirectory;
+      auto federationDefinition = composedProcessDefinition();
+      umbra::test::configureProcessFomPreparation(
+          options, federationDefinition);
       ProcessFederationService service(
-          registry, composedProcessDefinition(), std::move(options));
+          registry, std::move(federationDefinition), std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"process-dimension-upper-bound-report-server", 0x9E09U},
@@ -524,7 +532,7 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serve = [&](TransportServiceOperation operation, char const* message) {
-        if (!umbra::test::servePrimaryProcessRequest(
+        if (!umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
                 session, handler,
                 [&](TransportServiceMessage const& request) {
                   if (request.operation != operation) {
@@ -559,6 +567,9 @@ TEST_CASE(
             "The dimension-upper-bound process server lost the reported GetDimensionUpperBound.");
       serve(TransportServiceOperation::resign_federation_execution,
             "The dimension-upper-bound process server lost Resign.");
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The dimension-upper-bound process server could not acknowledge termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -617,7 +628,7 @@ TEST_CASE(
     };
     auto const barQuantityValue = asAscii(barQuantity.toString());
     auto const expectedRecord = std::string{
-        R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentName":"Dimension upper bound","HLAargumentValue":25}],"HLAservice":"GetDimensionUpperBound","HLAsuppliedArguments":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
+        R"({"HLAserialNumber":0,"HLAreturnedArgument":[{"HLAargumentType":35,"HLAargumentValue":25}],"HLAservice":"GetDimensionUpperBound","HLAsuppliedArguments":[{"HLAargumentType":10,"HLAargumentName":"Dimension handle","HLAargumentValue":")" +
         barQuantityValue +
         R"("}],"HLAsuccessIndicator":true,"HLAexception":null})"};
     REQUIRE(readReport(reportFile) == initialText + expectedRecord);

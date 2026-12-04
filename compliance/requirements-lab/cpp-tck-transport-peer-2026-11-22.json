@@ -1,0 +1,199 @@
+{
+  "address": "tcp://127.0.0.1:54134",
+  "expected_connections": 4,
+  "connections": [
+    {
+      "new_session_request_hex": "0000001c800000000000000000000000800000000000000100000001",
+      "new_session_request_session_id": 0,
+      "new_session_status_hex": "0000001c000000000102030405060708800000000000000200000000",
+      "client_heartbeat_sequences": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "client_heartbeat_last_received_values": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      "peer_heartbeat_response_sequences": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "peer_heartbeat_response_to_values": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "peer_heartbeat_response_last_received_values": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      "first_heartbeat_elapsed_ms": 118,
+      "client_valid_sequence_numbers": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "strictly_increasing_sequence_numbers": true,
+      "close_request_hex": "000000180000000401020304050607088000000000000005",
+      "close_acknowledgement_hex": "000000180000000501020304050607080000000400000006",
+      "client_closed_after_acknowledgement": true,
+      "protocol_violations": []
+    },
+    {
+      "new_session_request_hex": "0000001c800000000000000000000000800000000000000100000001",
+      "new_session_request_session_id": 0,
+      "new_session_status_hex": "0000001c000000000102030405060708800000000000000200000000",
+      "client_heartbeat_sequences": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "client_heartbeat_last_received_values": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      "peer_heartbeat_response_sequences": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "peer_heartbeat_response_to_values": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "peer_heartbeat_response_last_received_values": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      "first_heartbeat_elapsed_ms": 113,
+      "client_valid_sequence_numbers": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "strictly_increasing_sequence_numbers": true,
+      "close_request_hex": "000000180000000401020304050607088000000000000005",
+      "close_acknowledgement_hex": "000000180000000501020304050607080000000400000006",
+      "client_closed_after_acknowledgement": true,
+      "protocol_violations": []
+    },
+    {
+      "new_session_request_hex": "0000001c800000000000000000000000800000000000000100000001",
+      "new_session_request_session_id": 0,
+      "new_session_status_hex": "0000001c000000000102030405060708800000000000000200000000",
+      "client_heartbeat_sequences": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "client_heartbeat_last_received_values": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      "peer_heartbeat_response_sequences": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "peer_heartbeat_response_to_values": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "peer_heartbeat_response_last_received_values": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      "first_heartbeat_elapsed_ms": 117,
+      "client_valid_sequence_numbers": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "strictly_increasing_sequence_numbers": true,
+      "close_request_hex": "000000180000000401020304050607088000000000000005",
+      "close_acknowledgement_hex": "000000180000000501020304050607080000000400000006",
+      "client_closed_after_acknowledgement": true,
+      "protocol_violations": []
+    },
+    {
+      "new_session_request_hex": "0000001c800000000000000000000000800000000000000100000001",
+      "new_session_request_session_id": 0,
+      "new_session_status_hex": "0000001c000000000102030405060708800000000000000200000000",
+      "client_heartbeat_sequences": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "client_heartbeat_last_received_values": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      "peer_heartbeat_response_sequences": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "peer_heartbeat_response_to_values": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "peer_heartbeat_response_last_received_values": [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      "first_heartbeat_elapsed_ms": 107,
+      "client_valid_sequence_numbers": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "strictly_increasing_sequence_numbers": true,
+      "close_request_hex": "000000180000000401020304050607088000000000000005",
+      "close_acknowledgement_hex": "000000180000000501020304050607080000000400000006",
+      "client_closed_after_acknowledgement": true,
+      "protocol_violations": []
+    }
+  ],
+  "failure": null
+}

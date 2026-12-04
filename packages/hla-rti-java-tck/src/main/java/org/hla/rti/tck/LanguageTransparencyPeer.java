@@ -3,6 +3,7 @@ package org.hla.rti.tck;
 import hla.rti1516_2025.CallbackModel;
 import hla.rti1516_2025.FederateAmbassador;
 import hla.rti1516_2025.FederateHandle;
+import hla.rti1516_2025.FederateHandleFactory;
 import hla.rti1516_2025.InteractionClassHandle;
 import hla.rti1516_2025.ParameterHandle;
 import hla.rti1516_2025.ParameterHandleValueMap;
@@ -81,7 +82,11 @@ public final class LanguageTransparencyPeer {
                continue;
             }
             String model = verifyRequest(rti, parameter, message);
-            String response = "JAVA-TO-CPP:" + model;
+            FederateHandle javaPeerHandle = rti.getFederateHandle(FEDERATE_NAME);
+            FederateHandle cppPeerHandle = rti.getFederateHandle(CPP_FEDERATE_NAME);
+            String response = "JAVA-TO-CPP:" + model + "|"
+               + encodeHex(encodeHandle(javaPeerHandle)) + "|"
+               + encodeHex(encodeHandle(cppPeerHandle));
             ParameterHandleValueMap responseParameters =
                rti.getParameterHandleValueMapFactory().create(1);
             responseParameters.put(parameter, response.getBytes(StandardCharsets.UTF_8));
@@ -155,22 +160,70 @@ public final class LanguageTransparencyPeer {
          ParameterHandle parameter,
          ReceivedInteraction message) throws Exception {
       String payload = new String(message.payload, StandardCharsets.UTF_8);
-      if (!payload.startsWith("CPP-TO-JAVA:")) {
+      String[] fields = payload.split("\\|", -1);
+      if (fields.length != 3 || !fields[0].startsWith("CPP-TO-JAVA:")) {
          throw new IllegalStateException("unexpected native interaction payload: " + payload);
       }
-      String model = payload.substring("CPP-TO-JAVA:".length());
+      String model = fields[0].substring("CPP-TO-JAVA:".length());
       String expectedTag = "cpp-tag:" + model;
       if (!expectedTag.equals(new String(message.tag, StandardCharsets.UTF_8))) {
          throw new IllegalStateException("native interaction tag did not cross the API boundary");
       }
-      if (!CPP_FEDERATE_NAME.equals(rti.getFederateName(message.producer))) {
+      FederateHandle cppPeerByName = rti.getFederateHandle(CPP_FEDERATE_NAME);
+      FederateHandle javaPeerByName = rti.getFederateHandle(FEDERATE_NAME);
+      if (cppPeerByName == null || javaPeerByName == null
+            || !CPP_FEDERATE_NAME.equals(rti.getFederateName(message.producer))
+            || !cppPeerByName.equals(message.producer)) {
          throw new IllegalStateException("native producer identity did not cross the API boundary");
       }
-      if (rti.getFederateHandle(CPP_FEDERATE_NAME) == null
-            || parameter == null) {
+      FederateHandleFactory handleFactory = rti.getFederateHandleFactory();
+      FederateHandle decodedCppPeer = handleFactory.decode(fromHex(fields[1]), 0);
+      FederateHandle decodedJavaPeer = handleFactory.decode(fromHex(fields[2]), 0);
+      if (!cppPeerByName.equals(decodedCppPeer)
+            || !javaPeerByName.equals(decodedJavaPeer)) {
+         throw new IllegalStateException(
+            "FederateHandle equality did not survive C++-to-Java encoding round trips");
+      }
+      if (parameter == null) {
          throw new IllegalStateException("native federate or parameter handle was unavailable");
       }
       return model;
+   }
+
+   private static byte[] encodeHandle(FederateHandle handle) throws Exception {
+      if (handle == null) {
+         throw new IllegalStateException("a joined federate handle was unavailable");
+      }
+      byte[] encoded = new byte[handle.encodedLength()];
+      handle.encode(encoded, 0);
+      return encoded;
+   }
+
+   private static String encodeHex(byte[] encoded) {
+      char[] digits = "0123456789abcdef".toCharArray();
+      char[] result = new char[encoded.length * 2];
+      for (int index = 0; index < encoded.length; ++index) {
+         int value = encoded[index] & 0xff;
+         result[index * 2] = digits[value >>> 4];
+         result[index * 2 + 1] = digits[value & 0x0f];
+      }
+      return new String(result);
+   }
+
+   private static byte[] fromHex(String encoded) {
+      if (encoded.length() % 2 != 0) {
+         throw new IllegalArgumentException("odd-length C++ federate handle encoding");
+      }
+      byte[] result = new byte[encoded.length() / 2];
+      for (int index = 0; index < result.length; ++index) {
+         int high = Character.digit(encoded.charAt(index * 2), 16);
+         int low = Character.digit(encoded.charAt(index * 2 + 1), 16);
+         if (high < 0 || low < 0) {
+            throw new IllegalArgumentException("non-hexadecimal C++ federate handle encoding");
+         }
+         result[index] = (byte) ((high << 4) | low);
+      }
+      return result;
    }
 
    private static final class ReceivedInteraction {

@@ -673,7 +673,8 @@ std::shared_ptr<ProcessTransportConnection> ProcessTransportListener::accept(
     ProcessTransportConnection::ForcedResignationHandler forcedResignationHandler,
     std::shared_ptr<RuntimeInstrumentation> instrumentation,
     std::shared_ptr<ProcessTransportSessionState> sessionState,
-    SessionStateResolver resolveSessionState) {
+    SessionStateResolver resolveSessionState,
+    std::function<void()> onPendingSocketAcceptedForTesting) {
   std::uintptr_t listeningSocket = kInvalidSocket;
   {
     std::scoped_lock lock(mutex_);
@@ -697,6 +698,9 @@ std::shared_ptr<ProcessTransportConnection> ProcessTransportListener::accept(
       closeSocket(acceptedSocket);
       throw;
     }
+  }
+  if (onPendingSocketAcceptedForTesting) {
+    onPendingSocketAcceptedForTesting();
   }
   auto closePendingSocket = [this, acceptedSocket, &tlsOwnsSocket] {
     std::scoped_lock lock(mutex_);
@@ -791,7 +795,12 @@ std::shared_ptr<ProcessTransportConnection> ProcessTransportListener::accept(
       }
       try {
         if (!sessionState) {
-          sessionState = std::make_shared<ProcessTransportSessionState>();
+          if (resolveSessionState) {
+            sessionState = resolveSessionState(0U);
+          }
+          if (!sessionState) {
+            sessionState = std::make_shared<ProcessTransportSessionState>();
+          }
         }
         auto const sessionId = nextTransportSessionId();
         sessionState->assignSessionId(sessionId);
@@ -892,6 +901,7 @@ void ProcessTransportListener::close() noexcept {
   std::scoped_lock lock(mutex_);
   auto const listeningSocket = nativeSocket_;
   nativeSocket_ = kInvalidSocket;
+  platform::interruptSocket(listeningSocket);
   closeSocket(listeningSocket);
   for (auto const pendingSocket : pendingSockets_) {
     if (address_.security == ProcessTransportAddress::Security::tls13) {

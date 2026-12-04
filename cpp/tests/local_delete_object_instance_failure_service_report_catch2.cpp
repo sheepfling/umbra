@@ -2,6 +2,7 @@
 
 #include "internal/fom/hla_names.hpp"
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -156,9 +157,7 @@ TEST_CASE(
   auto requester = makeRti();
   auto const federationName = nextFederationName();
   auto const restaurantFom =
-      (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-       "ieee1516.2-2025" / "resources" / "examples" /
-       "RestaurantFOMmodule-2025.xml")
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities()
           .wstring();
   auto const switchFom =
       (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "cpp" / "tests" / "data" /
@@ -170,10 +169,17 @@ TEST_CASE(
 
   REQUIRE_NOTHROW(owner->connect(ownerReports, HLA_EVOKED));
   REQUIRE_NOTHROW(requester->connect(requesterReports, HLA_EVOKED, configuration));
-  REQUIRE_NOTHROW(owner->createFederationExecution(
-      federationName,
-      std::vector<std::wstring>{restaurantFom, switchFom},
-      standard_hla::mom::integer64_time));
+  try {
+    owner->createFederationExecution(
+        federationName,
+        std::vector<std::wstring>{restaurantFom, switchFom},
+        standard_hla::mom::integer64_time);
+  } catch (rti1516_2025::Exception const& error) {
+    auto const name = error.name();
+    auto const message = error.what();
+    FAIL("RTI exception " + std::string(name.begin(), name.end()) + ": " +
+         std::string(message.begin(), message.end()));
+  }
   REQUIRE_NOTHROW(owner->joinFederationExecution(
       L"local-delete-failure-owner", L"owner", federationName));
   REQUIRE_NOTHROW(requester->joinFederationExecution(

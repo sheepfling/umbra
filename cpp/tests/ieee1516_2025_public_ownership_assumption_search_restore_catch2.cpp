@@ -198,17 +198,24 @@ TEST_CASE(
       REQUIRE(freshOwnerHandle == sourceOwnerHandle);
       REQUIRE(freshCandidateHandle == sourceCandidateHandle);
 
+      auto const freshCandidateObjectClass = candidate->getObjectClassHandle(
+          fixture_hla::fom::attribute_fixture_child);
+      auto const freshCandidateAttribute = candidate->getAttributeHandle(
+          freshCandidateObjectClass, fixture_hla::fixture::reliable_child);
+      REQUIRE(freshCandidateObjectClass.isValid());
+      REQUIRE(freshCandidateAttribute.isValid());
+      AttributeHandleSet const candidateAttributes{freshCandidateAttribute};
       auto const freshObjectClass = owner->getObjectClassHandle(
           fixture_hla::fom::attribute_fixture_child);
       auto const freshAttribute = owner->getAttributeHandle(
           freshObjectClass, fixture_hla::fixture::reliable_child);
-      REQUIRE(freshObjectClass == sourceObjectClass);
-      REQUIRE(freshAttribute == sourceAttribute);
-      AttributeHandleSet const attributes{freshAttribute};
+      REQUIRE(freshObjectClass.isValid());
+      REQUIRE(freshAttribute.isValid());
+      AttributeHandleSet const ownerAttributes{freshAttribute};
       REQUIRE_NOTHROW(candidate->subscribeObjectClassAttributes(
-          freshObjectClass, attributes));
+          freshCandidateObjectClass, candidateAttributes));
       REQUIRE_NOTHROW(candidate->publishObjectClassAttributes(
-          freshObjectClass, attributes));
+          freshCandidateObjectClass, candidateAttributes));
 
       if (callbackModel == rti1516_2025::HLA_IMMEDIATE) {
         REQUIRE_NOTHROW(owner->disableCallbacks());
@@ -244,11 +251,11 @@ TEST_CASE(
       auto const& assumption =
           candidateReports.attributeOwnershipAssumptionReports.front();
       REQUIRE(assumption.objectInstance == sourceObjectInstance);
-      REQUIRE(assumption.attributes == attributes);
+      REQUIRE(assumption.attributes == candidateAttributes);
       REQUIRE(variableLengthDataBytes(assumption.userSuppliedTag) ==
               assumptionTagBytes);
       REQUIRE_FALSE(candidate->isAttributeOwnedByFederate(
-          sourceObjectInstance, sourceAttribute));
+          sourceObjectInstance, freshCandidateAttribute));
 
       auto const restoredComplete = std::find(
           candidateReports.callbackOrder.begin(),
@@ -268,9 +275,9 @@ TEST_CASE(
       REQUIRE(candidateReports.attributeOwnershipAssumptionReports.size() == 1U);
 
       REQUIRE_NOTHROW(candidate->unpublishObjectClassAttributes(
-          freshObjectClass, attributes));
+          freshCandidateObjectClass, candidateAttributes));
       REQUIRE_NOTHROW(owner->unpublishObjectClassAttributes(
-          freshObjectClass, attributes));
+          freshObjectClass, ownerAttributes));
       REQUIRE_NOTHROW(owner->resignFederationExecution(
           CANCEL_THEN_DELETE_THEN_DIVEST));
       REQUIRE_NOTHROW(candidate->resignFederationExecution(NO_ACTION));

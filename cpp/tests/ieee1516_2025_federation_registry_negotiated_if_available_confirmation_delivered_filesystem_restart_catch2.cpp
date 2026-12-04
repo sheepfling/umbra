@@ -186,11 +186,15 @@ TEST_CASE(
       true,
       efficiencyOnly));
 
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedEfficiency.has_value());
+  std::set<std::uint64_t> const restartedEfficiencyOnly{*restartedEfficiency};
   auto restoredOwnerState = restarted.attributeOwnedByFederate(
       L"exercise",
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *efficiency);
+      *restartedEfficiency);
   REQUIRE(restoredOwnerState.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE(restoredOwnerState.ownedByRequestingFederate);
@@ -198,7 +202,7 @@ TEST_CASE(
       L"exercise",
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      efficiencyOnly,
+      restartedEfficiencyOnly,
       divestitureTag);
   REQUIRE(confirmed.status == umbra::detail::ConfirmDivestitureStatus::applied);
   REQUIRE(confirmed.notifications.size() == 1U);
@@ -210,12 +214,12 @@ TEST_CASE(
       notification.notificationId,
       notification.attributeHandles);
   REQUIRE(notificationDelivery.has_value());
-  REQUIRE(notificationDelivery->securedAttributeHandles == efficiencyOnly);
+  REQUIRE(notificationDelivery->securedAttributeHandles == restartedEfficiencyOnly);
   auto requesterOwnership = restarted.attributeOwnedByFederate(
       L"exercise",
       restartedRequester.membership->id,
       registered.objectInstanceHandle,
-      *efficiency);
+      *restartedEfficiency);
   REQUIRE(requesterOwnership.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE(requesterOwnership.ownedByRequestingFederate);

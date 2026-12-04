@@ -278,10 +278,10 @@ void scenarioServiceReportTimestampedDirectedInteraction(
       .appendElement(rti::HLAunicodeString{});
   returnedArgument.decode(report.parameters.at(reportParameters.at(4U)));
   require(
-      dynamic_cast<rti::HLAinteger32BE const&>(returnedArgument.get(0U)).get() == 33 &&
+      dynamic_cast<rti::HLAinteger32BE const&>(returnedArgument.get(0U)).get() == 62 &&
           dynamic_cast<rti::HLAunicodeString const&>(returnedArgument.get(1U)).get() ==
               L"Message retraction designator",
-      "Timestamped directed-interaction service report returned the wrong retraction argument");
+      "Timestamped directed-interaction service report returned the wrong composite retraction argument");
   auto const retractionText = retraction.toString();
   auto const retractionOpen = retractionText.find(L'(');
   auto const retractionClose = retractionText.find(L')');
@@ -291,19 +291,15 @@ void scenarioServiceReportTimestampedDirectedInteraction(
       "Timestamped directed-interaction retraction had no standard text payload");
   auto const momRetraction = dynamic_cast<rti::HLAunicodeString const&>(
       returnedArgument.get(2U)).get();
-  constexpr std::wstring_view momRetractionPrefix = L"\"MessageRetractionHandle<";
+  auto const expectedMomRetraction =
+      L"{\"retractionHandleIsValid\":true,\"handle\":\"MessageRetractionHandle<" +
+      retractionText.substr(
+          retractionOpen + 1U,
+          retractionClose - retractionOpen - 1U) +
+      L">\"}";
   require(
-      momRetraction.rfind(std::wstring{momRetractionPrefix}, 0U) == 0U &&
-          momRetraction.size() > momRetractionPrefix.size() + 1U &&
-          momRetraction[momRetraction.size() - 2U] == L'>' &&
-          momRetraction.back() == L'\"' &&
-          momRetraction.substr(
-              momRetractionPrefix.size(),
-              momRetraction.size() - momRetractionPrefix.size() - 2U) ==
-              retractionText.substr(
-                  retractionOpen + 1U,
-                  retractionClose - retractionOpen - 1U),
-      "Timestamped directed-interaction service report returned a mismatched retraction handle");
+      momRetraction == expectedMomRetraction,
+      "Timestamped directed-interaction service report returned a wrong or mismatched MessageRetractionReturn");
   rti::HLAunicodeString decodedException;
   decodedException.decode(report.parameters.at(reportParameters.at(5U)));
   require(

@@ -180,6 +180,10 @@ TEST_CASE(
       L"exercise", restartedRequester.membership->id);
   REQUIRE(restored.status ==
       umbra::detail::FederationRestoreControlStatus::applied);
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedEfficiency.has_value());
+  std::set<std::uint64_t> const restartedEfficiencyOnly{*restartedEfficiency};
   REQUIRE(restored.ownershipAcquisitionWorkItems.size() == 1U);
   auto const& restoredWork = restored.ownershipAcquisitionWorkItems.front();
   REQUIRE(restoredWork.kind ==
@@ -188,7 +192,7 @@ TEST_CASE(
   REQUIRE(restoredWork.receivingFederateId == restartedOwner.membership->id);
   REQUIRE(restoredWork.objectInstanceHandle == registered.objectInstanceHandle);
   REQUIRE(restoredWork.requestId == savedRequest.requestId);
-  REQUIRE(restoredWork.attributeHandles == efficiencyOnly);
+  REQUIRE(restoredWork.attributeHandles == restartedEfficiencyOnly);
   REQUIRE(restoredWork.userSuppliedTag == acquisitionTag);
   REQUIRE(restoredWork.candidateIsIfAvailable);
 
@@ -196,7 +200,7 @@ TEST_CASE(
       L"exercise",
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *efficiency);
+      *restartedEfficiency);
   REQUIRE(restoredOwnerState.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE(restoredOwnerState.ownedByRequestingFederate);
@@ -210,20 +214,20 @@ TEST_CASE(
       restoredWork.attributeHandles);
   REQUIRE(confirmation.has_value());
   REQUIRE(confirmation->objectInstanceHandle == registered.objectInstanceHandle);
-  REQUIRE(confirmation->releasedAttributeHandles == efficiencyOnly);
+  REQUIRE(confirmation->releasedAttributeHandles == restartedEfficiencyOnly);
 
   auto confirmed = restarted.planConfirmDivestiture(
       L"exercise",
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      efficiencyOnly,
+      restartedEfficiencyOnly,
       divestitureTag);
   REQUIRE(confirmed.status == umbra::detail::ConfirmDivestitureStatus::applied);
   REQUIRE(confirmed.notifications.size() == 1U);
   auto const& notification = confirmed.notifications.front();
   REQUIRE(notification.receivingFederateId == restartedRequester.membership->id);
   REQUIRE(notification.objectInstanceHandle == registered.objectInstanceHandle);
-  REQUIRE(notification.attributeHandles == efficiencyOnly);
+  REQUIRE(notification.attributeHandles == restartedEfficiencyOnly);
   auto notificationDelivery = restarted.beginConfirmDivestitureNotification(
       L"exercise",
       restartedRequester.membership->id,
@@ -231,13 +235,13 @@ TEST_CASE(
       notification.notificationId,
       notification.attributeHandles);
   REQUIRE(notificationDelivery.has_value());
-  REQUIRE(notificationDelivery->securedAttributeHandles == efficiencyOnly);
+  REQUIRE(notificationDelivery->securedAttributeHandles == restartedEfficiencyOnly);
 
   auto requesterOwnership = restarted.attributeOwnedByFederate(
       L"exercise",
       restartedRequester.membership->id,
       registered.objectInstanceHandle,
-      *efficiency);
+      *restartedEfficiency);
   REQUIRE(requesterOwnership.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE(requesterOwnership.ownedByRequestingFederate);

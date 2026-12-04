@@ -25,6 +25,12 @@ using AuthorizerFactoryProviderEntryPoint =
 [[nodiscard]] AuthorizerFactoryProviderResult
 makeAuthorizerFactoryFromProviderLibrary(std::wstring const& serviceName);
 
+// Shared factory selection for the RTI runtime and the library-level
+// AuthorizerFactoryFactory API. An absent/unsupported provider delegates to
+// the standard HLAauthorizer factory.
+[[nodiscard]] std::unique_ptr<rti1516_2025::AuthorizerFactory>
+resolveAuthorizerFactoryForServiceName(std::wstring const& serviceName);
+
 }  // namespace umbra::detail
 
 #if defined(_WIN32)

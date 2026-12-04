@@ -433,7 +433,7 @@ TEST_CASE(
       requester->queryAttributeOwnership(objectInstance, queriedAttributes));
   REQUIRE_NOTHROW(owner->deleteObjectInstance(objectInstance, deletionTag));
   REQUIRE(requester->evokeMultipleCallbacks(0.0, 0.0));
-  REQUIRE(requester->evokeMultipleCallbacks(0.0, 0.0));
+  REQUIRE_FALSE(requester->evokeMultipleCallbacks(0.0, 0.0));
   REQUIRE_FALSE(requester->evokeMultipleCallbacks(0.0, 0.0));
   REQUIRE(requesterReports.attributeOwnershipReports.size() == 2U);
   REQUIRE(requesterReports.objectRemovalReports.size() == 1U);
@@ -645,9 +645,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry,
-          composedProcessOwnershipDefinition());
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{});
       auto connection = listener->accept(
           nullptr,
           {"process-ownership-check-server", 0xA701U},
@@ -684,6 +687,10 @@ TEST_CASE(
       serveExpected(TransportServiceOperation::is_attribute_owned_by_federate);
       serveExpected(TransportServiceOperation::is_attribute_owned_by_federate);
       serveExpected(TransportServiceOperation::resign_federation_execution);
+      umbra::test::serveProcessSessionTermination(
+          session,
+          handler,
+          "The process ownership-check server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -768,9 +775,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry,
-          composedProcessOwnershipDefinition());
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{});
       auto connection = listener->accept(
           nullptr,
           {"process-ownership-query-server", 0xA702U},
@@ -808,6 +818,10 @@ TEST_CASE(
       serveExpected(TransportServiceOperation::receive_interaction);
       serveExpected(TransportServiceOperation::receive_interaction);
       serveExpected(TransportServiceOperation::resign_federation_execution);
+      umbra::test::serveProcessSessionTermination(
+          session,
+          handler,
+          "The process ownership-query server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -911,8 +925,12 @@ TEST_CASE(
       EmbeddedFederationRegistry registry;
       umbra::detail::ProcessFederationServiceOptions options;
       options.serviceReportDirectory = reportDirectory;
-      ProcessFederationService service(
-          registry, composedProcessOwnershipDefinition(), std::move(options));
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              std::move(options));
       auto connection = listener->accept(
           nullptr,
           {"process-rti-owned-query-server", 0xA703U},
@@ -952,6 +970,10 @@ TEST_CASE(
         throw std::runtime_error(
             "The process RTI-owned query server did not receive Resign.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session,
+          handler,
+          "The process RTI-owned query server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -1046,8 +1068,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry, composedProcessOwnershipDefinition());
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{});
       auto connection = listener->accept(
           nullptr,
           {"process-ownership-transition-server", 0xA705U},
@@ -1089,6 +1115,10 @@ TEST_CASE(
         throw std::runtime_error(
             "The process ownership-transition server did not receive Resign.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session,
+          handler,
+          "The process ownership-transition server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {
@@ -1180,8 +1210,12 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry, composedProcessOwnershipDefinition());
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{});
       auto ownerConnection = listener->accept(
           nullptr,
           {"process-ownership-acquisition-query-server", 0xA70BU},
@@ -1314,6 +1348,14 @@ TEST_CASE(
           ownerSession, ownerHandler,
           TransportServiceOperation::resign_federation_execution,
           "The process acquisition-query server lost owner Resign.");
+      umbra::test::serveProcessSessionTermination(
+          acquirerSession,
+          acquirerHandler,
+          "The process acquisition-query server lost acquirer termination.");
+      umbra::test::serveProcessSessionTermination(
+          ownerSession,
+          ownerHandler,
+          "The process acquisition-query server lost owner termination.");
       service.detach(acquirerSession);
       service.detach(ownerSession);
       acquirerConnection->close();
@@ -1497,9 +1539,13 @@ void runCompetingProcessIfAvailableOwnershipCase(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry, composedProcessOwnershipDefinition(),
-          ProcessFederationServiceOptions{callbackModel == HLA_IMMEDIATE});
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{
+                  callbackModel == HLA_IMMEDIATE});
       auto ownerConnection = listener->accept(
           nullptr, {"process-competing-ownership-server", 0xA70DU},
           [](std::wstring) {}, [](std::wstring) { return false; });
@@ -1558,6 +1604,16 @@ void runCompetingProcessIfAvailableOwnershipCase(
           }
         } catch (...) {
           workerError = std::current_exception();
+        }
+        if (!workerError) {
+          try {
+            umbra::test::serveProcessSessionTermination(
+                session,
+                handler,
+                "The competing-acquisition server lost session termination.");
+          } catch (...) {
+            workerError = std::current_exception();
+          }
         }
         try {
           service.detach(session);
@@ -1852,9 +1908,13 @@ void runMixedProcessIfAvailableOwnershipCase(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry, composedProcessOwnershipDefinition(),
-          ProcessFederationServiceOptions{callbackModel == HLA_IMMEDIATE});
+      ProcessFederationService service =
+          umbra::test::makePreparedProcessFederationService<
+              ProcessFederationService>(
+              registry,
+              composedProcessOwnershipDefinition(),
+              ProcessFederationServiceOptions{
+                  callbackModel == HLA_IMMEDIATE});
       auto ownerConnection = listener->accept(
           nullptr, {"process-mixed-ownership-server", 0xA710U},
           [](std::wstring) {}, [](std::wstring) { return false; });
@@ -1908,6 +1968,16 @@ void runMixedProcessIfAvailableOwnershipCase(
           }
         } catch (...) {
           workerError = std::current_exception();
+        }
+        if (!workerError) {
+          try {
+            umbra::test::serveProcessSessionTermination(
+                session,
+                handler,
+                "The mixed-attribute server lost session termination.");
+          } catch (...) {
+            workerError = std::current_exception();
+          }
         }
         try {
           service.detach(session);

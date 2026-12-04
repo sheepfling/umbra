@@ -1261,6 +1261,7 @@ def run_python_integrity_checks(arguments: argparse.Namespace) -> None:
             str(REPOSITORY_ROOT),
         ],
         [sys.executable, "tools/verify_ieee_headers.py"],
+        [sys.executable, "tools/verify_ieee_protocol_definitions.py"],
         [sys.executable, "tools/verify_ieee_exception_binding.py"],
         [sys.executable, "tools/verify_python_surface_report.py"],
         [sys.executable, "tools/run_cpp_tck_regression.py"],

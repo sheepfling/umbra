@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -136,9 +137,7 @@ TEST_CASE(
   auto receiver = makeRti();
   auto const federationName = nextFederationName();
   auto const restaurantFom =
-      (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-       "ieee1516.2-2025" / "resources" / "examples" /
-       "RestaurantFOMmodule-2025.xml")
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities()
           .wstring();
   auto const switchFom =
       (std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "cpp" / "tests" / "data" /
@@ -215,7 +214,7 @@ TEST_CASE(
       1U,
       validObjectValue,
       "\"4\"",
-      "InvalidLogicalTime: A timestamped service is earlier than the sender\\'s applicable logical-time-plus-lookahead floor.");
+      "InvalidLogicalTime: A timestamped service is earlier than the sender's applicable logical-time-plus-lookahead floor.");
   REQUIRE_THROWS_AS(
       publisher->deleteObjectInstance(
           objectInstance,

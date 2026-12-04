@@ -217,7 +217,7 @@ TEST_CASE(
   REQUIRE_NOTHROW(receiver->timeAdvanceRequest(
       rti1516_2025::HLAinteger64Time(5)));
   REQUIRE_NOTHROW(publisher->timeAdvanceRequest(
-      rti1516_2025::HLAinteger64Time(4)));
+      rti1516_2025::HLAinteger64Time(5)));
   drainCallbacks(*publisher);
   drainCallbacks(*receiver);
   REQUIRE(receiverReports.timestampedInteractionReports.size() == 1U);

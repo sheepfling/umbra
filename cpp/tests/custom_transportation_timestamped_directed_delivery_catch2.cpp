@@ -247,7 +247,7 @@ TEST_CASE(
       target,
       ParameterHandleValueMap{},
       VariableLengthData{},
-      rti1516_2025::HLAinteger64Time(6)));
+      rti1516_2025::HLAinteger64Time(8)));
   REQUIRE_NOTHROW(owner->queryLogicalTime(logicalTime));
   REQUIRE(logicalTime.getTime() == 5);
 

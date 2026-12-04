@@ -105,6 +105,10 @@ TEST_CASE(
       owner->retract(deletion),
       rti1516_2025::MessageCanNoLongerBeRetracted);
 
+  REQUIRE_NOTHROW(owner->timeAdvanceRequest(
+      rti1516_2025::HLAinteger64Time(6)));
+  while (owner->evokeCallback(0.0)) {
+  }
   REQUIRE_NOTHROW(owner->reserveObjectInstanceName(objectName));
   REQUIRE_FALSE(owner->evokeCallback(0.0));
   ObjectInstanceHandle replacement;

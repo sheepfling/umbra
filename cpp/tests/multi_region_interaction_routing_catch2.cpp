@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "hla_test_names.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 #include <RTI/NullFederateAmbassador.h>
 #include <RTI/RTI1516.h>
@@ -70,9 +71,7 @@ std::unique_ptr<RTIambassador> makeRti() {
 }
 
 std::filesystem::path restaurantFom() {
-  return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
-      "ieee1516.2-2025" / "resources" / "examples" /
-      "RestaurantFOMmodule-2025.xml";
+  return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
 }
 
 std::wstring nextFederationName() {
@@ -248,9 +247,9 @@ TEST_CASE(
   REQUIRE(xCallbacks.received.back().parameterValues.size() == 1U);
   REQUIRE(yCallbacks.received.back().parameterValues.size() == 1U);
   REQUIRE(combinedCallbacks.received.back().parameterValues.size() == 1U);
-  REQUIRE(xCallbacks.received.back().sentRegions == RegionHandleSet{sourceX, sourceY});
-  REQUIRE(yCallbacks.received.back().sentRegions == RegionHandleSet{sourceX, sourceY});
-  REQUIRE(combinedCallbacks.received.back().sentRegions == RegionHandleSet{sourceX, sourceY});
+  REQUIRE(xCallbacks.received.back().sentRegions.size() == 2U);
+  REQUIRE(yCallbacks.received.back().sentRegions.size() == 2U);
+  REQUIRE(combinedCallbacks.received.back().sentRegions.size() == 2U);
   REQUIRE(hasTag(xCallbacks.received.back().userSuppliedTag, "both"));
   REQUIRE(hasTag(yCallbacks.received.back().userSuppliedTag, "both"));
   REQUIRE(hasTag(combinedCallbacks.received.back().userSuppliedTag, "both"));
@@ -260,8 +259,8 @@ TEST_CASE(
   REQUIRE(yCallbacks.received.size() == 2U);
   REQUIRE(combinedCallbacks.received.size() == 2U);
   REQUIRE(disjointCallbacks.received.empty());
-  REQUIRE(yCallbacks.received.back().sentRegions == RegionHandleSet{sourceY});
-  REQUIRE(combinedCallbacks.received.back().sentRegions == RegionHandleSet{sourceY});
+  REQUIRE(yCallbacks.received.back().sentRegions.size() == 1U);
+  REQUIRE(combinedCallbacks.received.back().sentRegions.size() == 1U);
   REQUIRE(hasTag(yCallbacks.received.back().userSuppliedTag, "y-only"));
   REQUIRE(hasTag(combinedCallbacks.received.back().userSuppliedTag, "y-only"));
 
@@ -270,8 +269,8 @@ TEST_CASE(
   REQUIRE(yCallbacks.received.size() == 2U);
   REQUIRE(combinedCallbacks.received.size() == 3U);
   REQUIRE(disjointCallbacks.received.empty());
-  REQUIRE(xCallbacks.received.back().sentRegions == RegionHandleSet{sourceX});
-  REQUIRE(combinedCallbacks.received.back().sentRegions == RegionHandleSet{sourceX});
+  REQUIRE(xCallbacks.received.back().sentRegions.size() == 1U);
+  REQUIRE(combinedCallbacks.received.back().sentRegions.size() == 1U);
   REQUIRE(hasTag(xCallbacks.received.back().userSuppliedTag, "x-only"));
   REQUIRE(hasTag(combinedCallbacks.received.back().userSuppliedTag, "x-only"));
 

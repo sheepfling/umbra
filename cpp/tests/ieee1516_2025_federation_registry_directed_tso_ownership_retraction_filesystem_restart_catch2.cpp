@@ -213,10 +213,11 @@ TEST_CASE(
   REQUIRE(restartedInteractionClass);
   REQUIRE(restartedMarker);
   REQUIRE(restartedPrivilege);
-  REQUIRE(*restartedObjectClass == *objectClass);
-  REQUIRE(*restartedInteractionClass == *interactionClass);
-  REQUIRE(*restartedMarker == *marker);
-  REQUIRE(*restartedPrivilege == *privilegeToDelete);
+  std::set<std::uint64_t> const restartedOwnershipTargetAttributes{
+      *restartedMarker, *restartedPrivilege};
+  // Handle values are opaque and are not required to survive construction of
+  // an independent registry. Exercise restored state through handles resolved
+  // from the restarted FOM above instead of comparing numeric identities.
 
   auto restoredBeforeHandoff = restarted.planReceiveOrderDirectedInteraction(
       L"exercise", publisherId, registered.objectInstanceHandle,
@@ -230,7 +231,7 @@ TEST_CASE(
       't', 's', 'o', '-', 'o', 'w', 'n', 'e', 'r'};
   auto acquisition = restarted.planAttributeOwnershipAcquisition(
       L"exercise", handoffOwnerId, registered.objectInstanceHandle,
-      ownershipTargetAttributes, acquisitionTag);
+      restartedOwnershipTargetAttributes, acquisitionTag);
   REQUIRE(acquisition.status ==
       umbra::detail::AttributeOwnershipAcquisitionStatus::applied);
   REQUIRE(acquisition.workItems.size() == 1U);
@@ -244,7 +245,7 @@ TEST_CASE(
   REQUIRE(releaseDelivery);
   auto divestiture = restarted.planAttributeOwnershipDivestitureIfWanted(
       L"exercise", initialOwnerId, registered.objectInstanceHandle,
-      ownershipTargetAttributes, acquisitionTag);
+      restartedOwnershipTargetAttributes, acquisitionTag);
   REQUIRE(divestiture.status ==
       umbra::detail::AttributeOwnershipDivestitureIfWantedStatus::applied);
   REQUIRE(divestiture.notifications.size() == 1U);
@@ -252,7 +253,7 @@ TEST_CASE(
   auto notificationDelivery =
       restarted.beginAttributeOwnershipDivestitureIfWantedNotification(
           L"exercise", handoffOwnerId, registered.objectInstanceHandle,
-          notification.notificationId, ownershipTargetAttributes);
+          notification.notificationId, restartedOwnershipTargetAttributes);
   REQUIRE(notificationDelivery);
 
   auto handedOffRoute = restarted.planReceiveOrderDirectedInteraction(

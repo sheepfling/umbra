@@ -120,6 +120,9 @@ using umbra::detail::TransportServiceOperation;
       EmbeddedFederationRegistry registry;
       ProcessFederationServiceOptions options;
       options.serviceReportDirectory = reportDirectory;
+      auto federationDefinition = composedProcessDefinition();
+      umbra::test::configureProcessFomPreparation(
+          options, federationDefinition);
       options.failAfterJoinedFederateMomDiscoveryQueuedForTesting =
           [&](std::uint64_t, std::uint64_t) {
             return failNextJoinedMomDiscovery.exchange(
@@ -131,7 +134,7 @@ using umbra::detail::TransportServiceOperation;
                 false, std::memory_order_acq_rel);
           };
       ProcessFederationService service(
-          registry, composedProcessDefinition(), std::move(options));
+          registry, std::move(federationDefinition), std::move(options));
       auto serveExpected = [&](ProcessTransportSession& session,
                                auto const& handler,
                                TransportServiceOperation operation,
@@ -232,6 +235,10 @@ using umbra::detail::TransportServiceOperation;
                 "The process MOM lifecycle server lost the retry announcement delivery or final subject Resign.");
           }
         }
+        umbra::test::serveProcessSessionTermination(
+            subjectSession,
+            subjectHandler,
+            "The process MOM lifecycle server lost subject session termination.");
       } catch (...) {
         observerConnection->close();
         if (observerServer.joinable()) {

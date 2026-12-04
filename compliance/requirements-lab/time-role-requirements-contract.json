@@ -111,7 +111,7 @@
         "cpp/tests/ieee1516_2025_time_constrained_no_argument_service_report_file_catch2.cpp::Embedded service reporting records callback-gated no-argument time-constrained services",
         "cpp/tests/ieee1516_2025_timestamped_regional_request_provider_response_catch2.cpp::Embedded regional Request Attribute Value Update supports a timestamped provider response",
         "cpp/tests/ieee1516_2025_timestamped_object_class_request_provider_response_catch2.cpp::Embedded object-class Request Attribute Value Update supports a timestamped provider response under HLA_EVOKED and HLA_IMMEDIATE",
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable"
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order"
       ]
     },
     {
@@ -133,7 +133,7 @@
         "cpp/tests/ieee1516_2025_restore_pending_time_role_callbacks_catch2.cpp::Embedded federation restore rebinds mixed pending time-role callbacks per member",
         "cpp/tests/ieee1516_2025_timestamped_regional_request_provider_response_catch2.cpp::Embedded regional Request Attribute Value Update supports a timestamped provider response",
         "cpp/tests/ieee1516_2025_timestamped_object_class_request_provider_response_catch2.cpp::Embedded object-class Request Attribute Value Update supports a timestamped provider response under HLA_EVOKED and HLA_IMMEDIATE",
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable"
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order"
       ]
     },
     {
@@ -151,7 +151,7 @@
         "cpp/tests/timestamped_default_region_attribute_reenable_catch2.cpp::Embedded timestamped default-region attribute update survives time-constrained re-enable",
         "cpp/tests/ieee1516_2025_timestamped_regional_attribute_update_reenable_catch2.cpp::Embedded timestamped regional attribute update survives time-constrained re-enable",
         "cpp/tests/ieee1516_2025_time_constrained_no_argument_service_report_file_catch2.cpp::Embedded service reporting records callback-gated no-argument time-constrained services",
-        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Embedded ordinary timestamped attribute update survives time-constrained re-enable"
+        "cpp/tests/timestamped_attribute_update_reenable_catch2.cpp::Disabling time constrained delivers the queued timestamped update as receive order"
       ]
     },
     {

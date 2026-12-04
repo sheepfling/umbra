@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import errno
 import json
 import os
 import select
@@ -18,6 +19,15 @@ from pathlib import Path
 
 SCENARIO = "cpp-tck.websocket-transport-support"
 HTTP_HEADER_END = b"\r\n\r\n"
+
+
+def is_expected_peer_close(error: OSError) -> bool:
+    return (
+        isinstance(error, (ConnectionAbortedError, ConnectionResetError))
+        or getattr(error, "winerror", None) in {10053, 10054}
+        or getattr(error, "errno", None)
+        in {errno.ECONNABORTED, errno.ECONNRESET}
+    )
 
 
 class _FrameInspector:
@@ -80,7 +90,8 @@ class _WebSocketForwarder(socketserver.BaseRequestHandler):
                     try:
                         payload = source.recv(65536)
                     except OSError as error:
-                        server.errors.append(str(error))
+                        if not is_expected_peer_close(error):
+                            server.errors.append(str(error))
                         return
                     if not payload:
                         return
@@ -90,7 +101,8 @@ class _WebSocketForwarder(socketserver.BaseRequestHandler):
                     try:
                         destination.sendall(payload)
                     except OSError as error:
-                        server.errors.append(str(error))
+                        if not is_expected_peer_close(error):
+                            server.errors.append(str(error))
                         return
 
 

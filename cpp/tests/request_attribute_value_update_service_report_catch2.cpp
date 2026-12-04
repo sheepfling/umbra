@@ -303,9 +303,21 @@ TEST_CASE(
 
   auto const ownerObjectValue = ascii(ownerObject.toString());
   auto const baseClassValue = ascii(baseClass.toString());
-  auto const attributeValues =
-      std::string{"[\""} + ascii(reliableBaseA.toString()) +
-      R"(",")" + ascii(reliableBaseB.toString()) + "\"]";
+  auto const attributeValues = [&] {
+    std::string values{"["};
+    bool first = true;
+    for (auto const attribute : requestAttributes) {
+      if (!first) {
+        values.push_back(',');
+      }
+      first = false;
+      values.push_back('"');
+      values += ascii(attribute.toString());
+      values.push_back('"');
+    }
+    values.push_back(']');
+    return values;
+  }();
   auto const objectTagBytes = std::vector<unsigned char>{'o', 'b', 'j'};
   auto const classTagBytes = std::vector<unsigned char>{'c', 'l', 's'};
   VariableLengthData const objectTag(

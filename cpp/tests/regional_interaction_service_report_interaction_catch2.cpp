@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include "restaurant_fom_test_fixture.hpp"
 
 #include "internal/fom/hla_names.hpp"
 #include "hla_test_names.hpp"
@@ -145,7 +146,9 @@ TEST_CASE(
   auto receiver = makeRti();
   auto observer = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule =
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities()
+          .wstring();
   unsigned char const parameterBytes[] = {0x01, 0x02};
   unsigned char const tagBytes[] = {'r', 'e', 'g'};
   VariableLengthData const parameterValue(parameterBytes, sizeof(parameterBytes));

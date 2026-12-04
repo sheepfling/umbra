@@ -44,6 +44,7 @@
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/time/reference_time_selection.hpp"
 #include "internal/handles/attribute_handle.hpp"
 #include "internal/handles/dimension_handle.hpp"
@@ -368,7 +369,7 @@ FederationDefinition composedProcessDefinition(
           FomModuleKind::mim,
           L"urn:umbra:test:public-process-mim"),
       validatedProcessModule(
-          processResourcePath("examples/RestaurantFOMmodule-2025.xml"),
+          umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities(),
           FomModuleKind::fom,
           L"urn:umbra:test:public-process-restaurant"),
   };
@@ -1169,7 +1170,7 @@ void verifyTimestampedDeleteObjectInstanceProcessScenario(
                 .addressUsed);
     senderRti->createFederationExecution(
         federationName,
-        processResourcePath("examples/RestaurantFOMmodule-2025.xml").wstring(),
+        umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities().wstring(),
         L"HLAinteger64Time");
     senderRti->joinFederationExecution(
         L"public-process-timestamped-delete-sender",

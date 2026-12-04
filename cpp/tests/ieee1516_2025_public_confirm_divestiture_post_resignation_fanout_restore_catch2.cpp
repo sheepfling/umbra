@@ -420,10 +420,10 @@ TEST_CASE(
           freshRequesterAClass, fixture_hla::fixture::reliable_base_a);
       auto const freshRequesterBAttribute = requesterB->getAttributeHandle(
           freshRequesterBClass, fixture_hla::fixture::reliable_base_b);
-      REQUIRE(freshObjectClass == sourceObjectClass);
-      REQUIRE(freshAttributeA == sourceAttributeA);
-      REQUIRE(freshAttributeB == sourceAttributeB);
-      REQUIRE(freshAttributeC == sourceAttributeC);
+      REQUIRE(freshObjectClass.isValid());
+      REQUIRE(freshAttributeA.isValid());
+      REQUIRE(freshAttributeB.isValid());
+      REQUIRE(freshAttributeC.isValid());
       REQUIRE_NOTHROW(owner->publishObjectClassAttributes(
           freshObjectClass,
           AttributeHandleSet{freshAttributeA, freshAttributeB}));

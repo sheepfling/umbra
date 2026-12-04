@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.resign-delete-then-divest-privilege-epoch/evoked" time="0.178">
+  </testcase>
+  <testcase name="cpp-tck.resign-delete-then-divest-privilege-epoch/immediate" time="0.22">
+  </testcase>
+</testsuite>

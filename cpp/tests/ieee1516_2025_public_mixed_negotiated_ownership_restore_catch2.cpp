@@ -124,9 +124,9 @@ TEST_CASE(
     auto const initialReportText = readTextFile(sourceReportFile);
 
     sourceObjectClass = owner->getObjectClassHandle(
-        L"HLAobjectRoot.UmbraAttributeFixtureBase.UmbraAttributeFixtureChild");
-    sourceEfficiency = owner->getAttributeHandle(sourceObjectClass, L"ReliableBaseA");
-    sourceCheerfulness = owner->getAttributeHandle(sourceObjectClass, L"ReliableBaseB");
+        fixture_hla::fom::attribute_fixture_child);
+    sourceEfficiency = owner->getAttributeHandle(sourceObjectClass, fixture_hla::fixture::reliable_base_a);
+    sourceCheerfulness = owner->getAttributeHandle(sourceObjectClass, fixture_hla::fixture::reliable_base_b);
     REQUIRE(sourceObjectClass.isValid());
     REQUIRE(sourceEfficiency.isValid());
     REQUIRE(sourceCheerfulness.isValid());
@@ -310,6 +310,15 @@ TEST_CASE(
     REQUIRE(freshOwnerHandle == sourceOwnerHandle);
     suppressDeclarationRelevanceAdvisories(*owner);
     suppressDeclarationRelevanceAdvisories(*requester);
+    auto const freshObjectClass = owner->getObjectClassHandle(
+        fixture_hla::fom::attribute_fixture_child);
+    auto const freshEfficiency = owner->getAttributeHandle(
+        freshObjectClass, fixture_hla::fixture::reliable_base_a);
+    auto const freshCheerfulness = owner->getAttributeHandle(
+        freshObjectClass, fixture_hla::fixture::reliable_base_b);
+    REQUIRE(freshObjectClass.isValid());
+    REQUIRE(freshEfficiency.isValid());
+    REQUIRE(freshCheerfulness.isValid());
 
     auto const filesAfterFreshJoin = serviceReportFiles(reportDirectory.path());
     REQUIRE(filesAfterFreshJoin.size() == 2U);
@@ -320,7 +329,7 @@ TEST_CASE(
         : filesAfterFreshJoin.front();
     REQUIRE(freshReportFile != sourceReportFile);
     auto const freshInitialReportText = readTextFile(freshReportFile);
-    AttributeHandleSet const mixedAttributes{sourceEfficiency, sourceCheerfulness};
+    AttributeHandleSet const mixedAttributes{freshEfficiency, freshCheerfulness};
 
     if (callbackModel == rti1516_2025::HLA_IMMEDIATE) {
       REQUIRE_NOTHROW(owner->disableCallbacks());
@@ -353,13 +362,13 @@ TEST_CASE(
         ownerReports.divestitureConfirmationReports.begin(),
         ownerReports.divestitureConfirmationReports.end(),
         [&](auto const& report) {
-          return report.attributes == AttributeHandleSet{sourceEfficiency};
+          return report.attributes == AttributeHandleSet{freshEfficiency};
         });
     auto const restoredIfAvailableConfirmation = std::find_if(
         ownerReports.divestitureConfirmationReports.begin(),
         ownerReports.divestitureConfirmationReports.end(),
         [&](auto const& report) {
-          return report.attributes == AttributeHandleSet{sourceCheerfulness};
+          return report.attributes == AttributeHandleSet{freshCheerfulness};
         });
     REQUIRE(restoredRegularConfirmation !=
             ownerReports.divestitureConfirmationReports.end());
@@ -376,13 +385,13 @@ TEST_CASE(
     REQUIRE_NOTHROW(owner->confirmDivestiture(
         sourceObjectInstance, mixedAttributes, confirmationTag));
     REQUIRE_FALSE(owner->isAttributeOwnedByFederate(
-        sourceObjectInstance, sourceEfficiency));
+        sourceObjectInstance, freshEfficiency));
     REQUIRE_FALSE(owner->isAttributeOwnedByFederate(
-        sourceObjectInstance, sourceCheerfulness));
+        sourceObjectInstance, freshCheerfulness));
     REQUIRE(requester->isAttributeOwnedByFederate(
-        sourceObjectInstance, sourceEfficiency));
+        sourceObjectInstance, freshEfficiency));
     REQUIRE(requester->isAttributeOwnedByFederate(
-        sourceObjectInstance, sourceCheerfulness));
+        sourceObjectInstance, freshCheerfulness));
     if (callbackModel == rti1516_2025::HLA_EVOKED) {
       REQUIRE(requesterReports.attributeOwnershipAcquisitionReports.empty());
     }
@@ -409,7 +418,7 @@ TEST_CASE(
             std::string::npos);
 
     REQUIRE_NOTHROW(requester->unpublishObjectClassAttributes(
-        sourceObjectClass, mixedAttributes));
+        freshObjectClass, mixedAttributes));
     REQUIRE_NOTHROW(owner->resignFederationExecution(CANCEL_THEN_DELETE_THEN_DIVEST));
     REQUIRE_NOTHROW(requester->resignFederationExecution(NO_ACTION));
     REQUIRE_NOTHROW(owner->destroyFederationExecution(federationName));

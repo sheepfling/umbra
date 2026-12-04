@@ -153,6 +153,10 @@ TEST_CASE(
   REQUIRE(restored.status ==
       umbra::detail::FederationRestoreControlStatus::applied);
   REQUIRE(restored.ownershipAcquisitionWorkItems.size() == 1U);
+  auto const restartedEfficiency = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedEfficiency.has_value());
+  std::set<std::uint64_t> const restartedEfficiencyOnly{*restartedEfficiency};
   auto const& restoredWork = restored.ownershipAcquisitionWorkItems.front();
   REQUIRE(restoredWork.kind ==
       umbra::detail::AttributeOwnershipAcquisitionWorkKind::request_release);
@@ -160,14 +164,14 @@ TEST_CASE(
   REQUIRE(restoredWork.receivingFederateId == restartedOwner.membership->id);
   REQUIRE(restoredWork.objectInstanceHandle == registered.objectInstanceHandle);
   REQUIRE(restoredWork.requestId == savedRequest.requestId);
-  REQUIRE(restoredWork.attributeHandles == efficiencyOnly);
+  REQUIRE(restoredWork.attributeHandles == restartedEfficiencyOnly);
   REQUIRE(restoredWork.userSuppliedTag == acquisitionTag);
 
   auto restoredOwnership = restarted.attributeOwnedByFederate(
       L"exercise",
       restartedOwner.membership->id,
       registered.objectInstanceHandle,
-      *efficiency);
+      *restartedEfficiency);
   REQUIRE(restoredOwnership.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE(restoredOwnership.ownedByRequestingFederate);
@@ -175,7 +179,7 @@ TEST_CASE(
       L"exercise",
       restartedRequester.membership->id,
       registered.objectInstanceHandle,
-      *efficiency);
+      *restartedEfficiency);
   REQUIRE(requesterOwnership.status ==
       umbra::detail::AttributeOwnershipCheckStatus::applied);
   REQUIRE_FALSE(requesterOwnership.ownedByRequestingFederate);
@@ -189,7 +193,7 @@ TEST_CASE(
       restoredWork.attributeHandles);
   REQUIRE(releaseDelivery.has_value());
   REQUIRE(releaseDelivery->objectInstanceHandle == registered.objectInstanceHandle);
-  REQUIRE(releaseDelivery->candidateAttributeHandles == efficiencyOnly);
+  REQUIRE(releaseDelivery->candidateAttributeHandles == restartedEfficiencyOnly);
 
   std::filesystem::remove_all(directory, ignored);
 }

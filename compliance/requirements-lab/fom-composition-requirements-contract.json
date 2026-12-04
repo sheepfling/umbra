@@ -66,12 +66,14 @@
       ]
     },
     {
-      "id": "umbra-omt-annex-c-switch-retains-first-setting",
+      "id": "umbra-omt-annex-c-switch-rejects-conflicting-setting",
       "requirements_lab_requirement_id": "requirement-candidate-sections-semantic-clause-7-annexes-a-c-page-113-l34-5",
       "clause_id": "clause-C.8",
       "source": "cpp/src/internal/fom/libxml2_fom_composer.cpp",
       "source_symbol": "mergeSwitches",
-      "tests": []
+      "tests": [
+        "cpp/tests/libxml2_fom_composer_catch2.cpp::The FOM composition preflight rejects conflicting duplicate switch definitions"
+      ]
     },
     {
       "id": "umbra-omt-annex-c-equivalent-duplicate-switch-is-ignored",
@@ -89,15 +91,19 @@
       "clause_id": "clause-C.8",
       "source": "cpp/src/internal/fom/libxml2_fom_composer.cpp",
       "source_symbol": "mergeSwitches",
-      "tests": []
+      "tests": [
+        "cpp/tests/libxml2_fom_composer_catch2.cpp::The FOM composition preflight rejects conflicting duplicate switch definitions"
+      ]
     },
     {
-      "id": "umbra-omt-annex-c-switch-warning-for-non-equivalent-duplicate",
+      "id": "umbra-omt-annex-c-switch-rejects-non-equivalent-duplicate",
       "requirements_lab_requirement_id": "requirement-candidate-sections-semantic-clause-7-annexes-a-c-page-113-l50-9",
       "clause_id": "clause-C.8",
       "source": "cpp/src/internal/fom/libxml2_fom_composer.cpp",
       "source_symbol": "mergeSwitches",
-      "tests": []
+      "tests": [
+        "cpp/tests/libxml2_fom_composer_catch2.cpp::The FOM composition preflight rejects conflicting duplicate switch definitions"
+      ]
     },
     {
       "id": "umbra-omt-composed-data-type-reference-resolution",

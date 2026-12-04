@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -21,6 +22,7 @@
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 
 namespace {
 
@@ -41,10 +43,14 @@ using umbra::detail::LibXml2FomModuleComposer;
 using umbra::detail::LibXml2FomValidator;
 using umbra::detail::PrevalidatedFomModule;
 using umbra::detail::ProcessFederationService;
+using umbra::detail::ProcessFederationServiceOptions;
 using umbra::detail::ProcessFederationServiceHost;
 using umbra::detail::ProcessTransportAddress;
 
 std::filesystem::path resourcePath(std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -92,6 +98,25 @@ FederationDefinition composedDefinition() {
       std::move(result.catalog),
       std::move(result.fdd),
   };
+}
+
+ProcessFederationServiceOptions processServiceOptions() {
+  ProcessFederationServiceOptions options;
+  options.createFomPreparation = [](
+      std::vector<std::wstring> const& fomModules,
+      std::optional<std::wstring> const&,
+      std::wstring const& logicalTimeImplementationName)
+      -> std::optional<FederationDefinition> {
+    if (fomModules.size() != 1U ||
+        fomModules.front().find(L"server-owned-cross-service-") ==
+            std::wstring::npos ||
+        (!logicalTimeImplementationName.empty() &&
+         logicalTimeImplementationName != L"HLAinteger64Time")) {
+      return std::nullopt;
+    }
+    return composedDefinition();
+  };
+  return options;
 }
 
 std::unique_ptr<RTIambassador> makeRti() {
@@ -220,7 +245,7 @@ class AttributeArrivalAmbassador final : public NullFederateAmbassador {
 void verifySharedCoordinatorLateArrival(bool requestAvailable) {
   EmbeddedFederationRegistry registry;
   auto service = std::make_shared<ProcessFederationService>(
-      registry, composedDefinition());
+      registry, composedDefinition(), processServiceOptions());
   ProcessFederationServiceHost senderService(
       service,
       {"127.0.0.1", 0U},
@@ -330,7 +355,7 @@ void verifySharedCoordinatorLateArrival(bool requestAvailable) {
 void verifySharedCoordinatorLateAttributeArrival(bool requestAvailable) {
   EmbeddedFederationRegistry registry;
   auto service = std::make_shared<ProcessFederationService>(
-      registry, composedDefinition());
+      registry, composedDefinition(), processServiceOptions());
   ProcessFederationServiceHost senderService(
       service,
       {"127.0.0.1", 0U},

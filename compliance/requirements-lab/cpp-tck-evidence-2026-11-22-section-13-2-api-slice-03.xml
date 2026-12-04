@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.alternate-time-advances/evoked" time="0.186">
+  </testcase>
+  <testcase name="cpp-tck.alternate-time-advances/immediate" time="0.276">
+  </testcase>
+</testsuite>

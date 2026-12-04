@@ -40,7 +40,10 @@ TEST_CASE(
   REQUIRE(receiverB.membership);
 
   auto const dimension = source.dimensionHandleFor(L"exercise", "ServerId");
+  auto const attribute = source.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
   REQUIRE(dimension.has_value());
+  REQUIRE(attribute.has_value());
   auto sourceRegion = source.createRegion(
       L"exercise", producer.membership->id, {*dimension});
   REQUIRE(sourceRegion.status == umbra::detail::RegionServiceStatus::applied);
@@ -64,7 +67,7 @@ TEST_CASE(
   attributeUpdate.producingFederateId = producer.membership->id;
   attributeUpdate.objectInstanceHandle = 93U;
   attributeUpdate.attributes = {{
-      5U,
+      *attribute,
       rti1516_2025::VariableLengthData(payloadBytes.data(), payloadBytes.size()),
   }};
   attributeUpdate.userSuppliedTag = rti1516_2025::VariableLengthData(
@@ -74,7 +77,7 @@ TEST_CASE(
   attributeUpdate.sentRegionSnapshots.emplace(sourceRegion.regionHandle, regionSnapshot);
   umbra::detail::TsoAttributeUpdatePassel regionalPassel;
   regionalPassel.transportationName = "HLAreliable";
-  regionalPassel.sentAttributeHandles = {5U};
+  regionalPassel.sentAttributeHandles = {*attribute};
   regionalPassel.sentRegionHandles = {sourceRegion.regionHandle};
   regionalPassel.sentRegionSnapshots.emplace(sourceRegion.regionHandle, regionSnapshot);
   regionalPassel.preferredOrderType = rti1516_2025::TIMESTAMP;
@@ -159,7 +162,8 @@ TEST_CASE(
   for (auto const& recipient : savedMessage.passelsByRecipient) {
     REQUIRE(recipient.passels.size() == 1U);
     auto const& savedPassel = recipient.passels.front();
-    REQUIRE(savedPassel.sentAttributeHandles == std::vector<std::uint64_t>{5U});
+    REQUIRE(savedPassel.sentAttributeHandles ==
+        std::vector<std::uint64_t>{*attribute});
     REQUIRE(savedPassel.sentRegionHandles ==
         std::vector<std::uint64_t>{sourceRegion.regionHandle});
     REQUIRE(savedPassel.sentRegionSnapshots.size() == 1U);
@@ -233,6 +237,12 @@ TEST_CASE(
   REQUIRE(restartedProducer.membership->id == producer.membership->id);
   REQUIRE(restartedReceiverA.membership->id == receiverA.membership->id);
   REQUIRE(restartedReceiverB.membership->id == receiverB.membership->id);
+  auto const restartedDimension = restarted.dimensionHandleFor(
+      L"exercise", "ServerId");
+  auto const restartedAttribute = restarted.attributeHandleFor(
+      L"exercise", "HLAobjectRoot.Employee.Server", "Efficiency");
+  REQUIRE(restartedDimension.has_value());
+  REQUIRE(restartedAttribute.has_value());
 
   REQUIRE(restarted.requestFederationRestore(
       L"exercise",
@@ -257,14 +267,16 @@ TEST_CASE(
   REQUIRE(restoredRegionDimensions.status ==
       umbra::detail::RegionServiceStatus::applied);
   REQUIRE(restoredRegionDimensions.dimensionHandles ==
-      std::set<std::uint64_t>{*dimension});
+      std::set<std::uint64_t>{*restartedDimension});
   auto restoredRegionBounds = restarted.rangeBoundsForRegion(
-      L"exercise", restartedProducer.membership->id, sourceRegion.regionHandle, *dimension);
+      L"exercise", restartedProducer.membership->id, sourceRegion.regionHandle,
+      *restartedDimension);
   REQUIRE(restoredRegionBounds.status == umbra::detail::RegionServiceStatus::applied);
   REQUIRE(restoredRegionBounds.range.lowerBound == 2UL);
   REQUIRE(restoredRegionBounds.range.upperBound == 4UL);
   REQUIRE(restarted.setRangeBounds(
-      L"exercise", restartedProducer.membership->id, sourceRegion.regionHandle, *dimension,
+      L"exercise", restartedProducer.membership->id, sourceRegion.regionHandle,
+      *restartedDimension,
       umbra::detail::RegionRangeBounds{9UL, 11UL}) ==
       umbra::detail::RegionServiceStatus::applied);
   REQUIRE(restarted.commitRegionModifications(
@@ -290,6 +302,8 @@ TEST_CASE(
   REQUIRE(restoredAttribute->message.messageId == enqueued.messageId);
   REQUIRE(restoredAttribute->message.objectInstanceHandle == 93U);
   REQUIRE(restoredAttribute->message.attributes.size() == 1U);
+  REQUIRE(restoredAttribute->message.attributes.front().first ==
+      *restartedAttribute);
   REQUIRE(restoredAttribute->message.attributes.front().second.size() ==
       payloadBytes.size());
   REQUIRE(std::string(
@@ -299,11 +313,11 @@ TEST_CASE(
   REQUIRE(restoredAttribute->message.userSuppliedTag.size() == tagBytes.size());
   REQUIRE(restoredAttribute->message.sentRegionSnapshots.size() == 1U);
   REQUIRE(restoredAttribute->message.sentRegionSnapshots.at(sourceRegion.regionHandle)
-              .dimensionHandles == std::set<std::uint64_t>{*dimension});
+              .dimensionHandles == std::set<std::uint64_t>{*restartedDimension});
   REQUIRE(restoredAttribute->message.sentRegionSnapshots.at(sourceRegion.regionHandle)
-              .committedRangeBounds.at(*dimension).lowerBound == 2U);
+              .committedRangeBounds.at(*restartedDimension).lowerBound == 2U);
   REQUIRE(restoredAttribute->message.sentRegionSnapshots.at(sourceRegion.regionHandle)
-              .committedRangeBounds.at(*dimension).upperBound == 4U);
+              .committedRangeBounds.at(*restartedDimension).upperBound == 4U);
   auto const passel = restoredAttribute->message.passelsByRecipient.find(
       restartedReceiverB.membership->id);
   REQUIRE(passel != restoredAttribute->message.passelsByRecipient.end());
@@ -312,9 +326,9 @@ TEST_CASE(
       std::set<std::uint64_t>{sourceRegion.regionHandle});
   REQUIRE(passel->second.front().sentRegionSnapshots.size() == 1U);
   REQUIRE(passel->second.front().sentRegionSnapshots.at(sourceRegion.regionHandle)
-              .committedRangeBounds.at(*dimension).lowerBound == 2U);
+              .committedRangeBounds.at(*restartedDimension).lowerBound == 2U);
   REQUIRE(passel->second.front().sentRegionSnapshots.at(sourceRegion.regionHandle)
-              .committedRangeBounds.at(*dimension).upperBound == 4U);
+              .committedRangeBounds.at(*restartedDimension).upperBound == 4U);
   REQUIRE(restoredAttribute->message.timestamp->implementationName() ==
       L"HLAinteger64Time");
   auto const* restoredTimestamp = dynamic_cast<rti1516_2025::HLAinteger64Time const*>(

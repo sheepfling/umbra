@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite tests="2" failures="0" errors="0" skipped="0" time="0.0"><testcase name="cpp-tck.untimed-save-time-constrained-admission/evoked" time="0.166">
+  </testcase>
+<testcase name="cpp-tck.untimed-save-time-constrained-admission-contract/evoked" time="0.171">
+  </testcase>
+</testsuite>

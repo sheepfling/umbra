@@ -40,6 +40,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -332,6 +333,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -513,7 +518,7 @@ TEST_CASE(
       EmbeddedFederationRegistry registry;
       ProcessFederationServiceOptions options;
       options.serviceReportDirectory = reportDirectory;
-      ProcessFederationService service(
+      auto service = umbra::test::makePreparedProcessFederationService<ProcessFederationService>(
           registry, composedProcessDefinition(), std::move(options));
       auto connection = listener->accept(
           nullptr,
@@ -556,6 +561,9 @@ TEST_CASE(
             "The dimension-name-failure process server lost the failed service-report append.");
       serve(TransportServiceOperation::resign_federation_execution,
             "The dimension-name-failure process server lost Resign.");
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The dimension-name-failure process server lost session termination.");
       service.detach(session);
       connection->close();
     } catch (...) {

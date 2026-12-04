@@ -1,0 +1,71 @@
+{
+  "api_language": "C++",
+  "api_profile": "IEEE 1516.1-2025 C++ API",
+  "callback_model": "immediate",
+  "kind": "hla-rti-cpp-tck-evidence",
+  "results": [
+    {
+      "callback_model": "evoked",
+      "id": "cpp-tck.timed-live-tso-regional-attribute-update-multi-recipient-negotiated-regular-candidate-continuation-after-restore",
+      "status": "passed"
+    },
+    {
+      "callback_model": "immediate",
+      "id": "cpp-tck.timed-live-tso-regional-attribute-update-multi-recipient-negotiated-regular-candidate-continuation-after-restore",
+      "status": "passed"
+    }
+  ],
+  "scenario_api_methods": {
+    "cpp-tck.timed-live-tso-regional-attribute-update-multi-recipient-negotiated-regular-candidate-continuation-after-restore": [
+      "RTIambassador.publishObjectClassAttributes",
+      "RTIambassador.changeDefaultAttributeOrderType",
+      "RTIambassador.createRegion",
+      "RTIambassador.setRangeBounds",
+      "RTIambassador.getRangeBounds",
+      "RTIambassador.commitRegionModifications",
+      "RTIambassador.setConveyRegionDesignatorSetsSwitch",
+      "RTIambassador.subscribeObjectClassAttributesWithRegions",
+      "RTIambassador.subscribeObjectClassAttributes",
+      "RTIambassador.registerObjectInstanceWithRegions",
+      "RTIambassador.getObjectInstanceHandle",
+      "RTIambassador.updateAttributeValues(time)",
+      "RTIambassador.enableTimeRegulation",
+      "RTIambassador.enableTimeConstrained",
+      "RTIambassador.requestFederationSave(time)",
+      "RTIambassador.timeAdvanceRequest",
+      "RTIambassador.federateSaveBegun",
+      "RTIambassador.federateSaveComplete",
+      "RTIambassador.requestFederationRestore",
+      "RTIambassador.federateRestoreComplete",
+      "RTIambassador.attributeOwnershipAcquisition",
+      "RTIambassador.negotiatedAttributeOwnershipDivestiture",
+      "RTIambassador.confirmDivestiture",
+      "RTIambassador.isAttributeOwnedByFederate",
+      "RTIambassador.resignFederationExecution(CANCEL_PENDING_OWNERSHIP_ACQUISITIONS)",
+      "RTIambassador.flushQueueRequest",
+      "RTIambassador.disableTimeRegulation",
+      "RTIambassador.disableTimeConstrained",
+      "RTIambassador.unsubscribeObjectClassAttributesWithRegions",
+      "RTIambassador.unsubscribeObjectClassAttributes",
+      "RTIambassador.deleteRegion",
+      "RTIambassador.unpublishObjectClassAttributes",
+      "RTIambassador.resignFederationExecution(DELETE_OBJECTS_THEN_DIVEST)",
+      "RTIambassador.destroyFederationExecution",
+      "RTIambassador.disconnect",
+      "FederateAmbassador.discoverObjectInstance",
+      "FederateAmbassador.reflectAttributeValues(time)",
+      "FederateAmbassador.initiateFederateSave(time)",
+      "FederateAmbassador.federationSaved",
+      "FederateAmbassador.requestFederationRestoreSucceeded",
+      "FederateAmbassador.federationRestoreBegun",
+      "FederateAmbassador.initiateFederateRestore",
+      "FederateAmbassador.federationRestored",
+      "FederateAmbassador.requestAttributeOwnershipRelease",
+      "FederateAmbassador.requestDivestitureConfirmation",
+      "FederateAmbassador.attributeOwnershipAcquisitionNotification",
+      "FederateAmbassador.flushQueueGrant"
+    ]
+  },
+  "scenario_api_methods_source": "catalog-declared-mapping-not-call-trace",
+  "standard": "IEEE 1516.1-2025"
+}

@@ -1,5 +1,7 @@
 #include "authorizer_factory_provider.hpp"
 
+#include <RTI/auth/HLAauthorizerFactoryFactory.h>
+
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
@@ -146,6 +148,19 @@ AuthorizerFactoryProviderResult makeAuthorizerFactoryFromProviderLibrary(
     }
   }
   return result;
+}
+
+std::unique_ptr<rti1516_2025::AuthorizerFactory>
+resolveAuthorizerFactoryForServiceName(std::wstring const& serviceName) {
+  auto provider = makeAuthorizerFactoryFromProviderLibrary(serviceName);
+  if (provider.factory) {
+    return std::move(provider.factory);
+  }
+  if (provider.configured && !provider.available) {
+    return {};
+  }
+  return rti1516_2025::HLAauthorizerFactoryFactory::getAuthorizerFactory(
+      serviceName);
 }
 
 }  // namespace umbra::detail

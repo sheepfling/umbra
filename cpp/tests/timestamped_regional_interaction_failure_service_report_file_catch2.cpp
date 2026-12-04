@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include "restaurant_fom_test_fixture.hpp"
 
 #include "hla_test_names.hpp"
 
@@ -165,7 +166,9 @@ TEST_CASE(
   rti1516_2025::NullFederateAmbassador publisherCallbacks;
   auto publisher = makeRti();
   auto const federationName = nextFederationName();
-  auto const fomModule = resourcePath("examples/RestaurantFOMmodule-2025.xml").wstring();
+  auto const fomModule =
+      umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities()
+          .wstring();
   auto directory = temporaryServiceReportDirectory();
   auto configuration = configurationForServiceReportDirectory(directory.path());
   configuration.withRtiAddress(L"in-process");
@@ -288,7 +291,7 @@ TEST_CASE(
       parameterMapValue,
       regionSetValue,
       "\"4\"",
-      "InvalidLogicalTime: A timestamped service is earlier than the sender\\'s applicable logical-time-plus-lookahead floor.");
+      "InvalidLogicalTime: A timestamped service is earlier than the sender's applicable logical-time-plus-lookahead floor.");
   REQUIRE_THROWS_AS(
       publisher->sendInteractionWithRegions(
           interactionClass,

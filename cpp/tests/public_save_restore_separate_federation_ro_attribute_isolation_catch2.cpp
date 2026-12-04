@@ -25,6 +25,8 @@
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
+#include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #endif
 
 namespace {
@@ -151,6 +153,10 @@ void evokeUntil(
 
 #if defined(UMBRA_ENABLE_EMBEDDED_FEDERATION_MANAGEMENT)
 std::filesystem::path resource(std::filesystem::path const& relative) {
+  if (relative ==
+      std::filesystem::path("examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -190,7 +196,10 @@ umbra::detail::FederationDefinition composedDefinition() {
   auto result = composer.compose(modules);
   if (result.status != umbra::detail::FomCompositionStatus::valid ||
       !result.catalog || !result.fdd) {
-    throw std::runtime_error("The federation-isolation FOM did not compose.");
+    throw std::runtime_error(
+        "The federation-isolation FOM did not compose (status " +
+        std::to_string(static_cast<unsigned int>(result.status)) + "): " +
+        result.diagnostics);
   }
   return {
       std::move(result.modules),
@@ -219,12 +228,16 @@ TEST_CASE(
   using umbra::detail::ProcessFederationServiceOptions;
 
   EmbeddedFederationRegistry registry;
+  auto federationDefinition = composedDefinition();
+  ProcessFederationServiceOptions serviceOptions{false};
+  umbra::test::configureProcessFomPreparation(
+      serviceOptions, federationDefinition);
   ProcessFederationServiceHost service(
       registry,
-      composedDefinition(),
+      std::move(federationDefinition),
       {"127.0.0.1", 0U},
       {"restore-federation-isolation-server", 0xA5U},
-      ProcessFederationServiceOptions{false});
+      std::move(serviceOptions));
   service.start();
   auto const port = service.address().port;
   REQUIRE(port != 0U);
@@ -394,6 +407,15 @@ TEST_CASE(
   }
   service.stop();
   if (clientFailure) {
+    try {
+      service.rethrowIfFailed();
+    } catch (std::exception const& error) {
+      throw std::runtime_error(
+          "The process service host failed: " + std::string(error.what()));
+    } catch (...) {
+      throw std::runtime_error(
+          "The process service host failed with a non-standard exception.");
+    }
     std::rethrow_exception(clientFailure);
   }
   REQUIRE_NOTHROW(service.rethrowIfFailed());

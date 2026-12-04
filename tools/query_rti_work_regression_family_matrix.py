@@ -560,7 +560,7 @@ def run_family_matrix(inputs: FamilyMatrixInputs) -> None:
         raise AssertionError(
             "focused transportation-handle stability source pointer drifted"
         )
-    if transportation_stability.get("assertions") != 21:
+    if transportation_stability.get("assertions") != 34:
         raise AssertionError(
             "focused transportation-handle stability assertion count drifted"
         )
@@ -575,7 +575,7 @@ def run_family_matrix(inputs: FamilyMatrixInputs) -> None:
         raise AssertionError(
             "focused transportation-handle stability mapped count drifted"
         )
-    if transportation_stability_focus.get("assertion_count") != 21:
+    if transportation_stability_focus.get("assertion_count") != 34:
         raise AssertionError(
             "focused transportation-handle stability lane assertion total drifted"
         )
@@ -1462,7 +1462,6 @@ def run_family_matrix(inputs: FamilyMatrixInputs) -> None:
         raise AssertionError("process federation-scheduler mapping pair count drifted")
     if set(scheduler_focus.get("standard_sections", [])) != {
         "hla-1516.1-2025:clause-8.10",
-        "hla-1516.1-2025:clause-8.10.2",
         "hla-1516.1-2025:clause-8.11",
         "hla-1516.1-2025:clause-8.11.3",
         "hla-1516.1-2025:clause-8.2",
@@ -1525,7 +1524,7 @@ def run_family_matrix(inputs: FamilyMatrixInputs) -> None:
         or tso_in_transit_focus.get("mapped_test_count") != 4
         or tso_in_transit_focus.get("assertion_count") != 62
         or tso_in_transit_focus.get("requirement_section_pair_count") != 24
-        or tso_in_transit_focus.get("standard_section_count") != 20
+        or tso_in_transit_focus.get("standard_section_count") != 19
     ):
         raise AssertionError("process TSO in-transit lane card drifted")
     tso_in_transit_handles = tso_in_transit_focus.get("lane_handles")

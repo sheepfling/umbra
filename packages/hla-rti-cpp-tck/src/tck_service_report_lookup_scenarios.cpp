@@ -185,6 +185,11 @@ void scenarioServiceReportOrderTransportationLookups(
     require(
         decodedSerial.get() == expectedSerial,
         "Order/transportation service report returned the wrong serial number");
+    require(
+        observer.rtiAmbassador().decodeFederateHandle(
+            report.parameters.at(reportParameters.at(7U))) ==
+            subject.federateHandle(),
+        "Order/transportation service report identified the wrong federate");
   };
 
   auto const reports = observer.recorder().interactions();

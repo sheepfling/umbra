@@ -780,10 +780,10 @@ void scenarioServiceReportTimestampedAttributeUpdate(
       .appendElement(rti::HLAunicodeString{});
   returnedArgument.decode(report.parameters.at(reportParameters.at(4U)));
   require(
-      dynamic_cast<rti::HLAinteger32BE const&>(returnedArgument.get(0U)).get() == 33 &&
+      dynamic_cast<rti::HLAinteger32BE const&>(returnedArgument.get(0U)).get() == 62 &&
           dynamic_cast<rti::HLAunicodeString const&>(returnedArgument.get(1U)).get() ==
               L"Message retraction designator",
-      "Timestamped attribute-update service report returned the wrong retraction argument");
+      "Timestamped attribute-update service report returned the wrong composite retraction argument");
   auto const retractionText = retraction.toString();
   auto const retractionOpen = retractionText.find(L'(');
   auto const retractionClose = retractionText.find(L')');
@@ -793,19 +793,15 @@ void scenarioServiceReportTimestampedAttributeUpdate(
       "Timestamped attribute-update retraction had no standard text payload");
   auto const momRetraction = dynamic_cast<rti::HLAunicodeString const&>(
       returnedArgument.get(2U)).get();
-  constexpr std::wstring_view momRetractionPrefix = L"\"MessageRetractionHandle<";
+  auto const expectedMomRetraction =
+      L"{\"retractionHandleIsValid\":true,\"handle\":\"MessageRetractionHandle<" +
+      retractionText.substr(
+          retractionOpen + 1U,
+          retractionClose - retractionOpen - 1U) +
+      L">\"}";
   require(
-      momRetraction.rfind(std::wstring{momRetractionPrefix}, 0U) == 0U &&
-          momRetraction.size() > momRetractionPrefix.size() + 1U &&
-          momRetraction[momRetraction.size() - 2U] == L'>' &&
-          momRetraction.back() == L'\"' &&
-          momRetraction.substr(
-              momRetractionPrefix.size(),
-              momRetraction.size() - momRetractionPrefix.size() - 2U) ==
-              retractionText.substr(
-                  retractionOpen + 1U,
-                  retractionClose - retractionOpen - 1U),
-      "Timestamped attribute-update service report returned a mismatched retraction handle");
+      momRetraction == expectedMomRetraction,
+      "Timestamped attribute-update service report returned a wrong or mismatched MessageRetractionReturn");
   rti::HLAunicodeString decodedException;
   decodedException.decode(report.parameters.at(reportParameters.at(5U)));
   require(
@@ -975,14 +971,49 @@ void scenarioServiceReportTimestampedAttributeUpdate(
     retractionPayload.push_back(static_cast<char>(character));
   }
   auto const expectedRetractionArgument =
-      "\"HLAargumentType\":33,\"HLAargumentValue\":\"MessageRetractionHandle<" +
-      retractionPayload + ">\"";
+      "\"HLAargumentType\":62,\"HLAargumentValue\":{\"retractionHandleIsValid\":true,"
+      "\"handle\":\"MessageRetractionHandle<" +
+      retractionPayload + ">\"}";
   require(
       record.find(expectedRetractionArgument) != std::string_view::npos,
-      "Timestamped UpdateAttributeValues file report did not encode type-33 MessageRetractionHandle from its returned handle");
+      "Timestamped UpdateAttributeValues file report did not encode the type-62 MessageRetractionReturn with the returned handle");
+  auto const beforeRetractionFileReport =
+      service_report_file_support::readServiceReportFile(*publisherReportFile);
+  publisher.rtiAmbassador().retract(fileRetraction);
+  auto const afterRetractionFileReport =
+      service_report_file_support::readServiceReportFile(*publisherReportFile);
+  auto const retractionServicePosition = afterRetractionFileReport.find(
+      "\"HLAservice\":\"Retract\"",
+      beforeRetractionFileReport.size());
+  require(
+      retractionServicePosition != std::string::npos,
+      "Public HLAreportServiceFile did not append Retract");
+  auto const retractionLineBreak =
+      afterRetractionFileReport.rfind('\n', retractionServicePosition);
+  auto const retractionRecordStart = retractionLineBreak == std::string::npos
+      ? 0U
+      : retractionLineBreak + 1U;
+  auto const retractionRecordEnd =
+      afterRetractionFileReport.find('\n', retractionServicePosition);
+  auto const retractionRecord = std::string_view(afterRetractionFileReport).substr(
+      retractionRecordStart,
+      (retractionRecordEnd == std::string::npos
+           ? afterRetractionFileReport.size()
+           : retractionRecordEnd) - retractionRecordStart);
+  auto const expectedSuppliedRetractionArgument =
+      "\"HLAargumentType\":33,\"HLAargumentName\":\"MessageRetractionDesignator\","
+      "\"HLAargumentValue\":\"MessageRetractionHandle<" +
+      retractionPayload + ">\"";
+  require(
+      retractionRecord.find(expectedSuppliedRetractionArgument) !=
+          std::string_view::npos,
+      "Retract file report did not encode its supplied type-33 MessageRetractionHandle");
+  require(
+      retractionRecord.find("\"HLAreturnedArgument\":[null]") !=
+          std::string_view::npos,
+      "Void Retract file report did not encode a Null return");
   publisher.rtiAmbassador().setServiceReportingSwitch(false);
   publisher.rtiAmbassador().setSendServiceReportsToFileSwitch(false);
-  publisher.rtiAmbassador().retract(fileRetraction);
 
   auto const fileLookaheadTime = timeAfter(
       *publisherTime.factory,
@@ -1304,10 +1335,10 @@ void scenarioServiceReportTimestampedDeleteObjectInstance(
       .appendElement(rti::HLAunicodeString{});
   returnedArgument.decode(report.parameters.at(reportParameters.at(4U)));
   require(
-      dynamic_cast<rti::HLAinteger32BE const&>(returnedArgument.get(0U)).get() == 33 &&
+      dynamic_cast<rti::HLAinteger32BE const&>(returnedArgument.get(0U)).get() == 62 &&
           dynamic_cast<rti::HLAunicodeString const&>(returnedArgument.get(1U)).get() ==
               L"Message retraction designator",
-      "Timestamped delete-object service report returned the wrong retraction argument");
+      "Timestamped delete-object service report returned the wrong composite retraction argument");
   auto const retractionText = retraction.toString();
   auto const retractionOpen = retractionText.find(L'(');
   auto const retractionClose = retractionText.find(L')');
@@ -1318,19 +1349,15 @@ void scenarioServiceReportTimestampedDeleteObjectInstance(
   auto const momRetraction = dynamic_cast<rti::HLAunicodeString const&>(
                                  returnedArgument.get(2U))
                                  .get();
-  constexpr std::wstring_view momRetractionPrefix = L"\"MessageRetractionHandle<";
+  auto const expectedMomRetraction =
+      L"{\"retractionHandleIsValid\":true,\"handle\":\"MessageRetractionHandle<" +
+      retractionText.substr(
+          retractionOpen + 1U,
+          retractionClose - retractionOpen - 1U) +
+      L">\"}";
   require(
-      momRetraction.rfind(std::wstring{momRetractionPrefix}, 0U) == 0U &&
-          momRetraction.size() > momRetractionPrefix.size() + 1U &&
-          momRetraction[momRetraction.size() - 2U] == L'>' &&
-          momRetraction.back() == L'\"' &&
-          momRetraction.substr(
-              momRetractionPrefix.size(),
-              momRetraction.size() - momRetractionPrefix.size() - 2U) ==
-              retractionText.substr(
-                  retractionOpen + 1U,
-                  retractionClose - retractionOpen - 1U),
-      "Timestamped delete-object service report returned a mismatched retraction handle");
+      momRetraction == expectedMomRetraction,
+      "Timestamped delete-object service report returned a wrong or mismatched MessageRetractionReturn");
   rti::HLAunicodeString decodedException;
   decodedException.decode(report.parameters.at(reportParameters.at(5U)));
   require(

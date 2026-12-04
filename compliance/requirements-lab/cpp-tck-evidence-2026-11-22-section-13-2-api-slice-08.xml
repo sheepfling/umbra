@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.empty-attribute-unsubscription-is-no-op/evoked" time="0.163">
+  </testcase>
+  <testcase name="cpp-tck.empty-attribute-unsubscription-is-no-op/immediate" time="0.21">
+  </testcase>
+</testsuite>

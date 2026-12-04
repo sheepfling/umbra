@@ -39,6 +39,7 @@
 #include "internal/federation/process_transport.hpp"
 #include "internal/federation/process_transport_session.hpp"
 #include "process_public_service_fixture.hpp"
+#include "restaurant_fom_test_fixture.hpp"
 #include "internal/fom/libxml2_fom_composer.hpp"
 #include "internal/fom/fom_validation.hpp"
 #include "internal/fom/libxml2_fom_validator.hpp"
@@ -331,6 +332,10 @@ using umbra::detail::TransportServiceStatus;
 
 std::filesystem::path processResourcePath(
     std::filesystem::path const& relative) {
+  if (relative == std::filesystem::path(
+                      "examples/RestaurantFOMmodule-2025.xml")) {
+    return umbra::test::fom_fixture::restaurant2025ModuleWithNaCapabilities();
+  }
   return std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "third_party" /
       "ieee1516.2-2025" / "resources" / relative;
 }
@@ -514,10 +519,10 @@ TEST_CASE(
   std::thread server([&] {
     try {
       EmbeddedFederationRegistry registry;
-      ProcessFederationService service(
-          registry,
-          composedProcessDefinition(),
-          ProcessFederationServiceOptions{true});
+      auto definition = composedProcessDefinition();
+      ProcessFederationServiceOptions serviceOptions{true};
+      umbra::test::configureProcessFomPreparation(serviceOptions, definition);
+      ProcessFederationService service(registry, definition, serviceOptions);
       auto connection = listener->accept(
           nullptr,
           {"public-process-mom-malformed-value-server", 0x9E06U},
@@ -526,7 +531,7 @@ TEST_CASE(
       ProcessTransportSession session(connection);
       auto handler = service.handlerFor(session);
       auto serveExpected = [&](TransportServiceOperation operation) {
-        return umbra::test::servePrimaryProcessRequest(
+        return umbra::test::servePrimaryProcessRequestWithSuccessfulInvocationReports(
             session, handler,
             [&](TransportServiceMessage const& request) {
               if (request.operation != operation) {
@@ -534,7 +539,8 @@ TEST_CASE(
                     "The process malformed-value server received an unexpected operation.");
               }
               return handler(request);
-            });
+            },
+            operation);
       };
       if (!serveExpected(TransportServiceOperation::create_federation_execution) ||
           !serveExpected(TransportServiceOperation::join_federation_execution) ||
@@ -553,6 +559,9 @@ TEST_CASE(
         throw std::runtime_error(
             "The process malformed-value server did not receive the complete sequence.");
       }
+      umbra::test::serveProcessSessionTermination(
+          session, handler,
+          "The process malformed-value server did not acknowledge Terminate Session.");
       service.detach(session);
       connection->close();
     } catch (...) {

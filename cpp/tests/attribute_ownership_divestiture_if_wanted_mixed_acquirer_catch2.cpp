@@ -228,15 +228,11 @@ TEST_CASE(
   REQUIRE(firstIfAvailable->isAttributeOwnedByFederate(objectInstance, reliableBaseA));
   REQUIRE_FALSE(laterRegular->isAttributeOwnedByFederate(objectInstance, reliableBaseA));
 
-  // The old owner's release request and the first queued If Available
-  // terminal report are stale. The direct notification is followed by the
-  // retained regular release request on the selected owner.
+  // The old owner's release request is stale. The selected If Available
+  // acquirer receives its direct notification before the retained regular
+  // request is delivered to the new owner.
   REQUIRE_NOTHROW(drainCallbacks(*owner));
   REQUIRE(ownerReports.attributeOwnershipReleaseRequestReports.empty());
-  REQUIRE(laterRegularReports.attributeOwnershipAcquisitionReports.empty());
-  REQUIRE(laterRegularReports.attributeOwnershipReleaseRequestReports.empty());
-  REQUIRE(firstIfAvailable->evokeMultipleCallbacks(0.0, 0.0));
-  REQUIRE(firstIfAvailableReports.attributeOwnershipAcquisitionReports.empty());
   REQUIRE(laterRegularReports.attributeOwnershipAcquisitionReports.empty());
   REQUIRE(laterRegularReports.attributeOwnershipReleaseRequestReports.empty());
   REQUIRE(firstIfAvailable->evokeMultipleCallbacks(0.0, 0.0));
@@ -250,9 +246,9 @@ TEST_CASE(
           std::vector<unsigned char>(
               divestitureTagBytes,
               divestitureTagBytes + sizeof(divestitureTagBytes)));
+  drainCallbacks(*firstIfAvailable);
   REQUIRE(laterRegularReports.attributeOwnershipAcquisitionReports.empty());
   REQUIRE(laterRegularReports.attributeOwnershipReleaseRequestReports.empty());
-  REQUIRE_FALSE(firstIfAvailable->evokeMultipleCallbacks(0.0, 0.0));
   REQUIRE(firstIfAvailableReports.attributeOwnershipReleaseRequestReports.size() == 1U);
   auto const& laterRelease =
       firstIfAvailableReports.attributeOwnershipReleaseRequestReports.front();

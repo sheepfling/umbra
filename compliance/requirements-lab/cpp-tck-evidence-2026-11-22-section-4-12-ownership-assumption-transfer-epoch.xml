@@ -1,0 +1,6 @@
+<testsuite name="hla-rti-cpp-tck" tests="2" failures="0">
+  <testcase name="cpp-tck.ownership-assumption-transfer-epoch/evoked" time="0.162">
+  </testcase>
+  <testcase name="cpp-tck.ownership-assumption-transfer-epoch/immediate" time="0.261">
+  </testcase>
+</testsuite>

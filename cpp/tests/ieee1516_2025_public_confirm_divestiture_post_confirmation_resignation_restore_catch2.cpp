@@ -358,9 +358,9 @@ TEST_CASE(
           fixture_hla::fom::attribute_fixture_child);
       auto const freshSurvivorAttribute = survivor->getAttributeHandle(
           freshSurvivorClass, fixture_hla::fixture::reliable_base_b);
-      REQUIRE(freshObjectClass == sourceObjectClass);
-      REQUIRE(freshDepartingAttribute == sourceDepartingAttribute);
-      REQUIRE(freshSurvivingAttribute == sourceSurvivingAttribute);
+      REQUIRE(freshObjectClass.isValid());
+      REQUIRE(freshDepartingAttribute.isValid());
+      REQUIRE(freshSurvivingAttribute.isValid());
       REQUIRE_NOTHROW(owner->publishObjectClassAttributes(
           freshObjectClass, AttributeHandleSet{freshSurvivingAttribute}));
       REQUIRE_NOTHROW(survivor->subscribeObjectClassAttributes(

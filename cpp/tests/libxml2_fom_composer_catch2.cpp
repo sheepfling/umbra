@@ -437,13 +437,13 @@ TEST_CASE("The FDD materializer accepts the supplied MIM and base FOM", "[unit][
   REQUIRE(pauseExecution != nullptr);
   REQUIRE(pauseExecution->label == "PauseExecution");
   REQUIRE(pauseExecution->dataType == "HLAinteger64Time");
-  REQUIRE(pauseExecution->capability == "RegisterAchieve");
+  REQUIRE(pauseExecution->capability == "NA");
   REQUIRE(pauseExecution->semantics.find("time advance") != std::string::npos);
   REQUIRE(result.catalog->synchronizationPoint("InitialPublish") != nullptr);
   auto const* beginTimeAdvance =
       result.catalog->synchronizationPoint("BeginTimeAdvance");
   REQUIRE(beginTimeAdvance != nullptr);
-  REQUIRE(beginTimeAdvance->capability == "Achieve");
+  REQUIRE(beginTimeAdvance->capability == "NA");
   REQUIRE(result.catalog->synchronizationPoint("MissingSynchronizationPoint") == nullptr);
   REQUIRE(
       result.catalog->synchronizationPointLabels() ==
@@ -2052,6 +2052,7 @@ TEST_CASE(
 
   auto materializer = composer();
   auto conditionalNaResult = materializer.compose({mim, conditionalNa});
+  CAPTURE(conditionalNaResult.diagnostics);
   REQUIRE(conditionalNaResult.status == FomCompositionStatus::inconsistent_modules);
   REQUIRE(conditionalNaResult.diagnostics.find("UmbraConditionalNaCondition") != std::string::npos);
   REQUIRE(conditionalNaResult.diagnostics.find("Conditional update type") != std::string::npos);
@@ -2188,6 +2189,16 @@ TEST_CASE(
       testData / "synchronization-tag-basic-data-fom.xml",
       FomModuleKind::fom,
       L"urn:umbra:test:tag-data-type-basic-synchronization");
+  auto registerSynchronizationCapability = validated(
+      std::filesystem::path(UMBRA_SOURCE_DIRECTORY) / "packages" /
+          "hla-rti-cpp-tck" / "fom" /
+          "tag-synchronization-capability-register-tck.xml",
+      FomModuleKind::fom,
+      L"urn:umbra:test:tag-synchronization-capability-register");
+  auto missingSynchronizationCapability = validated(
+      testData / "synchronization-capability-missing-fom.xml",
+      FomModuleKind::fom,
+      L"urn:umbra:test:tag-synchronization-capability-missing");
 
   auto materializer = composer();
   auto allowedResult = materializer.compose({mim, allowed});
@@ -2206,6 +2217,17 @@ TEST_CASE(
   REQUIRE(basicSynchronizationTagResult.status == FomCompositionStatus::inconsistent_modules);
   REQUIRE(basicSynchronizationTagResult.diagnostics.find("HLAinteger32BE") != std::string::npos);
   REQUIRE(basicSynchronizationTagResult.diagnostics.find("not permitted") != std::string::npos);
+
+  auto registerCapabilityResult =
+      materializer.compose({mim, registerSynchronizationCapability});
+  REQUIRE(registerCapabilityResult.status == FomCompositionStatus::inconsistent_modules);
+  REQUIRE(registerCapabilityResult.diagnostics.find("capability") != std::string::npos);
+  REQUIRE(registerCapabilityResult.diagnostics.find("must be NA") != std::string::npos);
+
+  auto missingCapabilityResult =
+      materializer.compose({mim, missingSynchronizationCapability});
+  REQUIRE(missingCapabilityResult.status == FomCompositionStatus::inconsistent_modules);
+  REQUIRE(missingCapabilityResult.diagnostics.find("must be NA") != std::string::npos);
 }
 
 TEST_CASE(

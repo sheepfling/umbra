@@ -96,7 +96,7 @@
                 <parameter>
                     <name>Payload</name>
                     <dataType>HLAbyte</dataType>
-                    <semantics>Portable regional interaction parameter.</semantics>
+                    <semantics>Application Y sample 11, outside the TckDimensionY normalization range [0,10); the RTI shall forward this opaque byte without normalization.</semantics>
                 </parameter>
             </interactionClass>
         </interactionClass>

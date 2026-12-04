@@ -128,7 +128,10 @@ void scenarioRegionalInteractionPartialDefaultRange(
       5UL,
       7UL);
 
-  std::vector<std::uint8_t> const payload{0x4dU, 0x21U};
+  // The FOM's TckDimensionY upper bound is 10, but normalization of the
+  // application value is the federation's responsibility (§9.1.4). The RTI
+  // routes by region metadata and must preserve this out-of-range HLAbyte.
+  std::vector<std::uint8_t> const payload{11U};
   std::vector<std::uint8_t> const tag{0x70U, 0x61U, 0x72U, 0x74U};
   rti::ParameterHandleValueMap parameters;
   parameters.emplace(
@@ -168,7 +171,7 @@ void scenarioRegionalInteractionPartialDefaultRange(
           overlappingInteractions.front().tag == tag &&
           overlappingInteractions.front().producer ==
               publisher.federateHandle(),
-      "interaction did not reach the receiver overlapping the FDD default Y range exactly once");
+      "interaction did not reach the receiver exactly once with the application Y byte unchanged (1516.1 §9.1.4)");
   require(
       disjoint.recorder().interactions().empty(),
       "interaction escaped the omitted Y dimension's FDD default [0,5) range");
