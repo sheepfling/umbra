@@ -139,9 +139,9 @@ TEST_CASE(
 
       void timeAdvanceGrant(
           rti1516_2025::LogicalTime const& time) override {
-        ++timeAdvanceGrantCount;
         timeAdvanceGrantValues.push_back(time.toString());
         callbackOrder.push_back('G');
+        timeAdvanceGrantCount.fetch_add(1U, std::memory_order_release);
       }
 
       std::vector<rti1516_2025::ObjectInstanceHandle> discoveredObjects;
@@ -161,7 +161,7 @@ TEST_CASE(
       std::vector<bool> reflectedRetractionValid;
       std::size_t timeRegulationEnabledCount = 0U;
       std::size_t timeConstrainedEnabledCount = 0U;
-      std::size_t timeAdvanceGrantCount = 0U;
+      std::atomic<std::size_t> timeAdvanceGrantCount{0U};
       std::vector<std::wstring> timeAdvanceGrantValues;
       std::vector<char> callbackOrder;
     } providerFederate, requesterFederate;
@@ -561,11 +561,26 @@ TEST_CASE(
       if (callbackModel == HLA_EVOKED) {
         evokeUntil(requesterRti, [&] {
           return requesterFederate.reflectedObjects.size() == 1U &&
-              requesterFederate.timeAdvanceGrantCount == 1U;
+              requesterFederate.timeAdvanceGrantCount.load(
+                  std::memory_order_acquire) == 1U;
         });
         evokeUntil(providerRti, [&] {
-          return providerFederate.timeAdvanceGrantCount == 1U;
+          return providerFederate.timeAdvanceGrantCount.load(
+              std::memory_order_acquire) == 1U;
         });
+      } else {
+        // In HLA_IMMEDIATE, a grant made eligible by another federate's TAR
+        // arrives asynchronously; wait for its callback rather than racing
+        // the callback thread or issuing a later service call to poll it.
+        auto const grantDeadline = std::chrono::steady_clock::now() +
+            std::chrono::seconds(5);
+        while (requesterFederate.timeAdvanceGrantCount.load(
+                   std::memory_order_acquire) == 0U &&
+               std::chrono::steady_clock::now() < grantDeadline) {
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        REQUIRE(requesterFederate.timeAdvanceGrantCount.load(
+                    std::memory_order_acquire) == 1U);
       }
       REQUIRE(requesterFederate.reflectedObjects.size() == 1U);
       REQUIRE(requesterFederate.reflectedObjects.front() == objectInstances.front());

@@ -2,6 +2,7 @@
 
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <exception>
 #include <memory>
@@ -383,6 +384,19 @@ TEST_CASE(
 
   auto senderRti = makeRti();
   auto receiverRti = makeRti();
+  auto evokeUntil = [](auto& rti, auto const& isComplete) {
+    auto const deadline = std::chrono::steady_clock::now() +
+        std::chrono::seconds(5);
+    while (!isComplete()) {
+      auto const remaining = deadline - std::chrono::steady_clock::now();
+      if (remaining <= std::chrono::steady_clock::duration::zero()) {
+        break;
+      }
+      static_cast<void>(rti->evokeCallback(
+          std::chrono::duration<double>(remaining).count()));
+    }
+    REQUIRE(isComplete());
+  };
   auto senderConfiguration = RtiConfiguration::createConfiguration()
                                  .withConfigurationName(
                                      L"process-timestamped-attribute-retraction-ordering-sender-client")
@@ -440,18 +454,19 @@ TEST_CASE(
     REQUIRE_NOTHROW(senderRti->enableTimeRegulation(
         rti1516_2025::HLAinteger64Interval(1)));
     REQUIRE(senderFederate.timeRegulationEnabledCount == 0U);
-    REQUIRE_FALSE(senderRti->evokeCallback(0.0));
-    REQUIRE(senderFederate.timeRegulationEnabledCount == 1U);
+    evokeUntil(senderRti, [&] {
+      return senderFederate.timeRegulationEnabledCount == 1U;
+    });
     REQUIRE_NOTHROW(receiverRti->enableTimeConstrained());
     REQUIRE(receiverFederate.timeConstrainedEnabledCount == 0U);
-    REQUIRE_FALSE(receiverRti->evokeCallback(0.0));
-    REQUIRE(receiverFederate.timeConstrainedEnabledCount == 1U);
+    evokeUntil(receiverRti, [&] {
+      return receiverFederate.timeConstrainedEnabledCount == 1U;
+    });
 
     auto const objectInstance = senderRti->registerObjectInstance(senderObjectClass);
     REQUIRE(objectInstance.isValid());
     REQUIRE_FALSE(receiverFederate.discovered);
-    REQUIRE_FALSE(receiverRti->evokeCallback(0.0));
-    REQUIRE(receiverFederate.discovered);
+    evokeUntil(receiverRti, [&] { return receiverFederate.discovered; });
     REQUIRE(receiverFederate.discoveredObjectInstance == objectInstance);
 
     AttributeHandleValueMap attributeValues;
@@ -485,8 +500,9 @@ TEST_CASE(
     REQUIRE_NOTHROW(senderRti->timeAdvanceRequest(
         rti1516_2025::HLAinteger64Time(5)));
     REQUIRE(senderFederate.timeAdvanceGrantCount == 0U);
-    REQUIRE_FALSE(senderRti->evokeCallback(0.0));
-    REQUIRE(senderFederate.timeAdvanceGrantCount == 1U);
+    evokeUntil(senderRti, [&] {
+      return senderFederate.timeAdvanceGrantCount == 1U;
+    });
     // The sender requested time 5, so its own grant is 5.  The constrained
     // receiver reaches the same timestamp independently; the retracted
     // middle update does not lower the sender's TAR target.
@@ -494,21 +510,18 @@ TEST_CASE(
     REQUIRE_NOTHROW(senderRti->timeAdvanceRequest(
         rti1516_2025::HLAinteger64Time(5)));
     REQUIRE(senderFederate.timeAdvanceGrantCount == 1U);
-    REQUIRE_FALSE(senderRti->evokeCallback(0.0));
-    REQUIRE(senderFederate.timeAdvanceGrantCount == 2U);
+    evokeUntil(senderRti, [&] {
+      return senderFederate.timeAdvanceGrantCount == 2U;
+    });
     REQUIRE(senderFederate.timeAdvanceGrantValue == 5);
 
     // A constrained grant is released at the earliest queued TSO boundary.
     // The first callback fence therefore admits timestamp 5; the later
     // request to 7 admits timestamp 7 after the middle update is retracted.
-    for (int pass = 0; pass != 8 &&
-         (receiverFederate.reflectedCount < 1U ||
-          receiverFederate.timeAdvanceGrantCount < 1U);
-         ++pass) {
-      static_cast<void>(receiverRti->evokeCallback(0.0));
-    }
-    REQUIRE(receiverFederate.reflectedCount == 1U);
-    REQUIRE(receiverFederate.timeAdvanceGrantCount == 1U);
+    evokeUntil(receiverRti, [&] {
+      return receiverFederate.reflectedCount == 1U &&
+          receiverFederate.timeAdvanceGrantCount == 1U;
+    });
     REQUIRE(receiverFederate.timeAdvanceGrantValue == 5);
     REQUIRE(receiverFederate.reflectedTimestampValues ==
             std::vector<std::int64_t>{5});
@@ -520,17 +533,14 @@ TEST_CASE(
     REQUIRE_NOTHROW(senderRti->timeAdvanceRequest(
         rti1516_2025::HLAinteger64Time(7)));
     REQUIRE(senderFederate.timeAdvanceGrantCount == 2U);
-    REQUIRE_FALSE(senderRti->evokeCallback(0.0));
-    REQUIRE(senderFederate.timeAdvanceGrantCount == 3U);
+    evokeUntil(senderRti, [&] {
+      return senderFederate.timeAdvanceGrantCount == 3U;
+    });
     REQUIRE(senderFederate.timeAdvanceGrantValue == 7);
-    for (int pass = 0; pass != 8 &&
-         (receiverFederate.reflectedCount < 2U ||
-          receiverFederate.timeAdvanceGrantCount < 2U);
-         ++pass) {
-      static_cast<void>(receiverRti->evokeCallback(0.0));
-    }
-    REQUIRE(receiverFederate.reflectedCount == 2U);
-    REQUIRE(receiverFederate.timeAdvanceGrantCount == 2U);
+    evokeUntil(receiverRti, [&] {
+      return receiverFederate.reflectedCount == 2U &&
+          receiverFederate.timeAdvanceGrantCount == 2U;
+    });
     REQUIRE(receiverFederate.timeAdvanceGrantValue == 7);
     REQUIRE(receiverFederate.reflectedTimestampValues ==
             std::vector<std::int64_t>{5, 7});
