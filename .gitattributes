@@ -16,3 +16,4 @@ third_party/ieee1516.1-2025/include/RTI/time/*.h -text -eol -whitespace
 third_party/ieee1516.2-2025/resources/schemas/*.xsd -text -eol -whitespace
 third_party/ieee1516.2-2025/resources/mim/*.xml -text -eol -whitespace
 third_party/ieee1516.2-2025/resources/examples/*.xml -text -eol -whitespace
+third_party/ieee1516.1-2025/protobuf/*.proto -text -eol -whitespace
