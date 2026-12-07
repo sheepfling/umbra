@@ -8,7 +8,7 @@
     {
       "id": "umbra-java-table-22-basic-data-element-value-operations",
       "requirements_lab_requirement_id": "requirement-candidate-content-clauses-11-management-object-model-page-362-l44-14",
-      "clause_id": "clause-12.11.4",
+      "clause_id": "clause-12.11.4.2",
       "source": "packages/hla-rti-java-tck/src/main/java/org/hla/rti/tck/BasicDataElementValueOperationsTck.java",
       "source_symbol": "BasicDataElementValueOperationsTck.run",
       "tests": [

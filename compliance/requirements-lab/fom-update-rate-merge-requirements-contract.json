@@ -38,7 +38,7 @@
     {
       "id": "umbra-omt-update-rate-duplicate-sub-elements",
       "requirements_lab_requirement_id": "requirement-candidate-sections-semantic-clause-7-annexes-a-c-page-113-l10-2",
-      "clause_id": "clause-7",
+      "clause_id": "clause-C.7",
       "source": "cpp/src/internal/fom/libxml2_fom_composer.cpp",
       "source_symbol": "updateRateNodesEquivalent",
       "tests": [
