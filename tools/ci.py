@@ -98,7 +98,8 @@ def run_command(
 
 
 def require_python_version() -> None:
-    if sys.version_info < (3, 11):
+    # Keep a clear error when a contributor invokes the CLI with an older Python.
+    if sys.version_info < (3, 11):  # noqa: UP036
         raise CiError("Umbra CI routes require Python 3.11 or newer.")
 
 
