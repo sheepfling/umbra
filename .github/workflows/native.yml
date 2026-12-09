@@ -43,8 +43,42 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install UCRT64 build dependencies
+        id: msys2
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-openssl
       - name: C++ 2025 smoke route
-        run: python -m tools.ci test --standard 2025 --route cpp
+        env:
+          UMBRA_MINGW_BIN: ${{ steps.msys2.outputs.msys2-location }}/ucrt64/bin
+          OPENSSL_ROOT_DIR: ${{ steps.msys2.outputs.msys2-location }}/ucrt64
+        run: |
+          $env:PATH = "$env:UMBRA_MINGW_BIN;$env:PATH"
+          & (Join-Path $env:UMBRA_MINGW_BIN 'g++.exe') --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $env:UMBRA_MINGW_BIN 'ninja.exe') --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m tools.ci test --standard 2025 --route cpp
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Do not accidentally qualify the runner's unrelated OpenSSL installation.
+          $prefix = (Resolve-Path -LiteralPath $env:OPENSSL_ROOT_DIR).Path + '\'
+          $cache = Get-Content -LiteralPath 'out/mgw/default/CMakeCache.txt' -Raw
+          # FindOpenSSL uses LIB_EAY and SSL_EAY cache entries for MinGW.
+          foreach ($key in 'OPENSSL_INCLUDE_DIR', 'LIB_EAY', 'SSL_EAY') {
+            $entry = [regex]::Match($cache, "(?m)^${key}:[^=]+=(.+)$")
+            if (-not $entry.Success) { throw "Missing CMake cache entry: $key" }
+            $selected = (Resolve-Path -LiteralPath $entry.Groups[1].Value.Trim()).Path
+            if (-not $selected.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+              throw "$key resolved outside UCRT64: $selected"
+            }
+            Write-Host "$key=$selected"
+          }
 
   java-2025:
     name: route (java-2025)

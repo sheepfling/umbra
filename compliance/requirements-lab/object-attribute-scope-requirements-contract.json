@@ -85,7 +85,7 @@
     {
       "id": "umbra-attribute-scope-switch-state",
       "requirements_lab_requirement_id": "requirement-candidate-content-clauses-10-support-services-page-270-l122-37",
-      "clause_id": "clause-10.37.6",
+      "clause_id": "clause-10.38",
       "source": "cpp/src/internal/federation/federation_registry_control_state.cpp",
       "source_symbol": "EmbeddedFederationRegistry::attributeScopeAdvisorySwitchFor",
       "tests": [
@@ -96,7 +96,7 @@
     {
       "id": "umbra-attribute-scope-switch-update",
       "requirements_lab_requirement_id": "requirement-candidate-content-clauses-10-support-services-page-271-l64-18",
-      "clause_id": "clause-10.38.6",
+      "clause_id": "clause-10.39",
       "source": "cpp/src/internal/federation/federation_registry_control_state.cpp",
       "source_symbol": "EmbeddedFederationRegistry::setAttributeScopeAdvisorySwitch",
       "tests": [

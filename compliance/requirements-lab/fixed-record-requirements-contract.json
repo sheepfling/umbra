@@ -8,7 +8,7 @@
     {
       "id": "umbra-omt-fixed-record-declaration-order",
       "requirements_lab_requirement_id": "requirement-candidate-sections-semantic-clause-4c-page-080-l69-6",
-      "clause_id": "clause-4",
+      "clause_id": "clause-4.14.10.1",
       "source": "cpp/src/ieee1516_2025_fixed_record.cpp",
       "source_symbol": "HLAfixedRecord::encodeInto",
       "related_source_symbols": [
@@ -21,7 +21,7 @@
     {
       "id": "umbra-omt-fixed-record-inter-field-padding",
       "requirements_lab_requirement_id": "requirement-candidate-sections-semantic-clause-4c-page-080-l73-7",
-      "clause_id": "clause-4",
+      "clause_id": "clause-4.14.10.1",
       "source": "cpp/src/ieee1516_2025_fixed_record.cpp",
       "source_symbol": "paddingAfter",
       "related_source_symbols": [
@@ -37,7 +37,7 @@
     {
       "id": "umbra-omt-fixed-record-no-trailing-padding",
       "requirements_lab_requirement_id": "requirement-candidate-sections-semantic-clause-4c-page-081-l36-2",
-      "clause_id": "clause-4",
+      "clause_id": "clause-4.14.10.1",
       "source": "cpp/src/ieee1516_2025_fixed_record.cpp",
       "source_symbol": "HLAfixedRecord::getEncodedLength",
       "related_source_symbols": [

@@ -4,38 +4,7 @@
   "document_id": "hla-1516.1-2025",
   "status": "experimental-private-and-public-traceability-not-conformance-evidence",
   "notes": "This contract records Umbra's bounded execution-scoped handle-normalization behavior. The registry owns opaque stable coordinates for handle types and preserves equality for equal designators; the adapter validates the standard connection, membership, and invalid-designator boundaries. The MIM's HLAserviceGroup dimension is bounded to seven, so the official ServiceGroup indicator is returned as its in-domain point coordinate. Five consecutive service candidates have Requirements Lab clause-attribution drift; their stable requirement IDs are preserved and their local clause_id values follow the source-backed canonical service headings, with RL-426 through RL-431 recording the defects. The native HLA_IMMEDIATE companion decodes five successful type-6 service reports with official supplied and returned argument forms. This is source/test traceability only; it does not prove general DDM semantics, distributed execution, package/JUnit/protected-review evidence, or conformance.",
-  "canonical_standard_section_overrides": [
-    {
-      "requirements_lab_requirement_id": "requirement-candidate-content-clauses-10-support-services-page-264-l133-41",
-      "document_id": "hla-1516.1-2025",
-      "exported_clause_id": "clause-10.28.6",
-      "canonical_clause_id": "clause-10.29"
-    },
-    {
-      "requirements_lab_requirement_id": "requirement-candidate-content-clauses-10-support-services-page-265-l45-11",
-      "document_id": "hla-1516.1-2025",
-      "exported_clause_id": "clause-10.29.6",
-      "canonical_clause_id": "clause-10.30"
-    },
-    {
-      "requirements_lab_requirement_id": "requirement-candidate-content-clauses-10-support-services-page-265-l150-46",
-      "document_id": "hla-1516.1-2025",
-      "exported_clause_id": "clause-10.30.6",
-      "canonical_clause_id": "clause-10.31"
-    },
-    {
-      "requirements_lab_requirement_id": "requirement-candidate-content-clauses-10-support-services-page-266-l95-28",
-      "document_id": "hla-1516.1-2025",
-      "exported_clause_id": "clause-10.31.6",
-      "canonical_clause_id": "clause-10.32"
-    },
-    {
-      "requirements_lab_requirement_id": "requirement-candidate-content-clauses-10-support-services-page-267-l39-9",
-      "document_id": "hla-1516.1-2025",
-      "exported_clause_id": "clause-10.32.6",
-      "canonical_clause_id": "clause-10.33"
-    }
-  ],
+  "canonical_standard_section_overrides": [],
   "requirements": [
     {
       "id": "umbra-normalize-service-group-produces-an-hlaservicegroup-coordinate",
